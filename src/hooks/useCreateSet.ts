@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '../lib/supabaseClient';
+import { db } from '../lib/db';
 import { Database } from '../types/db';
 
 type SetInsert = Database['public']['Tables']['sets']['Insert'];
@@ -20,7 +20,7 @@ export function useCreateSet() {
     return useMutation({
         mutationFn: async ({ matchId, gamesA = 0, gamesB = 0 }: CreateSetParams) => {
             // Get the highest set_number for this match
-            const { data: existingSets, error: fetchError } = await (supabase
+            const { data: existingSets, error: fetchError } = await (db
                 .from('sets')
                 .select('set_number') as any)
                 .eq('match_id', matchId)
@@ -43,7 +43,7 @@ export function useCreateSet() {
                 tiebreak_played: false,
             };
 
-            const { data, error } = await ((supabase as any)
+            const { data, error } = await ((db as any)
                 .from('sets')
                 .insert(newSet) as any)
                 .select()

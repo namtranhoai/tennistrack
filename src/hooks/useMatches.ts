@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '../lib/supabaseClient';
+import { db } from '../lib/db';
 import { Database } from '../types/db';
 import { MatchWithPlayer, MatchDetails } from '../types/extended';
 import { useTeamId } from './useTeamId';
@@ -19,7 +19,7 @@ export function useMatches() {
         queryFn: async () => {
             if (!teamId) throw new Error('No team membership found');
 
-            const { data, error } = await supabase
+            const { data, error } = await db
                 .from('matches')
                 .select(`
           *,
@@ -49,7 +49,7 @@ export function useMatch(id: number) {
         queryFn: async () => {
             if (!teamId) throw new Error('No team membership found');
 
-            const { data, error } = await supabase
+            const { data, error } = await db
                 .from('matches')
                 .select(`
           *,
@@ -86,7 +86,7 @@ export function usePlayerMatches(playerId: number) {
         queryFn: async () => {
             if (!teamId) throw new Error('No team membership found');
 
-            const { data, error } = await supabase
+            const { data, error } = await db
                 .from('matches')
                 .select(`
                     *,
@@ -126,10 +126,10 @@ export function useCreateMatch() {
     return useMutation({
         mutationFn: async ({ match, players, sets }: CreateMatchParams) => {
             // Get current user's team_id
-            const { data: { user } } = await supabase.auth.getUser();
+            const { data: { user } } = await db.auth.getUser();
             if (!user) throw new Error('User not authenticated');
 
-            const { data: membership, error: membershipError } = await supabase
+            const { data: membership, error: membershipError } = await db
                 .from('team_members')
                 .select('team_id')
                 .eq('user_id', user.id)
@@ -151,7 +151,7 @@ export function useCreateMatch() {
                 team_id: membership.team_id,
             };
 
-            const { data, error: matchError } = await ((supabase as any)
+            const { data, error: matchError } = await ((db as any)
                 .from('matches')
                 .insert(matchWithTeam) as any)
                 .select()
@@ -166,7 +166,7 @@ export function useCreateMatch() {
             // 2. Create Match Players
             if (players && players.length > 0) {
                 const playersToInsert = players.map(p => ({ ...p, match_id: matchData.match_id }));
-                const { error: playersError } = await (supabase
+                const { error: playersError } = await (db
                     .from('match_players')
                     .insert(playersToInsert as any) as any);
 
@@ -175,7 +175,7 @@ export function useCreateMatch() {
 
             // 3. Create Sets and Stats
             for (const setItem of sets) {
-                const { data: setDataRaw, error: setError } = await ((supabase as any)
+                const { data: setDataRaw, error: setError } = await ((db as any)
                     .from('sets')
                     .insert({ ...setItem.set, match_id: matchData.match_id }) as any)
                     .select()
@@ -186,15 +186,15 @@ export function useCreateMatch() {
 
                 if (setItem.techStats && setItem.techStats.length > 0) {
                     const techStatsToInsert = setItem.techStats.map(s => ({ ...s, set_id: setData.set_id }));
-                    await ((supabase as any).from('set_player_tech_stats').insert(techStatsToInsert) as any);
+                    await ((db as any).from('set_player_tech_stats').insert(techStatsToInsert) as any);
                 }
                 if (setItem.tacticalStats && setItem.tacticalStats.length > 0) {
                     const tacticalStatsToInsert = setItem.tacticalStats.map(s => ({ ...s, set_id: setData.set_id }));
-                    await ((supabase as any).from('set_player_tactical_stats').insert(tacticalStatsToInsert) as any);
+                    await ((db as any).from('set_player_tactical_stats').insert(tacticalStatsToInsert) as any);
                 }
                 if (setItem.pmStats && setItem.pmStats.length > 0) {
                     const pmStatsToInsert = setItem.pmStats.map(s => ({ ...s, set_id: setData.set_id }));
-                    await ((supabase as any).from('set_player_physical_mental_stats').insert(pmStatsToInsert) as any);
+                    await ((db as any).from('set_player_physical_mental_stats').insert(pmStatsToInsert) as any);
                 }
             }
 
@@ -217,10 +217,10 @@ export function useUpdateMatch() {
     return useMutation({
         mutationFn: async ({ matchId, updates }: { matchId: number; updates: Database['public']['Tables']['matches']['Update'] }) => {
             // Verify match belongs to user's team
-            const { data: { user } } = await supabase.auth.getUser();
+            const { data: { user } } = await db.auth.getUser();
             if (!user) throw new Error('User not authenticated');
 
-            const { data: membership } = await supabase
+            const { data: membership } = await db
                 .from('team_members')
                 .select('team_id')
                 .eq('user_id', user.id)
@@ -229,7 +229,7 @@ export function useUpdateMatch() {
 
             if (!membership) throw new Error('No approved team membership found');
 
-            const { error } = await ((supabase
+            const { error } = await ((db
                 .from('matches') as any)
                 .update(updates)
                 .eq('match_id', matchId)
@@ -252,10 +252,10 @@ export function useDeleteMatch() {
     return useMutation({
         mutationFn: async (id: number) => {
             // Verify match belongs to user's team
-            const { data: { user } } = await supabase.auth.getUser();
+            const { data: { user } } = await db.auth.getUser();
             if (!user) throw new Error('User not authenticated');
 
-            const { data: membership } = await supabase
+            const { data: membership } = await db
                 .from('team_members')
                 .select('team_id')
                 .eq('user_id', user.id)
@@ -264,7 +264,7 @@ export function useDeleteMatch() {
 
             if (!membership) throw new Error('No approved team membership found');
 
-            const { error } = await supabase
+            const { error } = await db
                 .from('matches')
                 .delete()
                 .eq('match_id', id)
@@ -287,10 +287,10 @@ export function useStartMatch() {
 
     return useMutation({
         mutationFn: async (matchId: number) => {
-            const { data: { user } } = await supabase.auth.getUser();
+            const { data: { user } } = await db.auth.getUser();
             if (!user) throw new Error('User not authenticated');
 
-            const { data: membership } = await supabase
+            const { data: membership } = await db
                 .from('team_members')
                 .select('team_id')
                 .eq('user_id', user.id)
@@ -299,7 +299,7 @@ export function useStartMatch() {
 
             if (!membership) throw new Error('No approved team membership found');
 
-            const { error } = await ((supabase
+            const { error } = await ((db
                 .from('matches') as any)
                 .update({
                     status: 'in_progress',
@@ -322,10 +322,10 @@ export function useCompleteMatch() {
 
     return useMutation({
         mutationFn: async (matchId: number) => {
-            const { data: { user } } = await supabase.auth.getUser();
+            const { data: { user } } = await db.auth.getUser();
             if (!user) throw new Error('User not authenticated');
 
-            const { data: membership } = await supabase
+            const { data: membership } = await db
                 .from('team_members')
                 .select('team_id')
                 .eq('user_id', user.id)
@@ -334,7 +334,7 @@ export function useCompleteMatch() {
 
             if (!membership) throw new Error('No approved team membership found');
 
-            const { error } = await ((supabase
+            const { error } = await ((db
                 .from('matches') as any)
                 .update({
                     status: 'completed',
@@ -360,7 +360,7 @@ export function useStartSet() {
 
     return useMutation({
         mutationFn: async (setId: number) => {
-            const { error } = await ((supabase
+            const { error } = await ((db
                 .from('sets') as any)
                 .update({
                     started_at: new Date().toISOString()
@@ -381,7 +381,7 @@ export function useCompleteSet() {
 
     return useMutation({
         mutationFn: async (setId: number) => {
-            const { error } = await ((supabase
+            const { error } = await ((db
                 .from('sets') as any)
                 .update({
                     completed_at: new Date().toISOString()

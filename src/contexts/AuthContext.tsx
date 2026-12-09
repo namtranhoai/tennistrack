@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { User } from '@supabase/supabase-js';
+import type { AppUser as User } from '../lib/db';
 import type { Database } from '../types/db';
 import type { TeamMemberWithTeam } from '../services/teamService';
 

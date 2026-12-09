@@ -1,6 +1,6 @@
 # Tennis Tracking App
 
-A comprehensive React application for tracking tennis match statistics, player performance, and team management. Built with Vite, TypeScript, Tailwind CSS, and Supabase.
+A comprehensive React application for tracking tennis match statistics, player performance, and team management. Built with Vite, TypeScript, Tailwind CSS, a Node (Fastify) API and PostgreSQL.
 
 ## 🎾 Features
 
@@ -51,7 +51,7 @@ A comprehensive React application for tracking tennis match statistics, player p
 - **Match History**: Complete match records with filtering and search
 
 ### Authentication & Security
-- **Supabase Auth**: Secure user authentication with email/password
+- **Auth**: Email/password sign-in with an http-only session cookie (bcrypt hashes)
 - **Protected Routes**: Role-based access control
 - **Team-Based Data Access**: Users can only access their team's data
 - **Approval Workflow**: Team admins control who can join their team
@@ -66,8 +66,8 @@ A comprehensive React application for tracking tennis match statistics, player p
 
 ## 📋 Prerequisites
 
-- Node.js (v18 or later)
-- Supabase project with the provided schema
+- Node.js (v20 or later)
+- PostgreSQL 13+ with `server/db/schema.sql` applied
 - Modern web browser
 
 ## 🚀 Setup
@@ -78,30 +78,26 @@ A comprehensive React application for tracking tennis match statistics, player p
    npm install
    ```
 
-2. **Environment Variables**
+2. **Database and API**
 
-   Create a `.env` file in the root directory:
-
-   ```env
-   VITE_SUPABASE_URL=your_supabase_project_url
-   VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+   ```bash
+   psql "$DATABASE_URL" -f server/db/schema.sql
+   cd server && npm install
+   DATABASE_URL=postgresql://... JWT_SECRET=<random 32+ chars> COOKIE_SECURE=false npm run dev
    ```
 
-3. **Run Locally**
+3. **Run the frontend** (in another terminal, from the repo root)
 
    ```bash
    npm run dev
    ```
 
-   The app will be available at `http://localhost:5173`.
+   The app will be available at `http://localhost:5173`. Vite forwards `/api` and `/uploads` to the API on port 3001.
 
-## 📦 Deployment (Vercel)
+## 📦 Deployment (own server)
 
-1. Push this repository to GitHub
-2. Import the project in Vercel
-3. Select **Vite** as the framework
-4. Add the Environment Variables (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) in the Vercel project settings
-5. Deploy!
+See [DEPLOY.md](DEPLOY.md): Docker Compose (web + API), host nginx with HTTPS for `tennistrack.namtran.ca`,
+and `server/scripts/import-from-supabase.sh` to copy existing data (users keep their passwords).
 
 ## 📁 Project Structure
 
@@ -132,7 +128,7 @@ src/
 ├── services/           # API services
 │   └── teamService.ts
 ├── lib/                # Utilities and configuration
-│   └── supabase.ts
+│   └── db.ts            # API data client
 ├── types/              # TypeScript type definitions
 │   ├── db.ts           # Database types
 │   ├── app.ts          # Application types
@@ -149,7 +145,7 @@ src/
 - **Forms**: React Hook Form
 - **Charts**: Recharts
 - **Routing**: React Router v6
-- **Backend**: Supabase (PostgreSQL + Auth)
+- **Backend**: Node.js API (`server/`, Fastify) + PostgreSQL; access rules per team in `server/src/policies.ts`
 - **Date Handling**: date-fns
 
 ## 🔑 Key Database Tables
@@ -189,7 +185,7 @@ This is a private project. For questions or issues, please contact the developme
 
 ## Elo rankings & quick results
 
-- **Setup (once per Supabase project):** run `supabase/migrations/20261209000000_elo_rankings.sql` in the Supabase SQL editor. It creates `rating_history`, `team_elo_settings`, RLS policies and the `replace_team_rating_history` function. Then open **Rankings → Recalculate** to rate existing completed matches.
+- **Setup:** the tables (`rating_history`, `team_elo_settings`) and `replace_team_rating_history` are in `server/db/schema.sql`. Open **Rankings → Recalculate** once to rate existing completed matches.
 - **How it works:** the app rebuilds the team's whole rating history (in date order) after any completed, edited or deleted match, so old edits stay consistent. Engine: `src/lib/elo.ts`.
 - **Default rules (editable per team by admins, Rankings → Elo rules):** start 1000; K 32/20/12 (<10 / <30 / 30+ matches); gains ×0.75 from 1300 Elo; loser loses 40%; doubles use pair average and ×0.65; first match of a pair ×1.15; after 21 inactive days −0.5%/week; floor 900. Guests typed by name count as 1000 and are not rated.
 - **Tiers:** Gold = top 20%, Silver = 21–60%, Bronze = rest of ranked players. `±7d` = rating change over the last 7 days, decay included.
@@ -197,7 +193,7 @@ This is a private project. For questions or issues, please contact the developme
 
 ## Tournaments (round robin)
 
-- **Setup (once per Supabase project):** after the Elo migration, run `supabase/migrations/20261210000000_tournaments.sql` in the Supabase SQL editor. It adds `tournaments`, `tournament_pairs`, tournament columns on `matches` (`tournament_id`, `round_no`, `match_no`, `scheduled_time`, `court`, `pair_a_id`, `pair_b_id`), RLS policies and the `get_public_tournament(token)` function used by the public page.
+- **Setup:** `tournaments`, `tournament_pairs`, the tournament columns on `matches` and `get_public_tournament(token)` (used by the public page) are in `server/db/schema.sql`.
 - **Create** (`/dashboard/tournaments/new`): name, date, venue, courts, first match time, minutes per match, scoring (1 set / best of 3, 6 or 4 games, no-ad, match tiebreak), fixed pairs (team players or guests). Then either **Generate round robin** (circle method, one pair rests per round when the count is odd, ordered so pairs rarely play twice in a row) or **Paste schedule** to read a hand-written schedule (rounds, match numbers, times, "A & B — C & D" lines; names matching team players are linked). Everything stays editable, with warnings for missing/duplicate pairings and back-to-back games.
 - **Run it** (`/dashboard/tournaments/:id`): tap a match to enter the score (winner is read from the score; choose it by hand for retirements), change time or court, or remove a result. Each match is a normal row in `matches`, so Elo, stats and match pages update automatically.
 - **Standings:** points (wins × points per win), then head-to-head among the tied pairs, set difference, game difference, games won, pair number. A match tiebreak counts as one set and 1-0 in games. Logic: `src/lib/tournament.ts`.

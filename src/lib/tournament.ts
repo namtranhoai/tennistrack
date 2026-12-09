@@ -1,6 +1,6 @@
 /**
  * Round-robin tournament logic: schedule generation, score parsing and
- * standings with tie-breakers. Pure functions only (no Supabase).
+ * standings with tie-breakers. Pure functions only (no database access).
  */
 
 export interface TournamentScoring {

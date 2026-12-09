@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabaseClient';
+import { db } from '../lib/db';
 import type { Database } from '../types/db';
 
 type Profile = Database['public']['Tables']['profiles']['Row'];
@@ -9,7 +9,7 @@ type ProfileInsert = Database['public']['Tables']['profiles']['Insert'];
  * Sends email confirmation
  */
 export async function signUp(email: string, password: string, fullName: string) {
-    const { data, error } = await supabase.auth.signUp({
+    const { data, error } = await db.auth.signUp({
         email,
         password,
         options: {
@@ -30,13 +30,13 @@ export async function signUp(email: string, password: string, fullName: string) 
  * Sign in an existing user
  */
 export async function signIn(email: string, password: string) {
-    const { data, error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await db.auth.signInWithPassword({
         email,
         password,
     });
 
     if (error) {
-        console.error('Supabase signIn error:', error);
+        console.error('Sign-in error:', error);
         throw error;
     }
 
@@ -47,7 +47,7 @@ export async function signIn(email: string, password: string) {
  * Sign out the current user
  */
 export async function signOut() {
-    const { error } = await supabase.auth.signOut();
+    const { error } = await db.auth.signOut();
 
     if (error) {
         throw error;
@@ -58,7 +58,7 @@ export async function signOut() {
  * Get the current user session
  */
 export async function getCurrentUser() {
-    const { data: { user }, error } = await supabase.auth.getUser();
+    const { data: { user }, error } = await db.auth.getUser();
 
     if (error) {
         throw error;
@@ -77,7 +77,7 @@ export async function createProfile(userId: string, fullName: string, role?: str
         role: role || null,
     };
 
-    const { data, error } = await ((supabase as any)
+    const { data, error } = await ((db as any)
         .from('profiles')
         .insert(profileData)
         .select()
@@ -94,7 +94,7 @@ export async function createProfile(userId: string, fullName: string, role?: str
  * Get a user's profile
  */
 export async function getProfile(userId: string): Promise<Profile | null> {
-    const { data, error } = await supabase
+    const { data, error } = await db
         .from('profiles')
         .select('*')
         .eq('id', userId)
@@ -115,7 +115,7 @@ export async function getProfile(userId: string): Promise<Profile | null> {
  * Update a user's profile
  */
 export async function updateProfile(userId: string, updates: { full_name?: string; role?: string }): Promise<Profile> {
-    const { data, error } = await ((supabase as any)
+    const { data, error } = await ((db as any)
         .from('profiles')
         .update(updates)
         .eq('id', userId)
