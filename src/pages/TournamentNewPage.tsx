@@ -57,6 +57,10 @@ export default function TournamentNewPage() {
     const [submitError, setSubmitError] = useState<string | null>(null);
 
     const seeds = pairs.map((_, i) => i + 1);
+    const takenIds = useMemo(
+        () => new Set(pairs.flatMap(p => [p.p1.playerId, p.p2.playerId]).filter(Boolean)),
+        [pairs]
+    );
     const isDoubles = format === 'doubles';
 
     const pairName = (seed: number) => {
@@ -215,7 +219,7 @@ export default function TournamentNewPage() {
     };
 
     return (
-        <div className="max-w-4xl mx-auto space-y-6 pb-12">
+        <div className="max-w-4xl mx-auto space-y-6 pb-32 lg:pb-12">
             <div className="flex items-center space-x-4">
                 <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
                     <ArrowLeft className="h-4 w-4" />
@@ -376,11 +380,11 @@ export default function TournamentNewPage() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                     {pairs.map((p, i) => (
-                        <div key={i} className="flex items-start gap-3 rounded-lg border p-3">
-                            <span className="mt-1.5 w-8 shrink-0 text-center text-sm font-bold text-[#132d24]">#{i + 1}</span>
+                        <div key={i} className="flex items-start gap-2 sm:gap-3 rounded-lg border p-2 sm:p-3">
+                            <span className="mt-2.5 w-7 shrink-0 text-center text-sm font-bold text-[#132d24]">#{i + 1}</span>
                             <div className={cn('grid flex-1 gap-2', isDoubles && 'sm:grid-cols-2')}>
-                                <PlayerSlot slot={p.p1} players={players} onChange={patch => updatePair(i, 'p1', patch)} />
-                                {isDoubles && <PlayerSlot slot={p.p2} players={players} onChange={patch => updatePair(i, 'p2', patch)} placeholder="Select partner…" />}
+                                <PlayerSlot slot={p.p1} players={players} taken={takenIds} onChange={patch => updatePair(i, 'p1', patch)} />
+                                {isDoubles && <PlayerSlot slot={p.p2} players={players} taken={takenIds} onChange={patch => updatePair(i, 'p2', patch)} placeholder="Select partner…" />}
                             </div>
                             <Button variant="ghost" size="icon" onClick={() => removePair(i)} title="Remove">
                                 <Trash2 className="h-4 w-4 text-gray-400" />
@@ -474,11 +478,13 @@ export default function TournamentNewPage() {
 
             {submitError && <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{submitError}</div>}
 
-            <div className="flex items-center justify-between gap-4">
-                <p className="text-xs text-muted-foreground">{validation[0] || 'Ready to create.'}</p>
-                <Button onClick={handleSave} disabled={validation.length > 0 || createTournament.isPending}>
+            <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t bg-white/95 px-4 py-3 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0">
+                <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+                <p className={cn('text-xs leading-snug', validation.length ? 'text-muted-foreground' : 'text-green-700 font-medium')}>{validation[0] || 'Ready to create.'}</p>
+                <Button size="lg" className="shrink-0" onClick={handleSave} disabled={validation.length > 0 || createTournament.isPending}>
                     {createTournament.isPending ? 'Creating…' : 'Create tournament'}
                 </Button>
+                </div>
             </div>
         </div>
     );
