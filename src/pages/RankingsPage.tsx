@@ -55,15 +55,15 @@ export default function RankingsPage() {
                     <p className="text-sm text-muted-foreground">Team Elo ladder. Updated after every completed match.</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    <Link to="/dashboard/matches/quick">
+                    <Link to="/dashboard/matches/quick" className="hidden lg:block">
                         <Button><Zap className="h-4 w-4 mr-2" /> Quick result</Button>
                     </Link>
-                    <Button variant="outline" onClick={() => recompute.mutate()} disabled={recompute.isPending}>
+                    <Button variant="outline" size="sm" className="lg:h-10 lg:px-4" onClick={() => recompute.mutate()} disabled={recompute.isPending}>
                         <RefreshCw className={cn('h-4 w-4 mr-2', recompute.isPending && 'animate-spin')} />
                         Recalculate
                     </Button>
                     {isAdmin && (
-                        <Button variant="outline" onClick={() => setShowRules(s => !s)}>
+                        <Button variant="outline" size="sm" className="lg:h-10 lg:px-4" onClick={() => setShowRules(s => !s)}>
                             <Settings2 className="h-4 w-4 mr-2" /> Elo rules
                         </Button>
                     )}

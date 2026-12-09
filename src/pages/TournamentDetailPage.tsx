@@ -33,6 +33,7 @@ import {
     tournamentAsText,
     useStandings,
     formatEventDate,
+    UpNextCard,
 } from '@/components/tournaments/TournamentViews';
 import { PlayerSlot, Slot, slotFilled, slotToPlayer } from '@/components/tournaments/PlayerSlot';
 import type { TournamentBundle, TournamentMatch, TournamentPair } from '@/services/tournamentService';
@@ -49,7 +50,7 @@ export default function TournamentDetailPage() {
     const setPublicLink = useSetPublicLink();
     const deleteTournament = useDeleteTournament();
 
-    const [tab, setTab] = useState<Tab>('schedule');
+    const [chosenTab, setTab] = useState<Tab | null>(null);
     const [openMatch, setOpenMatch] = useState<number | null>(null);
     const [flash, setFlash] = useState<string | null>(null);
 
@@ -73,6 +74,8 @@ export default function TournamentDetailPage() {
     const t = bundle.tournament;
     const scoring = normalizeScoring(t.scoring);
     const done = bundle.matches.filter(m => m.status === 'completed').length;
+    // Once every match is played, open on the final standings
+    const tab: Tab = chosenTab ?? (bundle.matches.length > 0 && done === bundle.matches.length ? 'standings' : 'schedule');
 
     const copy = async (text: string, message: string) => {
         try {
@@ -194,6 +197,15 @@ export default function TournamentDetailPage() {
 
             <div className={cn(tab === 'schedule' ? 'block' : 'hidden', 'print:block')}>
                 <h3 className="hidden print:block text-lg font-semibold my-2">Schedule</h3>
+                <div className="mb-4 print:hidden">
+                    <UpNextCard
+                        bundle={bundle}
+                        onMatchClick={m => {
+                            setOpenMatch(m.match_id);
+                            setTimeout(() => document.getElementById(`match-${m.match_id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+                        }}
+                    />
+                </div>
                 <p className="mb-3 text-sm text-muted-foreground print:hidden">Tap a match to enter its score or change the time and court.</p>
                 <ScheduleList
                     bundle={bundle}

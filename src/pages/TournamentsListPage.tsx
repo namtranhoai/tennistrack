@@ -3,7 +3,7 @@ import { CalendarDays, Globe, MapPin, Plus, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTournaments } from '@/hooks/useTournaments';
-import { STATUS_LABEL } from '@/components/tournaments/TournamentViews';
+import { formatEventDate, STATUS_LABEL } from '@/components/tournaments/TournamentViews';
 import { cn } from '@/lib/utils';
 
 export default function TournamentsListPage() {
@@ -18,8 +18,8 @@ export default function TournamentsListPage() {
                     </h2>
                     <p className="text-sm text-muted-foreground">Round robins with fixed pairs, schedule, scores and standings.</p>
                 </div>
-                <Link to="/dashboard/tournaments/new">
-                    <Button><Plus className="h-4 w-4 mr-2" /> New tournament</Button>
+                <Link to="/dashboard/tournaments/new" className="w-full sm:w-auto">
+                    <Button className="w-full sm:w-auto"><Plus className="h-4 w-4 mr-2" /> New tournament</Button>
                 </Link>
             </div>
 
@@ -44,26 +44,33 @@ export default function TournamentsListPage() {
             <div className="space-y-3">
                 {tournaments?.map(t => (
                     <Link key={t.id} to={`/dashboard/tournaments/${t.id}`} className="block">
-                        <Card className="hover:border-[#132d24] transition-colors">
-                            <CardContent className="py-4 flex flex-wrap items-center gap-4">
-                                <div className="flex-1 min-w-0">
-                                    <p className="font-semibold truncate">{t.name}</p>
-                                    <div className="flex flex-wrap gap-x-4 text-sm text-muted-foreground">
-                                        <span className="inline-flex items-center gap-1"><CalendarDays className="h-4 w-4" />{t.event_date}</span>
-                                        {t.location && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{t.location}</span>}
-                                        <span>{t.pair_count} {t.format === 'doubles' ? 'pairs' : 'players'}</span>
-                                        {t.public_token && <span className="inline-flex items-center gap-1"><Globe className="h-4 w-4" />public</span>}
+                        <Card className={cn('hover:border-[#132d24] transition-colors active:bg-gray-50', t.status === 'in_progress' && 'border-green-300')}>
+                            <CardContent className="p-4 space-y-3">
+                                <div className="flex items-start gap-3">
+                                    <div className="flex-1 min-w-0">
+                                        <p className="font-semibold leading-snug">{t.name}</p>
+                                        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
+                                            <span className="inline-flex items-center gap-1"><CalendarDays className="h-4 w-4" />{formatEventDate(t.event_date)}</span>
+                                            {t.location && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{t.location}</span>}
+                                            <span>{t.pair_count} {t.format === 'doubles' ? 'pairs' : 'players'}</span>
+                                            {t.public_token && <span className="inline-flex items-center gap-1"><Globe className="h-4 w-4" />public</span>}
+                                        </div>
                                     </div>
-                                </div>
-                                <div className="text-right">
                                     <span className={cn(
-                                        'rounded-full px-3 py-1 text-xs font-medium',
+                                        'shrink-0 rounded-full px-2.5 py-1 text-xs font-medium',
                                         t.status === 'completed' ? 'bg-gray-100 text-gray-700' : t.status === 'in_progress' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'
                                     )}>
                                         {STATUS_LABEL[t.status]}
                                     </span>
-                                    <p className="mt-1 text-xs text-muted-foreground">{t.completed_count}/{t.match_count} matches played</p>
                                 </div>
+                                {t.match_count > 0 && (
+                                    <div className="flex items-center gap-3">
+                                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-200">
+                                            <div className="h-full rounded-full bg-[#a3cf08]" style={{ width: `${(t.completed_count / t.match_count) * 100}%` }} />
+                                        </div>
+                                        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{t.completed_count}/{t.match_count} played</span>
+                                    </div>
+                                )}
                             </CardContent>
                         </Card>
                     </Link>

@@ -8,12 +8,13 @@ interface AvatarUploaderProps {
     currentAvatarUrl: string | null;
     playerId?: number;
     onAvatarChange: (url: string | null) => void;
+    playerName?: string;
 }
 
 const MAX_FILE_SIZE = 3 * 1024 * 1024; // 3MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/jpg'];
 
-export function AvatarUploader({ currentAvatarUrl, playerId, onAvatarChange }: AvatarUploaderProps) {
+export function AvatarUploader({ currentAvatarUrl, playerId, onAvatarChange, playerName }: AvatarUploaderProps) {
     const [previewUrl, setPreviewUrl] = useState<string | null>(currentAvatarUrl);
     const [uploading, setUploading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -100,7 +101,7 @@ export function AvatarUploader({ currentAvatarUrl, playerId, onAvatarChange }: A
             <label className="text-sm font-medium">Avatar</label>
 
             <div className="flex items-center space-x-4">
-                <PlayerAvatar url={previewUrl} alt="Player avatar" size="lg" />
+                <PlayerAvatar url={previewUrl} alt={playerName?.trim() || "?"} size="lg" />
 
                 <div className="flex-1 space-y-2">
                     <div className="flex space-x-2">

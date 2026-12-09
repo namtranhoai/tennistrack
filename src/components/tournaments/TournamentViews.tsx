@@ -93,6 +93,40 @@ export function upNextIds(matches: TournamentMatch[]): Set<number> {
     return new Set(same.map(m => m.match_id));
 }
 
+/** Short "on court now / next" summary for the top of a tournament page. */
+export function UpNextCard({ bundle, onMatchClick }: { bundle: TournamentBundle; onMatchClick?: (m: TournamentMatch) => void }) {
+    const ids = upNextIds(bundle.matches);
+    if (ids.size === 0) return null;
+    const pairById = new Map(bundle.pairs.map(p => [p.id, p]));
+    const list = bundle.matches.filter(m => ids.has(m.match_id));
+    const time = timeLabel(list[0]?.scheduled_time);
+    return (
+        <div className="rounded-xl bg-[#132d24] p-4 text-white shadow-md">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#a3cf08]">
+                Up next{time ? ` · ${time}` : ''}
+            </p>
+            <div className="mt-2 space-y-2">
+                {list.map(m => (
+                    <button
+                        key={m.match_id}
+                        type="button"
+                        disabled={!onMatchClick}
+                        onClick={() => onMatchClick?.(m)}
+                        className="block w-full rounded-lg bg-white/10 p-3 text-left disabled:cursor-default enabled:active:bg-white/20"
+                    >
+                        <p className="text-xs text-white/70">
+                            Match {m.match_no}{m.court ? ` · Court ${m.court}` : ''}
+                        </p>
+                        <p className="mt-1 text-[15px] font-medium leading-snug">{pairLabel(pairById.get(m.pair_a_id ?? -1))}</p>
+                        <p className="text-xs text-white/60">vs</p>
+                        <p className="text-[15px] font-medium leading-snug">{pairLabel(pairById.get(m.pair_b_id ?? -1))}</p>
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 function SideRow({
     pair,
     games,
@@ -163,8 +197,9 @@ export function ScheduleList({ bundle, renderBelow, renderActions, onMatchClick 
                                 return (
                                     <div
                                         key={m.match_id}
+                                        id={`match-${m.match_id}`}
                                         className={cn(
-                                            'rounded-xl border bg-white overflow-hidden',
+                                            'rounded-xl border bg-white overflow-hidden scroll-mt-32',
                                             isNext && 'border-[#a3cf08] ring-2 ring-[#a3cf08]/40'
                                         )}
                                     >

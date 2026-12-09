@@ -47,6 +47,7 @@ export function PlayerForm({ onSubmit, onCancel, isSubmitting, initialData }: Pl
                 currentAvatarUrl={avatarUrl}
                 playerId={initialData?.player_id}
                 onAvatarChange={setAvatarUrl}
+                playerName={initialData?.full_name}
             />
 
             <div className="space-y-2">
