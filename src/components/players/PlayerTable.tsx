@@ -10,6 +10,8 @@ import {
 } from '@/components/ui/table';
 import { Database } from '@/types/db';
 import { PlayerAvatar } from './PlayerAvatar';
+import type { PlayerStanding } from '@/lib/elo';
+import { TierBadge, RatingDelta, formatRating } from '@/components/rankings/RatingBits';
 
 type Player = Database['public']['Tables']['players']['Row'];
 
@@ -17,9 +19,10 @@ interface PlayerTableProps {
     players: Player[] | undefined;
     isLoading: boolean;
     onEdit: (player: Player) => void;
+    standings?: Map<number, PlayerStanding>;
 }
 
-export function PlayerTable({ players, isLoading, onEdit }: PlayerTableProps) {
+export function PlayerTable({ players, isLoading, onEdit, standings }: PlayerTableProps) {
     return (
         <div className="rounded-md border bg-white">
             <Table>
@@ -27,6 +30,9 @@ export function PlayerTable({ players, isLoading, onEdit }: PlayerTableProps) {
                     <TableRow>
                         <TableHead>Avatar</TableHead>
                         <TableHead>Name</TableHead>
+                        <TableHead className="text-right">Elo</TableHead>
+                        <TableHead>Tier</TableHead>
+                        <TableHead className="text-right">±7d</TableHead>
                         <TableHead>Gender</TableHead>
                         <TableHead>Level</TableHead>
                         <TableHead>Dominant Hand</TableHead>
@@ -37,13 +43,13 @@ export function PlayerTable({ players, isLoading, onEdit }: PlayerTableProps) {
                 <TableBody>
                     {isLoading ? (
                         <TableRow>
-                            <TableCell colSpan={7} className="text-center h-24">
+                            <TableCell colSpan={10} className="text-center h-24">
                                 Loading...
                             </TableCell>
                         </TableRow>
                     ) : players?.length === 0 ? (
                         <TableRow>
-                            <TableCell colSpan={7} className="text-center h-24">
+                            <TableCell colSpan={10} className="text-center h-24">
                                 No players found.
                             </TableCell>
                         </TableRow>
@@ -58,6 +64,13 @@ export function PlayerTable({ players, isLoading, onEdit }: PlayerTableProps) {
                                     />
                                 </TableCell>
                                 <TableCell className="font-medium">{player.full_name}</TableCell>
+                                <TableCell className="text-right font-semibold tabular-nums">
+                                    {formatRating(standings?.get(player.player_id)?.rating)}
+                                </TableCell>
+                                <TableCell><TierBadge tier={standings?.get(player.player_id)?.tier} /></TableCell>
+                                <TableCell className="text-right">
+                                    <RatingDelta value={standings?.get(player.player_id)?.change7d} />
+                                </TableCell>
                                 <TableCell className="capitalize">{player.gender || '-'}</TableCell>
                                 <TableCell>{player.level || '-'}</TableCell>
                                 <TableCell className="capitalize">{player.dominant_hand || '-'}</TableCell>

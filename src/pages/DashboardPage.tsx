@@ -4,6 +4,7 @@ import { MatchTypeDistribution } from '@/components/dashboard/MatchTypeDistribut
 import { SurfaceAnalysis } from '@/components/dashboard/SurfaceAnalysis';
 import { TopPlayersCard } from '@/components/dashboard/TopPlayersCard';
 import { ActivityFeed } from '@/components/dashboard/ActivityFeed';
+import { EloLeaderboardCard } from '@/components/dashboard/EloLeaderboardCard';
 import { LayoutDashboard } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -65,6 +66,9 @@ export default function DashboardPage() {
                 winRate={stats.winRate}
                 newPlayersThisMonth={stats.newPlayersThisMonth}
             />
+
+            {/* Elo Leaderboard */}
+            <EloLeaderboardCard />
 
             {/* Charts Row */}
             <div className="grid gap-6 md:grid-cols-2">

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabaseClient';
 import { LiveMatchDetails, MatchPlayer } from '../../types/live';
 import { Database } from '../../types/db';
+import { recomputeTeamRatingsSafe } from '../../services/ratingService';
 
 interface MatchInfoTabProps {
     match: LiveMatchDetails;
@@ -51,9 +52,15 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
             const { error } = await query;
 
             if (error) throw error;
+
+            // Status changes in or out of 'completed' affect Elo
+            if (newStatus === 'completed' || match.status === 'completed') {
+                await recomputeTeamRatingsSafe(match.team_id);
+            }
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['liveMatch', match.match_id] });
+            queryClient.invalidateQueries({ queryKey: ['ratings'] });
         },
     });
 

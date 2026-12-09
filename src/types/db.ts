@@ -452,6 +452,61 @@ export interface Database {
                     coach_notes?: string | null
                 }
             }
+            rating_history: {
+                Row: {
+                    id: number
+                    team_id: string
+                    player_id: number
+                    match_id: number | null
+                    seq: number
+                    kind: 'match' | 'decay'
+                    event_date: string
+                    result: 'win' | 'loss' | null
+                    format: 'singles' | 'doubles' | null
+                    rating_before: number
+                    rating_after: number
+                    delta: number
+                    k_factor: number | null
+                    created_at: string
+                }
+                Insert: {
+                    id?: number
+                    team_id: string
+                    player_id: number
+                    match_id?: number | null
+                    seq: number
+                    kind: 'match' | 'decay'
+                    event_date: string
+                    result?: 'win' | 'loss' | null
+                    format?: 'singles' | 'doubles' | null
+                    rating_before: number
+                    rating_after: number
+                    delta: number
+                    k_factor?: number | null
+                    created_at?: string
+                }
+                Update: Partial<Database['public']['Tables']['rating_history']['Insert']>
+            }
+            team_elo_settings: {
+                Row: {
+                    team_id: string
+                    rules: Json
+                    updated_at: string
+                    updated_by: string | null
+                }
+                Insert: {
+                    team_id: string
+                    rules?: Json
+                    updated_at?: string
+                    updated_by?: string | null
+                }
+                Update: {
+                    team_id?: string
+                    rules?: Json
+                    updated_at?: string
+                    updated_by?: string | null
+                }
+            }
         }
     }
 }
