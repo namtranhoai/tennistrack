@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Trophy, Menu, X, GitCompare, LogOut, Settings, Radio, Medal } from 'lucide-react';
+import { LayoutDashboard, Users, Trophy, Menu, X, GitCompare, LogOut, Settings, Radio, Medal, Swords } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
@@ -15,6 +15,7 @@ export default function MainLayout() {
         { name: 'Rankings', href: '/dashboard/rankings', icon: Medal },
         { name: 'Players', href: '/dashboard/players', icon: Users },
         { name: 'Matches', href: '/dashboard/matches', icon: Trophy },
+        { name: 'Tournaments', href: '/dashboard/tournaments', icon: Swords },
         { name: 'Live Tracking', href: '/dashboard/live', icon: Radio },
         { name: 'Compare Players', href: '/dashboard/compare', icon: GitCompare },
     ];
@@ -29,7 +30,7 @@ export default function MainLayout() {
             {/* Sidebar */}
             <aside
                 className={cn(
-                    "fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 transform transition-transform duration-200 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen flex flex-col",
+                    "print:hidden fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 transform transition-transform duration-200 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen flex flex-col",
                     isSidebarOpen ? "translate-x-0" : "-translate-x-full"
                 )}
             >
@@ -109,8 +110,8 @@ export default function MainLayout() {
             </aside>
 
             {/* Main Content */}
-            <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-                <header className="bg-white border-b border-gray-200 lg:hidden">
+            <div className="flex-1 flex flex-col min-w-0 overflow-hidden print:overflow-visible">
+                <header className="bg-white border-b border-gray-200 lg:hidden print:hidden">
                     <div className="flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8">
                         <button
                             onClick={() => setIsSidebarOpen(true)}
@@ -123,7 +124,7 @@ export default function MainLayout() {
                     </div>
                 </header>
 
-                <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+                <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 print:overflow-visible print:p-0">
                     <Outlet />
                 </main>
             </div>
