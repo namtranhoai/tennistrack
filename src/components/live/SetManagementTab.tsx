@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { LiveMatchDetails, SetWithStatus } from '../../types/live';
 import SetSelector from './SetSelector';
 
@@ -25,9 +25,9 @@ export default function SetManagementTab({ match, selectedSetId, onSelectSet }: 
         mutationFn: async ({ sideAGames, sideBGames }: { sideAGames: number; sideBGames: number }) => {
             if (!selectedSetId) return;
 
-            const query = supabase
+            const query = db
                 .from('sets')
-                // @ts-ignore - Supabase type inference issue with update
+                // @ts-ignore - type inference issue with update
                 .update({
                     games_side_a: sideAGames,
                     games_side_b: sideBGames,
@@ -48,9 +48,9 @@ export default function SetManagementTab({ match, selectedSetId, onSelectSet }: 
         mutationFn: async () => {
             if (!selectedSetId) return;
 
-            const query = supabase
+            const query = db
                 .from('sets')
-                // @ts-ignore - Supabase type inference issue with update
+                // @ts-ignore - type inference issue with update
                 .update({
                     completed_at: new Date().toISOString(),
                     games_side_a: gamesA,
@@ -74,9 +74,9 @@ export default function SetManagementTab({ match, selectedSetId, onSelectSet }: 
         mutationFn: async () => {
             if (!selectedSetId) return;
 
-            const query = supabase
+            const query = db
                 .from('sets')
-                // @ts-ignore - Supabase type inference issue with update
+                // @ts-ignore - type inference issue with update
                 .update({
                     started_at: new Date().toISOString(),
                 })

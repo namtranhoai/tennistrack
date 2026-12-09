@@ -10,4 +10,11 @@ export default defineConfig({
             "@": path.resolve(__dirname, "./src"),
         },
     },
+    server: {
+        // Local development: the API (server/) runs on port 3001
+        proxy: {
+            '/api': 'http://127.0.0.1:3001',
+            '/uploads': 'http://127.0.0.1:3001',
+        },
+    },
 })

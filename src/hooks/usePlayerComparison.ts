@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '../lib/supabaseClient';
+import { db } from '../lib/db';
 import { useTeamId } from './useTeamId';
 
 interface PlayerComparisonStats {
@@ -63,13 +63,13 @@ export function usePlayerComparison(player1Id?: number, player2Id?: number) {
             }
 
             // Verify both players belong to this team
-            const { data: player1Data, error: player1Error } = await supabase
+            const { data: player1Data, error: player1Error } = await db
                 .from('players')
                 .select('team_id')
                 .eq('player_id', player1Id)
                 .single() as { data: { team_id: string } | null; error: any };
 
-            const { data: player2Data, error: player2Error } = await supabase
+            const { data: player2Data, error: player2Error } = await db
                 .from('players')
                 .select('team_id')
                 .eq('player_id', player2Id)
@@ -104,7 +104,7 @@ export function usePlayerComparison(player1Id?: number, player2Id?: number) {
 
 async function fetchPlayerStats(playerId: number, teamId: string): Promise<PlayerComparisonStats> {
     // Get player name
-    const { data: playerData } = await supabase
+    const { data: playerData } = await db
         .from('players')
         .select('full_name')
         .eq('player_id', playerId)
@@ -114,7 +114,7 @@ async function fetchPlayerStats(playerId: number, teamId: string): Promise<Playe
     const player = playerData as any;
 
     // Get all matches for this player (filtered by team)
-    const { data: matchesData } = await supabase
+    const { data: matchesData } = await db
         .from('matches')
         .select(`
             *,
@@ -200,12 +200,12 @@ async function fetchPlayerStats(playerId: number, teamId: string): Promise<Playe
 
 async function fetchHeadToHead(player1Id: number, player2Id: number, teamId: string): Promise<HeadToHeadRecord> {
     // Find matches where both players participated (filtered by team)
-    const { data: player1MatchesData } = await supabase
+    const { data: player1MatchesData } = await db
         .from('match_players')
         .select('match_id')
         .eq('player_id', player1Id);
 
-    const { data: player2MatchesData } = await supabase
+    const { data: player2MatchesData } = await db
         .from('match_players')
         .select('match_id')
         .eq('player_id', player2Id);
@@ -229,7 +229,7 @@ async function fetchHeadToHead(player1Id: number, player2Id: number, teamId: str
     }
 
     // Fetch match details (filtered by team)
-    const { data: matchesData } = await supabase
+    const { data: matchesData } = await db
         .from('matches')
         .select(`
             match_id,

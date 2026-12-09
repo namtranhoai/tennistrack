@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '../lib/supabaseClient';
+import { db } from '../lib/db';
 import { Database } from '../types/db';
 import { useTeamId } from './useTeamId';
 
@@ -15,7 +15,7 @@ export function usePlayers() {
         queryFn: async () => {
             if (!teamId) throw new Error('No team membership found');
 
-            const { data, error } = await supabase
+            const { data, error } = await db
                 .from('players')
                 .select('*')
                 .eq('team_id', teamId)
@@ -36,7 +36,7 @@ export function usePlayer(id: number) {
         queryFn: async () => {
             if (!teamId) throw new Error('No team membership found');
 
-            const { data, error } = await supabase
+            const { data, error } = await db
                 .from('players')
                 .select('*')
                 .eq('player_id', id)
@@ -56,10 +56,10 @@ export function useCreatePlayer() {
     return useMutation({
         mutationFn: async (newPlayer: PlayerInsert) => {
             // Get current user's team_id
-            const { data: { user } } = await supabase.auth.getUser();
+            const { data: { user } } = await db.auth.getUser();
             if (!user) throw new Error('User not authenticated');
 
-            const { data: membership, error: membershipError } = await supabase
+            const { data: membership, error: membershipError } = await db
                 .from('team_members')
                 .select('team_id')
                 .eq('user_id', user.id)
@@ -74,7 +74,7 @@ export function useCreatePlayer() {
                 team_id: membership.team_id,
             };
 
-            const { data, error } = await ((supabase as any)
+            const { data, error } = await ((db as any)
                 .from('players')
                 .insert(playerWithTeam) as any)
                 .select()
@@ -95,10 +95,10 @@ export function useUpdatePlayer() {
     return useMutation({
         mutationFn: async ({ id, updates }: { id: number; updates: PlayerUpdate }) => {
             // Verify player belongs to user's team
-            const { data: { user } } = await supabase.auth.getUser();
+            const { data: { user } } = await db.auth.getUser();
             if (!user) throw new Error('User not authenticated');
 
-            const { data: membership } = await supabase
+            const { data: membership } = await db
                 .from('team_members')
                 .select('team_id')
                 .eq('user_id', user.id)
@@ -107,7 +107,7 @@ export function useUpdatePlayer() {
 
             if (!membership) throw new Error('No approved team membership found');
 
-            const { data, error } = await ((supabase as any)
+            const { data, error } = await ((db as any)
                 .from('players')
                 .update(updates) as any)
                 .eq('player_id', id)
@@ -131,10 +131,10 @@ export function useDeletePlayer() {
     return useMutation({
         mutationFn: async (id: number) => {
             // Verify player belongs to user's team
-            const { data: { user } } = await supabase.auth.getUser();
+            const { data: { user } } = await db.auth.getUser();
             if (!user) throw new Error('User not authenticated');
 
-            const { data: membership } = await supabase
+            const { data: membership } = await db
                 .from('team_members')
                 .select('team_id')
                 .eq('user_id', user.id)
@@ -143,7 +143,7 @@ export function useDeletePlayer() {
 
             if (!membership) throw new Error('No approved team membership found');
 
-            const { error } = await supabase
+            const { error } = await db
                 .from('players')
                 .delete()
                 .eq('player_id', id)

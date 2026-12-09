@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '../lib/supabaseClient';
+import { db } from '../lib/db';
 import { MatchWithPlayer, SetRow, SetTechStatsRow } from '../types/extended';
 import { useTeamId } from './useTeamId';
 
@@ -75,7 +75,7 @@ export function usePlayerStats(playerId: number, dateRange: DateRange = '6months
 
 
             // First verify the player belongs to this team
-            const { data: player, error: playerError } = await supabase
+            const { data: player, error: playerError } = await db
                 .from('players')
                 .select('team_id')
                 .eq('player_id', playerId)
@@ -90,7 +90,7 @@ export function usePlayerStats(playerId: number, dateRange: DateRange = '6months
             const startDate = getDateRangeFilter(dateRange);
 
             // Fetch matches with sets and tech stats
-            let query = supabase
+            let query = db
                 .from('matches')
                 .select(`
                     *,

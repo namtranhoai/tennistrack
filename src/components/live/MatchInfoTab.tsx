@@ -1,7 +1,7 @@
 import { parseLocalDate } from '@/lib/utils';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { LiveMatchDetails, MatchPlayer } from '../../types/live';
 import { Database } from '../../types/db';
 import { recomputeTeamRatingsSafe } from '../../services/ratingService';
@@ -44,9 +44,9 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
                 updates.completed_at = new Date().toISOString();
             }
 
-            const query = supabase
+            const query = db
                 .from('matches')
-                // @ts-ignore - Supabase type inference issue with dynamic updates
+                // @ts-ignore - type inference issue with dynamic updates
                 .update(updates)
                 .eq('match_id', match.match_id);
 
@@ -68,9 +68,9 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
     // Update match notes
     const updateNotesMutation = useMutation({
         mutationFn: async (newNotes: string) => {
-            const query = supabase
+            const query = db
                 .from('matches')
-                // @ts-ignore - Supabase type inference issue with update
+                // @ts-ignore - type inference issue with update
                 .update({ notes: newNotes })
                 .eq('match_id', match.match_id);
 

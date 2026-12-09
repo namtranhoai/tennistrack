@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '../lib/supabaseClient';
+import { db } from '../lib/db';
 import { LiveMatch } from '../types/live';
 import { useTeamId } from './useTeamId';
 
@@ -15,7 +15,7 @@ export function useLiveMatches() {
         queryFn: async () => {
             if (!teamId) throw new Error('No team membership found');
 
-            const { data, error } = await supabase
+            const { data, error } = await db
                 .from('matches')
                 .select(`
           *,

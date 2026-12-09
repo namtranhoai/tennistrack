@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '../lib/supabaseClient';
+import { db } from '../lib/db';
 import { MatchWithPlayer } from '../types/extended';
 import { useTeamId } from './useTeamId';
 
@@ -43,7 +43,7 @@ export function useDashboardStats() {
             if (!teamId) throw new Error('No team membership found');
 
             // Fetch all players for this team only
-            const { data: players, error: playersError } = await supabase
+            const { data: players, error: playersError } = await db
                 .from('players')
                 .select('player_id, full_name, avatar_url')
                 .eq('team_id', teamId);
@@ -51,7 +51,7 @@ export function useDashboardStats() {
             if (playersError) throw playersError;
 
             // Fetch all matches for this team only
-            const { data: matches, error: matchesError } = await supabase
+            const { data: matches, error: matchesError } = await db
                 .from('matches')
                 .select(`
                     *,

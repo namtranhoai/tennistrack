@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabaseClient';
+import { db } from '../lib/db';
 import type { Database } from '../types/db';
 
 type Team = Database['public']['Tables']['teams']['Row'];
@@ -34,7 +34,7 @@ export async function createTeamAndSetAdmin(teamName: string, userId: string): P
         created_by: userId,
     };
 
-    const { data: team, error: teamError } = await ((supabase as any)
+    const { data: team, error: teamError } = await ((db as any)
         .from('teams')
         .insert(teamData)
         .select()
@@ -52,7 +52,7 @@ export async function createTeamAndSetAdmin(teamName: string, userId: string): P
         status: 'approved',
     };
 
-    const { data: membership, error: membershipError } = await ((supabase as any)
+    const { data: membership, error: membershipError } = await ((db as any)
         .from('team_members')
         .insert(membershipData)
         .select()
@@ -90,7 +90,7 @@ export async function requestJoinTeam(teamId: string, userId: string): Promise<T
         status: 'pending',
     };
 
-    const { data, error } = await supabase
+    const { data, error } = await db
         .from('team_members')
         .insert(membershipData as any)
         .select()
@@ -111,7 +111,7 @@ export async function requestJoinTeam(teamId: string, userId: string): Promise<T
  * Get all teams (for the join team list)
  */
 export async function getTeams(): Promise<Team[]> {
-    const { data, error } = await supabase
+    const { data, error } = await db
         .from('teams')
         .select('*')
         .order('created_at', { ascending: false });
@@ -134,7 +134,7 @@ export interface TeamMemberWithTeam extends TeamMember {
  */
 export async function getUserTeamMembership(userId: string): Promise<TeamMemberWithTeam | null> {
     console.log('[teamService] Getting team membership for user:', userId);
-    const { data, error } = await ((supabase as any)
+    const { data, error } = await ((db as any)
         .from('team_members')
         .select(`
             *,
@@ -167,7 +167,7 @@ export async function getUserTeamMembership(userId: string): Promise<TeamMemberW
  */
 export async function getUserPendingMembership(userId: string): Promise<TeamMember | null> {
     console.log('[teamService] Getting pending membership for user:', userId);
-    const { data, error } = await ((supabase as any)
+    const { data, error } = await ((db as any)
         .from('team_members')
         .select('*')
         .eq('user_id', userId)
@@ -192,7 +192,7 @@ export async function getUserPendingMembership(userId: string): Promise<TeamMemb
  * Get pending join requests for a team (admin only)
  */
 export async function getPendingRequests(teamId: string): Promise<TeamMemberWithProfile[]> {
-    const { data, error } = await supabase
+    const { data, error } = await db
         .from('team_members')
         .select(`
             *,
@@ -218,7 +218,7 @@ export async function approveMember(membershipId: string): Promise<TeamMember> {
     console.log('[teamService] Approving member with ID:', membershipId);
 
     // First, verify the membership exists and is pending
-    const { data: existingMembership, error: fetchError } = await ((supabase as any)
+    const { data: existingMembership, error: fetchError } = await ((db as any)
         .from('team_members')
         .select('*')
         .eq('id', membershipId)
@@ -240,7 +240,7 @@ export async function approveMember(membershipId: string): Promise<TeamMember> {
     console.log('[teamService] Existing membership:', existingMembership);
 
     // Check if user already has an approved membership for a different team
-    const { data: otherMemberships, error: checkError } = await supabase
+    const { data: otherMemberships, error: checkError } = await db
         .from('team_members')
         .select('*')
         .eq('user_id', existingMembership.user_id)
@@ -257,7 +257,7 @@ export async function approveMember(membershipId: string): Promise<TeamMember> {
     }
 
     // Now attempt to approve
-    const { data, error } = await ((supabase as any)
+    const { data, error } = await ((db as any)
         .from('team_members')
         .update({ status: 'approved' })
         .eq('id', membershipId)
@@ -285,7 +285,7 @@ export async function approveMember(membershipId: string): Promise<TeamMember> {
  * Reject a pending membership request
  */
 export async function rejectMember(membershipId: string): Promise<TeamMember> {
-    const { data, error } = await ((supabase as any)
+    const { data, error } = await ((db as any)
         .from('team_members')
         .update({ status: 'rejected' })
         .eq('id', membershipId)
@@ -304,7 +304,7 @@ export async function rejectMember(membershipId: string): Promise<TeamMember> {
  * Get team details by ID
  */
 export async function getTeamById(teamId: string): Promise<Team | null> {
-    const { data, error } = await supabase
+    const { data, error } = await db
         .from('teams')
         .select('*')
         .eq('id', teamId)
@@ -324,7 +324,7 @@ export async function getTeamById(teamId: string): Promise<Team | null> {
  * Cancel a pending membership request
  */
 export async function cancelMembershipRequest(membershipId: string): Promise<void> {
-    const { error } = await supabase
+    const { error } = await db
         .from('team_members')
         .delete()
         .eq('id', membershipId)
@@ -339,7 +339,7 @@ export async function cancelMembershipRequest(membershipId: string): Promise<voi
  * Get all team members (approved only)
  */
 export async function getTeamMembers(teamId: string): Promise<TeamMemberWithProfile[]> {
-    const { data, error } = await supabase
+    const { data, error } = await db
         .from('team_members')
         .select(`
             *,
@@ -364,7 +364,7 @@ export async function getTeamMembers(teamId: string): Promise<TeamMemberWithProf
 export async function deactivateMember(membershipId: string): Promise<TeamMember> {
     console.log('[teamService] Deactivating member with ID:', membershipId);
 
-    const { data, error } = await ((supabase as any)
+    const { data, error } = await ((db as any)
         .from('team_members')
         .update({ is_active: false })
         .eq('id', membershipId)
@@ -387,7 +387,7 @@ export async function deactivateMember(membershipId: string): Promise<TeamMember
 export async function activateMember(membershipId: string): Promise<TeamMember> {
     console.log('[teamService] Activating member with ID:', membershipId);
 
-    const { data, error } = await ((supabase as any)
+    const { data, error } = await ((db as any)
         .from('team_members')
         .update({ is_active: true })
         .eq('id', membershipId)

@@ -26,9 +26,9 @@ export default function TournamentsListPage() {
             {isLoading && <p className="text-muted-foreground">Loading…</p>}
             {error && (
                 <div className="rounded-md border border-yellow-300 bg-yellow-50 p-4 text-sm text-yellow-900">
-                    Could not load tournaments. If this is the first time, run
-                    <code className="mx-1 rounded bg-white px-1">supabase/migrations/20261210000000_tournaments.sql</code>
-                    in the Supabase SQL editor. <span className="text-xs">({(error as any)?.message})</span>
+                    Could not load tournaments. Check that the database schema
+                    <code className="mx-1 rounded bg-white px-1">server/db/schema.sql</code>
+                    is applied. <span className="text-xs">({(error as any)?.message})</span>
                 </div>
             )}
 
