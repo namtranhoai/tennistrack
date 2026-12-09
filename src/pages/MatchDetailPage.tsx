@@ -1,3 +1,4 @@
+import { parseLocalDate } from '@/lib/utils';
 import { useParams, Link } from 'react-router-dom';
 import { useMatch } from '@/hooks/useMatches';
 import { useCreateSet, useDeleteSet } from '@/hooks/useSetStats';
@@ -82,7 +83,7 @@ export default function MatchDetailPage() {
                             <ArrowLeft className="h-4 w-4" />
                         </Button>
                     </Link>
-                    <h2 className="text-3xl font-bold tracking-tight">Match Details</h2>
+                    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Match Details</h2>
                 </div>
                 <div className="flex gap-2">
                     <Link to={`/dashboard/matches/${matchId}/edit`}>
@@ -140,7 +141,7 @@ export default function MatchDetailPage() {
                 <div className="mt-6 pt-6 border-t grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                     <div className="flex items-center space-x-2 text-muted-foreground">
                         <Calendar className="h-4 w-4" />
-                        <span>{match.match_date ? new Date(match.match_date).toLocaleDateString() : '-'}</span>
+                        <span>{match.match_date ? parseLocalDate(match.match_date).toLocaleDateString() : '-'}</span>
                     </div>
                     <div className="flex items-center space-x-2 text-muted-foreground">
                         <MapPin className="h-4 w-4" />

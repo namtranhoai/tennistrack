@@ -1,3 +1,4 @@
+import { parseLocalDate } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Activity, Calendar, Users } from 'lucide-react';
@@ -92,7 +93,7 @@ export function ActivityFeed({ recentMatches }: ActivityFeedProps) {
                                                     <Calendar className="h-3 w-3" />
                                                     <span>
                                                         {match.match_date
-                                                            ? new Date(match.match_date).toLocaleDateString('en-US', {
+                                                            ? parseLocalDate(match.match_date).toLocaleDateString('en-US', {
                                                                 month: 'short',
                                                                 day: 'numeric',
                                                             })

@@ -102,17 +102,17 @@ export default function MatchesListPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <h2 className="text-3xl font-bold tracking-tight">Matches</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Matches</h2>
                 <div className="flex gap-2">
                     <Link to="/dashboard/matches/quick">
-                        <Button variant="outline">
+                        <Button>
                             <Zap className="mr-2 h-4 w-4" /> Quick Result
                         </Button>
                     </Link>
                     <Link to="/dashboard/matches/new">
-                        <Button>
-                            <Plus className="mr-2 h-4 w-4" /> New Match
+                        <Button variant="outline">
+                            <Plus className="mr-2 h-4 w-4" /> <span className="hidden sm:inline">New Match</span><span className="sm:hidden">Track</span>
                         </Button>
                     </Link>
                 </div>

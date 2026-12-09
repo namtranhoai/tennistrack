@@ -31,7 +31,7 @@ export default function MatchComparisonPage() {
                     </Button>
                 </Link>
                 <div>
-                    <h2 className="text-3xl font-bold tracking-tight">Performance Comparison</h2>
+                    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Performance Comparison</h2>
                     <p className="text-muted-foreground">
                         {isDoubles ? 'Doubles Match - 4 Players' : 'Singles Match - 2 Players'}
                     </p>

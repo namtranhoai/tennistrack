@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 
 export interface Slot {
@@ -24,35 +26,63 @@ export function slotToPlayer(s: Slot, players: { player_id: number; full_name: s
     return { id: null, name: s.guestName.trim() };
 }
 
+const GUEST = '__guest';
+
+/**
+ * Pick a team player, or switch to a guest name (not rated). The guest box only
+ * appears when "Guest" is chosen, so the usual case is a single tap.
+ */
 export function PlayerSlot({
     slot,
     players,
     onChange,
     placeholder = 'Select player…',
+    taken,
+    className,
 }: {
     slot: Slot;
     players: { player_id: number; full_name: string }[];
     onChange: (patch: Partial<Slot>) => void;
     placeholder?: string;
+    /** Player ids already used elsewhere in the form (shown but disabled) */
+    taken?: Set<string>;
+    className?: string;
 }) {
+    const [guestMode, setGuestMode] = useState(!slot.playerId && !!slot.guestName);
+    const showGuest = !slot.playerId && (guestMode || !!slot.guestName);
+
     return (
-        <div className="space-y-1">
+        <div className={cn('space-y-1', className)}>
             <select
-                value={slot.playerId}
-                onChange={e => onChange({ playerId: e.target.value })}
-                className="flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+                value={showGuest ? GUEST : slot.playerId}
+                onChange={e => {
+                    const v = e.target.value;
+                    if (v === GUEST) {
+                        setGuestMode(true);
+                        onChange({ playerId: '' });
+                    } else {
+                        setGuestMode(false);
+                        onChange({ playerId: v, guestName: '' });
+                    }
+                }}
+                className={cn(
+                    'flex h-11 w-full rounded-md border border-input bg-background px-3 text-sm',
+                    !slot.playerId && !showGuest && 'text-muted-foreground'
+                )}
             >
                 <option value="">{placeholder}</option>
                 {players.map(p => (
-                    <option key={p.player_id} value={p.player_id}>
+                    <option key={p.player_id} value={p.player_id} disabled={taken?.has(String(p.player_id)) && slot.playerId !== String(p.player_id)}>
                         {p.full_name}
                     </option>
                 ))}
+                <option value={GUEST}>+ Guest (not on the team)…</option>
             </select>
-            {!slot.playerId && (
+            {showGuest && (
                 <Input
-                    className="h-9"
-                    placeholder="…or guest name (not rated)"
+                    autoFocus={guestMode && !slot.guestName}
+                    className="h-11"
+                    placeholder="Guest name (not rated)"
                     value={slot.guestName}
                     onChange={e => onChange({ guestName: e.target.value })}
                 />

@@ -1,3 +1,4 @@
+import { parseLocalDate } from '@/lib/utils';
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveMatch } from '../hooks/useLiveMatch';
@@ -93,7 +94,7 @@ export default function LiveMatchControlPage() {
                                 <span className="hidden sm:inline">•</span>
                                 <span>{match.surface}</span>
                                 <span className="hidden sm:inline">•</span>
-                                <span>{new Date(match.match_date).toLocaleDateString()}</span>
+                                <span>{parseLocalDate(match.match_date).toLocaleDateString()}</span>
                             </div>
                         </div>
                         <div>

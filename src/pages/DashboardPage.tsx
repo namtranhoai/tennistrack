@@ -5,10 +5,14 @@ import { SurfaceAnalysis } from '@/components/dashboard/SurfaceAnalysis';
 import { TopPlayersCard } from '@/components/dashboard/TopPlayersCard';
 import { ActivityFeed } from '@/components/dashboard/ActivityFeed';
 import { EloLeaderboardCard } from '@/components/dashboard/EloLeaderboardCard';
-import { LayoutDashboard } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChevronRight, LayoutDashboard, Swords } from 'lucide-react';
+import { useTournaments } from '@/hooks/useTournaments';
 
 export default function DashboardPage() {
     const { data: stats, isLoading, error } = useDashboardStats();
+    const { data: tournaments } = useTournaments();
+    const liveTournament = tournaments?.find(t => t.status === 'in_progress');
 
     if (isLoading) {
         return (
@@ -37,27 +41,47 @@ export default function DashboardPage() {
     }
 
     return (
-        <div className="space-y-8 animate-in fade-in duration-500">
+        <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-500">
             {/* Hero Section */}
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#132d24] via-[#1a4030] to-[#a3cf08] p-8 text-white shadow-2xl">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#132d24] via-[#1a4030] to-[#a3cf08] p-5 sm:p-8 text-white shadow-xl">
                 <div className="absolute inset-0 bg-grid-white/10 [mask-image:linear-gradient(0deg,transparent,rgba(255,255,255,0.5))]" />
                 <div className="relative z-10">
                     <div className="flex items-center gap-3 mb-3">
-                        <div className="p-3 bg-white/20 backdrop-blur-sm rounded-xl">
-                            <LayoutDashboard className="h-8 w-8" />
+                        <div className="p-2 sm:p-3 bg-white/20 backdrop-blur-sm rounded-xl">
+                            <LayoutDashboard className="h-6 w-6 sm:h-8 sm:w-8" />
                         </div>
                         <div>
-                            <h1 className="text-4xl font-bold tracking-tight">Dashboard</h1>
+                            <h1 className="text-2xl sm:text-4xl font-bold tracking-tight">Dashboard</h1>
                             <p className="text-[#a3cf08] mt-1 font-medium">
                                 Tennis Performance Analytics
                             </p>
                         </div>
                     </div>
-                    <p className="text-white/90 max-w-2xl">
+                    <p className="hidden sm:block text-white/90 max-w-2xl">
                         Track your progress, analyze your performance, and discover insights to improve your game.
                     </p>
                 </div>
             </div>
+
+            {/* A tournament being played right now goes first */}
+            {liveTournament && (
+                <Link
+                    to={`/dashboard/tournaments/${liveTournament.id}`}
+                    className="flex items-center gap-3 rounded-xl border-2 border-[#a3cf08] bg-white p-4 shadow-sm active:bg-gray-50"
+                >
+                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#132d24] text-[#a3cf08]">
+                        <Swords className="h-5 w-5" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-green-700">Tournament in progress</p>
+                        <p className="font-semibold leading-snug">{liveTournament.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                            {liveTournament.completed_count}/{liveTournament.match_count} matches played · tap to enter scores
+                        </p>
+                    </div>
+                    <ChevronRight className="h-5 w-5 shrink-0 text-gray-400" />
+                </Link>
+            )}
 
             {/* Overall Stats Cards */}
             <OverallStatsCards

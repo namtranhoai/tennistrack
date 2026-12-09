@@ -1,3 +1,4 @@
+import { Pencil } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,32 +25,31 @@ interface PlayerTableProps {
 
 export function PlayerTable({ players, isLoading, onEdit, standings }: PlayerTableProps) {
     return (
-        <div className="rounded-md border bg-white">
+        <div className="rounded-md border bg-white overflow-x-auto">
             <Table>
                 <TableHeader>
                     <TableRow>
-                        <TableHead>Avatar</TableHead>
-                        <TableHead>Name</TableHead>
+                        <TableHead>Player</TableHead>
                         <TableHead className="text-right">Elo</TableHead>
-                        <TableHead>Tier</TableHead>
-                        <TableHead className="text-right">±7d</TableHead>
-                        <TableHead>Gender</TableHead>
-                        <TableHead>Level</TableHead>
-                        <TableHead>Dominant Hand</TableHead>
-                        <TableHead>Backhand</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
+                        <TableHead className="hidden sm:table-cell">Tier</TableHead>
+                        <TableHead className="hidden sm:table-cell text-right">±7d</TableHead>
+                        <TableHead className="hidden lg:table-cell">Gender</TableHead>
+                        <TableHead className="hidden md:table-cell">Level</TableHead>
+                        <TableHead className="hidden lg:table-cell">Dominant Hand</TableHead>
+                        <TableHead className="hidden lg:table-cell">Backhand</TableHead>
+                        <TableHead className="text-right"><span className="sr-only sm:not-sr-only">Actions</span></TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {isLoading ? (
                         <TableRow>
-                            <TableCell colSpan={10} className="text-center h-24">
+                            <TableCell colSpan={9} className="text-center h-24">
                                 Loading...
                             </TableCell>
                         </TableRow>
                     ) : players?.length === 0 ? (
                         <TableRow>
-                            <TableCell colSpan={10} className="text-center h-24">
+                            <TableCell colSpan={9} className="text-center h-24">
                                 No players found.
                             </TableCell>
                         </TableRow>
@@ -57,37 +57,40 @@ export function PlayerTable({ players, isLoading, onEdit, standings }: PlayerTab
                         players?.map((player) => (
                             <TableRow key={player.player_id}>
                                 <TableCell>
-                                    <PlayerAvatar
-                                        url={player.avatar_url}
-                                        alt={player.full_name}
-                                        size="sm"
-                                    />
+                                    <Link to={`/dashboard/players/${player.player_id}`} className="flex items-center gap-3 hover:underline">
+                                        <PlayerAvatar url={player.avatar_url} alt={player.full_name} size="sm" className="shrink-0" />
+                                        <span className="min-w-0">
+                                            <span className="block font-medium leading-snug">{player.full_name}</span>
+                                            <span className="sm:hidden"><TierBadge tier={standings?.get(player.player_id)?.tier} className="px-1.5 py-0 text-[10px]" /></span>
+                                        </span>
+                                    </Link>
                                 </TableCell>
-                                <TableCell className="font-medium">{player.full_name}</TableCell>
-                                <TableCell className="text-right font-semibold tabular-nums">
-                                    {formatRating(standings?.get(player.player_id)?.rating)}
-                                </TableCell>
-                                <TableCell><TierBadge tier={standings?.get(player.player_id)?.tier} /></TableCell>
                                 <TableCell className="text-right">
+                                    <span className="block font-semibold tabular-nums">{formatRating(standings?.get(player.player_id)?.rating)}</span>
+                                    <RatingDelta value={standings?.get(player.player_id)?.change7d} className="text-xs sm:hidden" />
+                                </TableCell>
+                                <TableCell className="hidden sm:table-cell"><TierBadge tier={standings?.get(player.player_id)?.tier} /></TableCell>
+                                <TableCell className="hidden sm:table-cell text-right">
                                     <RatingDelta value={standings?.get(player.player_id)?.change7d} />
                                 </TableCell>
-                                <TableCell className="capitalize">{player.gender || '-'}</TableCell>
-                                <TableCell>{player.level || '-'}</TableCell>
-                                <TableCell className="capitalize">{player.dominant_hand || '-'}</TableCell>
-                                <TableCell className="capitalize">{player.backhand_type || '-'}</TableCell>
-                                <TableCell className="text-right space-x-2">
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => onEdit(player)}
-                                    >
-                                        Edit
+                                <TableCell className="hidden lg:table-cell capitalize">{player.gender || '-'}</TableCell>
+                                <TableCell className="hidden md:table-cell">{player.level || '-'}</TableCell>
+                                <TableCell className="hidden lg:table-cell capitalize">{player.dominant_hand || '-'}</TableCell>
+                                <TableCell className="hidden lg:table-cell capitalize">{player.backhand_type || '-'}</TableCell>
+                                <TableCell className="text-right whitespace-nowrap">
+                                    <Button variant="ghost" size="icon" className="sm:hidden" aria-label={`Edit ${player.full_name}`} onClick={() => onEdit(player)}>
+                                        <Pencil className="h-4 w-4" />
                                     </Button>
-                                    <Link to={`/dashboard/players/${player.player_id}`}>
-                                        <Button variant="ghost" size="sm">
-                                            View
+                                    <span className="hidden sm:inline-flex gap-2">
+                                        <Button variant="outline" size="sm" onClick={() => onEdit(player)}>
+                                            Edit
                                         </Button>
-                                    </Link>
+                                        <Link to={`/dashboard/players/${player.player_id}`}>
+                                            <Button variant="ghost" size="sm">
+                                                View
+                                            </Button>
+                                        </Link>
+                                    </span>
                                 </TableCell>
                             </TableRow>
                         ))

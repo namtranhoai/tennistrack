@@ -49,21 +49,21 @@ export default function RankingsPage() {
         <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h2 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+                    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2">
                         <Medal className="h-7 w-7 text-yellow-500" /> Rankings
                     </h2>
                     <p className="text-sm text-muted-foreground">Team Elo ladder. Updated after every completed match.</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    <Link to="/dashboard/matches/quick">
+                    <Link to="/dashboard/matches/quick" className="hidden lg:block">
                         <Button><Zap className="h-4 w-4 mr-2" /> Quick result</Button>
                     </Link>
-                    <Button variant="outline" onClick={() => recompute.mutate()} disabled={recompute.isPending}>
+                    <Button variant="outline" size="sm" className="lg:h-10 lg:px-4" onClick={() => recompute.mutate()} disabled={recompute.isPending}>
                         <RefreshCw className={cn('h-4 w-4 mr-2', recompute.isPending && 'animate-spin')} />
                         Recalculate
                     </Button>
                     {isAdmin && (
-                        <Button variant="outline" onClick={() => setShowRules(s => !s)}>
+                        <Button variant="outline" size="sm" className="lg:h-10 lg:px-4" onClick={() => setShowRules(s => !s)}>
                             <Settings2 className="h-4 w-4 mr-2" /> Elo rules
                         </Button>
                     )}
@@ -122,32 +122,41 @@ export default function RankingsPage() {
                                 <TableRow>
                                     <TableHead className="w-12">#</TableHead>
                                     <TableHead>Player</TableHead>
-                                    <TableHead>Tier</TableHead>
+                                    <TableHead className="hidden sm:table-cell">Tier</TableHead>
                                     <TableHead className="text-right">Elo</TableHead>
-                                    <TableHead className="text-right">±7 days</TableHead>
-                                    <TableHead className="text-right">W-L</TableHead>
-                                    <TableHead className="text-right">Win %</TableHead>
-                                    <TableHead className="text-right">Last match</TableHead>
+                                    <TableHead className="hidden sm:table-cell text-right">±7 days</TableHead>
+                                    <TableHead className="hidden sm:table-cell text-right">W-L</TableHead>
+                                    <TableHead className="hidden md:table-cell text-right">Win %</TableHead>
+                                    <TableHead className="hidden md:table-cell text-right">Last match</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {filtered.map(r => (
                                     <TableRow key={r.player_id}>
-                                        <TableCell className="font-semibold">{r.rank}</TableCell>
+                                        <TableCell className="w-10 pr-0 font-semibold">{r.rank}</TableCell>
                                         <TableCell>
                                             <Link to={`/dashboard/players/${r.player_id}`} className="flex items-center gap-3 hover:underline">
-                                                <PlayerAvatar url={r.avatar_url} alt={r.full_name} size="sm" />
-                                                <span className="font-medium">{r.full_name}</span>
+                                                <PlayerAvatar url={r.avatar_url} alt={r.full_name} size="sm" className="shrink-0" />
+                                                <span className="min-w-0">
+                                                    <span className="block font-medium leading-snug">{r.full_name}</span>
+                                                    <span className="flex items-center gap-2 text-xs text-muted-foreground sm:hidden">
+                                                        <TierBadge tier={r.tier} className="px-1.5 py-0 text-[10px]" />
+                                                        <span className="tabular-nums">{r.wins}W {r.losses}L</span>
+                                                    </span>
+                                                </span>
                                             </Link>
                                         </TableCell>
-                                        <TableCell><TierBadge tier={r.tier} /></TableCell>
-                                        <TableCell className="text-right font-bold tabular-nums">{formatRating(r.rating)}</TableCell>
-                                        <TableCell className="text-right"><RatingDelta value={r.change7d} /></TableCell>
-                                        <TableCell className="text-right tabular-nums">{r.wins}-{r.losses}</TableCell>
-                                        <TableCell className="text-right tabular-nums">
+                                        <TableCell className="hidden sm:table-cell"><TierBadge tier={r.tier} /></TableCell>
+                                        <TableCell className="text-right">
+                                            <span className="block text-base font-bold tabular-nums">{formatRating(r.rating)}</span>
+                                            <RatingDelta value={r.change7d} className="text-xs sm:hidden" />
+                                        </TableCell>
+                                        <TableCell className="hidden sm:table-cell text-right"><RatingDelta value={r.change7d} /></TableCell>
+                                        <TableCell className="hidden sm:table-cell text-right tabular-nums">{r.wins}-{r.losses}</TableCell>
+                                        <TableCell className="hidden md:table-cell text-right tabular-nums">
                                             {r.matches ? Math.round((r.wins / r.matches) * 100) : 0}%
                                         </TableCell>
-                                        <TableCell className="text-right text-sm text-muted-foreground">{r.lastMatchDate || '—'}</TableCell>
+                                        <TableCell className="hidden md:table-cell text-right text-sm text-muted-foreground">{r.lastMatchDate || '—'}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>

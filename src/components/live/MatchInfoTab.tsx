@@ -1,3 +1,4 @@
+import { parseLocalDate } from '@/lib/utils';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabaseClient';
@@ -125,7 +126,7 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
                     </div>
                     <div>
                         <div className="text-xs text-gray-600 mb-1">Date</div>
-                        <div className="font-medium text-sm sm:text-base">{new Date(match.match_date).toLocaleDateString()}</div>
+                        <div className="font-medium text-sm sm:text-base">{parseLocalDate(match.match_date).toLocaleDateString()}</div>
                     </div>
                     <div className="col-span-2 lg:col-span-1">
                         <div className="text-xs text-gray-600 mb-1">Status</div>

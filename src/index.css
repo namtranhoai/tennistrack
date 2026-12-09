@@ -57,3 +57,33 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Phones zoom into form fields smaller than 16px; keep them at 16px there.
+   The attribute selectors make these win over text-sm utilities. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select:not([multiple]),
+  textarea:not([data-small]) {
+    font-size: 16px;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}

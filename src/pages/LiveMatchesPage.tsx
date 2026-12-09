@@ -1,3 +1,4 @@
+import { parseLocalDate } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { useLiveMatches } from '../hooks/useLiveMatches';
 import { useStartMatch } from '../hooks/useMatches';
@@ -56,7 +57,7 @@ export default function LiveMatchesPage() {
                         <div className="space-y-1 text-sm text-gray-600">
                             <p><span className="font-medium">Format:</span> {match.format === 'singles' ? 'Singles' : 'Doubles'}</p>
                             <p><span className="font-medium">Surface:</span> {match.surface}</p>
-                            <p><span className="font-medium">Date:</span> {new Date(match.match_date).toLocaleDateString()}</p>
+                            <p><span className="font-medium">Date:</span> {parseLocalDate(match.match_date).toLocaleDateString()}</p>
                             {match.location && <p><span className="font-medium">Location:</span> {match.location}</p>}
                         </div>
                     </div>

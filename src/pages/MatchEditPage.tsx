@@ -60,7 +60,7 @@ export default function MatchEditPage() {
                 <Button variant="ghost" size="icon" onClick={() => navigate(`/dashboard/matches/${matchId}`)}>
                     <ArrowLeft className="h-4 w-4" />
                 </Button>
-                <h2 className="text-3xl font-bold tracking-tight">Edit Match</h2>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Edit Match</h2>
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
