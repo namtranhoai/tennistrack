@@ -186,3 +186,11 @@ This project is private and proprietary.
 ## 🤝 Contributing
 
 This is a private project. For questions or issues, please contact the development team.
+
+## Elo rankings & quick results
+
+- **Setup (once per Supabase project):** run `supabase/migrations/20261209000000_elo_rankings.sql` in the Supabase SQL editor. It creates `rating_history`, `team_elo_settings`, RLS policies and the `replace_team_rating_history` function. Then open **Rankings → Recalculate** to rate existing completed matches.
+- **How it works:** the app rebuilds the team's whole rating history (in date order) after any completed, edited or deleted match, so old edits stay consistent. Engine: `src/lib/elo.ts`.
+- **Default rules (editable per team by admins, Rankings → Elo rules):** start 1000; K 32/20/12 (<10 / <30 / 30+ matches); gains ×0.75 from 1300 Elo; loser loses 40%; doubles use pair average and ×0.65; first match of a pair ×1.15; after 21 inactive days −0.5%/week; floor 900. Guests typed by name count as 1000 and are not rated.
+- **Tiers:** Gold = top 20%, Silver = 21–60%, Bronze = rest of ranked players. `±7d` = rating change over the last 7 days, decay included.
+- **Quick Result** (`/dashboard/matches/quick`): singles/doubles, sides, winner, score, date, venue, with an Elo preview before saving.

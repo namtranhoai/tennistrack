@@ -19,6 +19,8 @@ import MatchComparisonPage from './pages/MatchComparisonPage';
 import PlayerComparisonPage from './pages/PlayerComparisonPage';
 import LiveMatchesPage from './pages/LiveMatchesPage';
 import LiveMatchControlPage from './pages/LiveMatchControlPage';
+import RankingsPage from './pages/RankingsPage';
+import QuickResultPage from './pages/QuickResultPage';
 
 function App() {
     return (
@@ -40,6 +42,8 @@ function App() {
                         <Route path="compare" element={<PlayerComparisonPage />} />
                         <Route path="matches" element={<MatchesListPage />} />
                         <Route path="matches/new" element={<MatchNewPage />} />
+                        <Route path="matches/quick" element={<QuickResultPage />} />
+                        <Route path="rankings" element={<RankingsPage />} />
                         <Route path="matches/:id/edit" element={<MatchEditPage />} />
                         <Route path="matches/:id" element={<MatchDetailPage />} />
                         <Route path="matches/:id/compare" element={<MatchComparisonPage />} />

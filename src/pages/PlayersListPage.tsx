@@ -6,12 +6,14 @@ import { Plus, Search, ArrowUpDown } from 'lucide-react';
 import { PlayerTable } from '@/components/players/PlayerTable';
 import { PlayerForm } from '@/components/players/PlayerForm';
 import { Pagination } from '@/components/ui/Pagination';
+import { useTeamStandings } from '@/hooks/useRatings';
 
-type SortField = 'name' | 'ranking' | 'date';
+type SortField = 'name' | 'elo' | 'date';
 type SortOrder = 'asc' | 'desc';
 
 export default function PlayersListPage() {
     const { data: players, isLoading } = usePlayers();
+    const { standings } = useTeamStandings();
     const [searchTerm, setSearchTerm] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingPlayer, setEditingPlayer] = useState<any>(null);
@@ -37,6 +39,17 @@ export default function PlayersListPage() {
                 case 'name':
                     comparison = a.full_name.localeCompare(b.full_name);
                     break;
+                case 'elo': {
+                    const ra = standings.get(a.player_id)?.rating;
+                    const rb = standings.get(b.player_id)?.rating;
+                    // Unranked players always go last, whatever the order
+                    if (ra == null || rb == null) {
+                        if (ra == null && rb == null) return a.full_name.localeCompare(b.full_name);
+                        return ra == null ? 1 : -1;
+                    }
+                    comparison = ra - rb || a.full_name.localeCompare(b.full_name);
+                    break;
+                }
                 default:
                     comparison = a.full_name.localeCompare(b.full_name);
                     break;
@@ -46,7 +59,7 @@ export default function PlayersListPage() {
         });
 
         return filtered;
-    }, [players, searchTerm, sortBy, sortOrder]);
+    }, [players, searchTerm, sortBy, sortOrder, standings]);
 
     // Paginate
     const totalPages = Math.ceil(processedPlayers.length / itemsPerPage);
@@ -117,6 +130,8 @@ export default function PlayersListPage() {
                     >
                         <option value="name-asc">Name A-Z</option>
                         <option value="name-desc">Name Z-A</option>
+                        <option value="elo-desc">Elo high-low</option>
+                        <option value="elo-asc">Elo low-high</option>
                     </select>
                 </div>
             </div>
@@ -125,6 +140,7 @@ export default function PlayersListPage() {
                 players={paginatedPlayers}
                 isLoading={isLoading}
                 onEdit={handleEdit}
+                standings={standings}
             />
 
             {!isLoading && processedPlayers.length > 0 && (

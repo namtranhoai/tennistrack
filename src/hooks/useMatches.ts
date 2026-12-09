@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { Database } from '../types/db';
 import { MatchWithPlayer, MatchDetails } from '../types/extended';
 import { useTeamId } from './useTeamId';
+import { recomputeTeamRatingsSafe } from '../services/ratingService';
 
 type MatchInsert = Database['public']['Tables']['matches']['Insert'];
 type SetInsert = Database['public']['Tables']['sets']['Insert'];
@@ -197,10 +198,15 @@ export function useCreateMatch() {
                 }
             }
 
+            if (matchData.status === 'completed') {
+                await recomputeTeamRatingsSafe(membership.team_id);
+            }
+
             return matchData;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['matches'] });
+            queryClient.invalidateQueries({ queryKey: ['ratings'] });
         },
     });
 }
@@ -230,9 +236,12 @@ export function useUpdateMatch() {
                 .eq('team_id', membership.team_id));
 
             if (error) throw error;
+
+            await recomputeTeamRatingsSafe(membership.team_id);
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['matches'] });
+            queryClient.invalidateQueries({ queryKey: ['ratings'] });
         },
     });
 }
@@ -262,9 +271,12 @@ export function useDeleteMatch() {
                 .eq('team_id', membership.team_id);
 
             if (error) throw error;
+
+            await recomputeTeamRatingsSafe(membership.team_id);
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['matches'] });
+            queryClient.invalidateQueries({ queryKey: ['ratings'] });
         },
     });
 }
@@ -332,9 +344,12 @@ export function useCompleteMatch() {
                 .eq('team_id', membership.team_id));
 
             if (error) throw error;
+
+            await recomputeTeamRatingsSafe(membership.team_id);
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['matches'] });
+            queryClient.invalidateQueries({ queryKey: ['ratings'] });
         },
     });
 }

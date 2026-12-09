@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useMatches } from '@/hooks/useMatches';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Filter, Search, ArrowUpDown } from 'lucide-react';
+import { Plus, Filter, Search, ArrowUpDown, Zap } from 'lucide-react';
 import { MatchList } from '@/components/matches/MatchList';
 import { Pagination } from '@/components/ui/Pagination';
 
@@ -104,11 +104,18 @@ export default function MatchesListPage() {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <h2 className="text-3xl font-bold tracking-tight">Matches</h2>
-                <Link to="/dashboard/matches/new">
-                    <Button>
-                        <Plus className="mr-2 h-4 w-4" /> New Match
-                    </Button>
-                </Link>
+                <div className="flex gap-2">
+                    <Link to="/dashboard/matches/quick">
+                        <Button variant="outline">
+                            <Zap className="mr-2 h-4 w-4" /> Quick Result
+                        </Button>
+                    </Link>
+                    <Link to="/dashboard/matches/new">
+                        <Button>
+                            <Plus className="mr-2 h-4 w-4" /> New Match
+                        </Button>
+                    </Link>
+                </div>
             </div>
 
             {/* Filters and Search */}
