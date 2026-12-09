@@ -1,3 +1,4 @@
+import { parseLocalDate } from '@/lib/utils';
 import { useParams, Link } from 'react-router-dom';
 import { usePlayer } from '@/hooks/usePlayers';
 import { usePlayerMatches } from '@/hooks/useMatches';
@@ -24,7 +25,7 @@ export default function PlayerDetailPage() {
                     </Button>
                 </Link>
                 <PlayerAvatar url={player.avatar_url} alt={player.full_name} size="xl" />
-                <h2 className="text-3xl font-bold tracking-tight">{player.full_name}</h2>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">{player.full_name}</h2>
             </div>
 
             {/* Dashboard Section */}
@@ -90,7 +91,7 @@ export default function PlayerDetailPage() {
                                             <div className="space-y-1">
                                                 <div className="flex items-center space-x-2 text-sm text-muted-foreground">
                                                     <Calendar className="h-3 w-3" />
-                                                    <span>{match.match_date ? new Date(match.match_date).toLocaleDateString() : 'No Date'}</span>
+                                                    <span>{match.match_date ? parseLocalDate(match.match_date).toLocaleDateString() : 'No Date'}</span>
                                                     {match.surface && (
                                                         <>
                                                             <span>•</span>

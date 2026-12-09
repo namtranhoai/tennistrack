@@ -112,7 +112,7 @@ export default function MatchNewPage() {
                 <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
                     <ArrowLeft className="h-4 w-4" />
                 </Button>
-                <h2 className="text-3xl font-bold tracking-tight">New Match</h2>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">New Match</h2>
             </div>
 
             <MatchForm onSubmit={onSubmit} isSubmitting={createMatch.isPending} />

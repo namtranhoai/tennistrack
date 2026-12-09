@@ -37,23 +37,23 @@ export default function DashboardPage() {
     }
 
     return (
-        <div className="space-y-8 animate-in fade-in duration-500">
+        <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-500">
             {/* Hero Section */}
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#132d24] via-[#1a4030] to-[#a3cf08] p-8 text-white shadow-2xl">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#132d24] via-[#1a4030] to-[#a3cf08] p-5 sm:p-8 text-white shadow-xl">
                 <div className="absolute inset-0 bg-grid-white/10 [mask-image:linear-gradient(0deg,transparent,rgba(255,255,255,0.5))]" />
                 <div className="relative z-10">
                     <div className="flex items-center gap-3 mb-3">
-                        <div className="p-3 bg-white/20 backdrop-blur-sm rounded-xl">
-                            <LayoutDashboard className="h-8 w-8" />
+                        <div className="p-2 sm:p-3 bg-white/20 backdrop-blur-sm rounded-xl">
+                            <LayoutDashboard className="h-6 w-6 sm:h-8 sm:w-8" />
                         </div>
                         <div>
-                            <h1 className="text-4xl font-bold tracking-tight">Dashboard</h1>
+                            <h1 className="text-2xl sm:text-4xl font-bold tracking-tight">Dashboard</h1>
                             <p className="text-[#a3cf08] mt-1 font-medium">
                                 Tennis Performance Analytics
                             </p>
                         </div>
                     </div>
-                    <p className="text-white/90 max-w-2xl">
+                    <p className="hidden sm:block text-white/90 max-w-2xl">
                         Track your progress, analyze your performance, and discover insights to improve your game.
                     </p>
                 </div>

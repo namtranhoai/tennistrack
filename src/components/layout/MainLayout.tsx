@@ -1,103 +1,139 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Trophy, Menu, X, GitCompare, LogOut, Settings, Radio, Medal, Swords } from 'lucide-react';
-import { useState } from 'react';
+import { LayoutDashboard, Users, Trophy, Menu, X, GitCompare, LogOut, Settings, Radio, Medal, Swords, Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 
+const navigation = [
+    { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+    { name: 'Rankings', href: '/dashboard/rankings', icon: Medal },
+    { name: 'Tournaments', href: '/dashboard/tournaments', icon: Swords },
+    { name: 'Matches', href: '/dashboard/matches', icon: Trophy },
+    { name: 'Players', href: '/dashboard/players', icon: Users },
+    { name: 'Live Tracking', href: '/dashboard/live', icon: Radio },
+    { name: 'Compare Players', href: '/dashboard/compare', icon: GitCompare },
+];
+
+/** The phone bottom bar: the four places used courtside, plus the main action. */
+const bottomTabs = [
+    { name: 'Home', href: '/dashboard', icon: LayoutDashboard },
+    { name: 'Rankings', href: '/dashboard/rankings', icon: Medal },
+    { name: 'Result', href: '/dashboard/matches/quick', icon: Plus, primary: true },
+    { name: 'Events', href: '/dashboard/tournaments', icon: Swords },
+];
+
+function isActivePath(pathname: string, href: string) {
+    if (href === '/dashboard') return pathname === href;
+    if (href === '/dashboard/matches') return pathname.startsWith(href) && !pathname.startsWith('/dashboard/matches/quick');
+    return pathname === href || pathname.startsWith(href + '/');
+}
+
 export default function MainLayout() {
-    const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+    // Closed by default: on phones the drawer must not cover the page on load.
+    // On large screens the sidebar is always visible regardless of this flag.
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const location = useLocation();
     const navigate = useNavigate();
     const { user, profile, teamMembership, signOut } = useAuth();
+    const isAdmin = teamMembership?.role === 'admin';
 
-    const navigation = [
-        { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-        { name: 'Rankings', href: '/dashboard/rankings', icon: Medal },
-        { name: 'Players', href: '/dashboard/players', icon: Users },
-        { name: 'Matches', href: '/dashboard/matches', icon: Trophy },
-        { name: 'Tournaments', href: '/dashboard/tournaments', icon: Swords },
-        { name: 'Live Tracking', href: '/dashboard/live', icon: Radio },
-        { name: 'Compare Players', href: '/dashboard/compare', icon: GitCompare },
-    ];
+    // Close the drawer after navigating and scroll the new page to the top
+    useEffect(() => {
+        setIsSidebarOpen(false);
+        window.scrollTo({ top: 0 });
+    }, [location.pathname]);
+
+    // Escape closes the drawer
+    useEffect(() => {
+        if (!isSidebarOpen) return;
+        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setIsSidebarOpen(false);
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [isSidebarOpen]);
 
     const handleSignOut = async () => {
         await signOut();
         navigate('/login');
     };
 
+    const navItems = isAdmin
+        ? [...navigation, { name: 'Team Admin', href: '/dashboard/team/admin', icon: Settings }]
+        : navigation;
+
     return (
         <div className="min-h-screen bg-gray-50 flex">
+            {/* Backdrop (phones only) */}
+            <div
+                aria-hidden
+                onClick={() => setIsSidebarOpen(false)}
+                className={cn(
+                    'print:hidden fixed inset-0 z-40 bg-black/40 transition-opacity lg:hidden',
+                    isSidebarOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
+                )}
+            />
+
             {/* Sidebar */}
             <aside
                 className={cn(
-                    "print:hidden fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 transform transition-transform duration-200 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen flex flex-col",
-                    isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+                    'print:hidden fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-white border-r border-gray-200 transform transition-transform duration-200 ease-in-out lg:w-64 lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen flex flex-col shadow-xl lg:shadow-none',
+                    isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
                 )}
             >
                 <div className="flex items-center justify-center h-16 px-6 border-b border-gray-200 relative">
-                    <img src="/logo.png" alt="TennisCoach" className="h-12" />
+                    <Link to="/dashboard"><img src="/logo.png" alt="TennisCoach" className="h-12" /></Link>
                     <button
                         onClick={() => setIsSidebarOpen(false)}
-                        className="lg:hidden p-1 rounded-md hover:bg-gray-100 absolute right-4"
+                        aria-label="Close menu"
+                        className="lg:hidden p-2 rounded-md hover:bg-gray-100 absolute right-3"
                     >
                         <X className="w-6 h-6 text-gray-500" />
                     </button>
                 </div>
-                <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
-                    {navigation.map((item) => {
-                        const isActive = location.pathname === item.href || (item.href !== '/dashboard' && location.pathname.startsWith(item.href));
+                <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+                    <Link
+                        to="/dashboard/matches/quick"
+                        className="mb-3 flex items-center justify-center gap-2 rounded-lg bg-[#a3cf08] px-4 py-3 text-sm font-semibold text-[#132d24] hover:bg-[#b5e01a] transition-colors"
+                    >
+                        <Plus className="h-5 w-5" /> Enter a result
+                    </Link>
+                    {navItems.map(item => {
+                        const isActive = isActivePath(location.pathname, item.href);
                         return (
                             <Link
                                 key={item.name}
                                 to={item.href}
+                                aria-current={isActive ? 'page' : undefined}
                                 className={cn(
-                                    "flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors",
+                                    'flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors',
                                     isActive
-                                        ? "bg-indigo-50 text-indigo-700"
-                                        : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+                                        ? 'bg-[#132d24] text-white'
+                                        : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
                                 )}
                             >
-                                <item.icon className={cn("w-5 h-5 mr-3", isActive ? "text-indigo-700" : "text-gray-400")} />
+                                <item.icon className={cn('w-5 h-5 mr-3', isActive ? 'text-[#a3cf08]' : 'text-gray-400')} />
                                 {item.name}
                             </Link>
                         );
                     })}
-
-                    {/* Team Admin Link (only for admins) */}
-                    {teamMembership?.role === 'admin' && (
-                        <Link
-                            to="/dashboard/team/admin"
-                            className={cn(
-                                "flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors",
-                                location.pathname === '/dashboard/team/admin'
-                                    ? "bg-indigo-50 text-indigo-700"
-                                    : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
-                            )}
-                        >
-                            <Settings className={cn("w-5 h-5 mr-3", location.pathname === '/dashboard/team/admin' ? "text-indigo-700" : "text-gray-400")} />
-                            Team Admin
-                        </Link>
-                    )}
                 </nav>
 
                 {/* User Profile Section */}
-                <div className="border-t border-gray-200 p-4">
-                    <div className="mb-3">
-                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Team</p>
-                        <p className="text-sm font-semibold text-gray-900 truncate">
-                            {teamMembership?.teams?.name || 'No Team'}
-                        </p>
-                    </div>
-                    <div className="mb-3">
-                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">User</p>
-                        <p className="text-sm font-semibold text-gray-900 truncate">
-                            {profile?.full_name || user?.email || 'User'}
-                        </p>
-                        {teamMembership?.role === 'admin' && (
-                            <span className="inline-block mt-1 px-2 py-0.5 text-xs font-medium bg-[#a3cf08] text-[#132d24] rounded">
-                                Admin
-                            </span>
-                        )}
+                <div className="border-t border-gray-200 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                    <div className="mb-3 flex items-center gap-3">
+                        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#132d24] text-sm font-bold text-[#a3cf08]">
+                            {(profile?.full_name || user?.email || 'U').trim().charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-sm font-semibold text-gray-900 truncate">
+                                {profile?.full_name || user?.email || 'User'}
+                                {isAdmin && (
+                                    <span className="ml-2 align-middle px-1.5 py-0.5 text-[10px] font-semibold bg-[#a3cf08] text-[#132d24] rounded">
+                                        Admin
+                                    </span>
+                                )}
+                            </p>
+                            <p className="text-xs text-gray-500 truncate">{teamMembership?.teams?.name || 'No Team'}</p>
+                        </div>
                     </div>
                     <button
                         onClick={handleSignOut}
@@ -110,24 +146,75 @@ export default function MainLayout() {
             </aside>
 
             {/* Main Content */}
-            <div className="flex-1 flex flex-col min-w-0 overflow-hidden print:overflow-visible">
-                <header className="bg-white border-b border-gray-200 lg:hidden print:hidden">
-                    <div className="flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8">
+            <div className="flex-1 flex flex-col min-w-0">
+                <header className="sticky top-0 z-30 bg-[#132d24] text-white lg:hidden print:hidden pt-[env(safe-area-inset-top)]">
+                    <div className="flex items-center justify-between h-14 px-2">
                         <button
                             onClick={() => setIsSidebarOpen(true)}
-                            className="p-2 -ml-2 text-gray-500 rounded-md hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500"
+                            aria-label="Open menu"
+                            className="p-2 rounded-md hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-[#a3cf08]"
                         >
                             <Menu className="w-6 h-6" />
                         </button>
-                        <img src="/logo.png" alt="TennisCoach" className="h-8" />
-                        <div className="w-6" /> {/* Spacer for centering if needed */}
+                        <Link to="/dashboard" className="min-w-0 px-2 text-center">
+                            <p className="truncate text-sm font-semibold">{teamMembership?.teams?.name || 'TennisTrack'}</p>
+                        </Link>
+                        <div className="w-10" />
                     </div>
                 </header>
 
-                <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 print:overflow-visible print:p-0">
+                <main
+                    id="main-scroll"
+                    className="flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 print:overflow-visible print:p-0"
+                >
                     <Outlet />
                 </main>
             </div>
+
+            {/* Bottom tab bar (phones / tablets) */}
+            <nav
+                aria-label="Main"
+                className="print:hidden fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 backdrop-blur lg:hidden pb-[env(safe-area-inset-bottom)]"
+            >
+                <div className="mx-auto grid max-w-lg grid-cols-5">
+                    {bottomTabs.map(tab => {
+                        const active = isActivePath(location.pathname, tab.href);
+                        if (tab.primary) {
+                            return (
+                                <Link key={tab.name} to={tab.href} className="flex flex-col items-center justify-center py-1.5" aria-label="Enter a result">
+                                    <span className={cn(
+                                        'grid h-11 w-11 place-items-center rounded-full shadow-md transition-transform active:scale-95',
+                                        active ? 'bg-[#132d24] text-[#a3cf08]' : 'bg-[#a3cf08] text-[#132d24]'
+                                    )}>
+                                        <tab.icon className="h-6 w-6" strokeWidth={2.5} />
+                                    </span>
+                                </Link>
+                            );
+                        }
+                        return (
+                            <Link
+                                key={tab.name}
+                                to={tab.href}
+                                aria-current={active ? 'page' : undefined}
+                                className={cn(
+                                    'flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium',
+                                    active ? 'text-[#132d24]' : 'text-gray-500'
+                                )}
+                            >
+                                <tab.icon className={cn('h-6 w-6', active && 'text-[#132d24]')} strokeWidth={active ? 2.4 : 1.8} />
+                                {tab.name}
+                            </Link>
+                        );
+                    })}
+                    <button
+                        onClick={() => setIsSidebarOpen(true)}
+                        className="flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium text-gray-500"
+                    >
+                        <Menu className="h-6 w-6" strokeWidth={1.8} />
+                        More
+                    </button>
+                </div>
+            </nav>
         </div>
     );
 }

@@ -1,3 +1,4 @@
+import { parseLocalDate } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Calendar, Clock } from 'lucide-react';
@@ -70,7 +71,7 @@ export function RecentMatchesTimeline({ recentMatches }: RecentMatchesTimelinePr
                                                 <Calendar className="h-3 w-3" />
                                                 <span>
                                                     {match.match_date
-                                                        ? new Date(match.match_date).toLocaleDateString('en-US', {
+                                                        ? parseLocalDate(match.match_date).toLocaleDateString('en-US', {
                                                             month: 'short',
                                                             day: 'numeric',
                                                             year: 'numeric',

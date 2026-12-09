@@ -13,7 +13,7 @@ export default function TournamentsListPage() {
         <div className="max-w-4xl mx-auto space-y-6 pb-12">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h2 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+                    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2">
                         <Trophy className="h-7 w-7 text-[#a3cf08]" /> Tournaments
                     </h2>
                     <p className="text-sm text-muted-foreground">Round robins with fixed pairs, schedule, scores and standings.</p>

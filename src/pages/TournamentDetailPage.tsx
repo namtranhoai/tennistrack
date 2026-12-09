@@ -32,6 +32,7 @@ import {
     StandingsTable,
     tournamentAsText,
     useStandings,
+    formatEventDate,
 } from '@/components/tournaments/TournamentViews';
 import { PlayerSlot, Slot, slotFilled, slotToPlayer } from '@/components/tournaments/PlayerSlot';
 import type { TournamentBundle, TournamentMatch, TournamentPair } from '@/services/tournamentService';
@@ -98,75 +99,91 @@ export default function TournamentDetailPage() {
 
     return (
         <div className="max-w-4xl mx-auto space-y-6 pb-12">
-            <div className="flex items-start gap-4">
-                <Button variant="ghost" size="icon" className="print:hidden" onClick={() => navigate('/dashboard/tournaments')}>
-                    <ArrowLeft className="h-4 w-4" />
+            <div className="flex items-start gap-2 sm:gap-4">
+                <Button variant="ghost" size="icon" className="-ml-2 shrink-0 print:hidden" aria-label="Back to tournaments" onClick={() => navigate('/dashboard/tournaments')}>
+                    <ArrowLeft className="h-5 w-5" />
                 </Button>
                 <div className="flex-1 min-w-0">
-                    <h2 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-                        <Trophy className="h-7 w-7 text-[#a3cf08] shrink-0" /> <span className="truncate">{t.name}</span>
+                    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight break-words">
+                        <Trophy className="inline h-6 w-6 sm:h-7 sm:w-7 mr-2 -mt-1 text-[#a3cf08]" />
+                        {t.name}
                     </h2>
-                    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                        <span className="inline-flex items-center gap-1"><CalendarDays className="h-4 w-4" />{t.event_date}</span>
+                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                        <span className="inline-flex items-center gap-1"><CalendarDays className="h-4 w-4" />{formatEventDate(t.event_date)}</span>
                         {t.location && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{t.location}</span>}
                         <span className="capitalize">{t.format}</span>
                         <span>{describeScoring(scoring)}</span>
                     </div>
-                    {t.notes && <p className="mt-1 text-sm">{t.notes}</p>}
+                    {t.notes && <p className="mt-2 rounded-md bg-[#a3cf08]/10 px-3 py-2 text-sm">{t.notes}</p>}
                 </div>
-                <span className={cn(
-                    'shrink-0 rounded-full px-3 py-1 text-xs font-medium',
-                    t.status === 'completed' ? 'bg-gray-100 text-gray-700' : t.status === 'in_progress' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'
-                )}>
-                    {STATUS_LABEL[t.status]} · {done}/{bundle.matches.length}
-                </span>
             </div>
 
-            {/* Toolbar */}
-            <div className="flex flex-wrap items-center gap-2 print:hidden">
+            {/* Progress */}
+            <div className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                    <span className={cn(
+                        'rounded-full px-2 py-0.5 font-medium',
+                        t.status === 'completed' ? 'bg-gray-100 text-gray-700' : t.status === 'in_progress' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'
+                    )}>
+                        {STATUS_LABEL[t.status]}
+                    </span>
+                    <span className="text-muted-foreground tabular-nums">{done} of {bundle.matches.length} matches played</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-gray-200">
+                    <div className="h-full rounded-full bg-[#a3cf08] transition-all" style={{ width: `${bundle.matches.length ? (done / bundle.matches.length) * 100 : 0}%` }} />
+                </div>
+            </div>
+
+            {/* Toolbar: one scrollable row on phones */}
+            <div className="-mx-4 px-4 flex items-center gap-2 overflow-x-auto no-scrollbar sm:mx-0 sm:px-0 sm:flex-wrap print:hidden">
                 {t.public_token ? (
                     <>
-                        <Button size="sm" onClick={() => copy(publicUrl(t.public_token!), 'Public link copied')}>
+                        <Button size="sm" className="shrink-0" onClick={() => copy(publicUrl(t.public_token!), 'Public link copied')}>
                             <Link2 className="h-4 w-4 mr-1" /> Copy public link
                         </Button>
-                        <a href={publicUrl(t.public_token)} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-gray-50">
+                        <a href={publicUrl(t.public_token)} target="_blank" rel="noreferrer" className="shrink-0 inline-flex h-9 items-center rounded-md border bg-white px-3 text-sm hover:bg-gray-50">
                             <ExternalLink className="h-4 w-4 mr-1" /> Open
                         </a>
-                        <Button size="sm" variant="ghost" onClick={togglePublic} disabled={setPublicLink.isPending}>
-                            <Link2Off className="h-4 w-4 mr-1" /> Turn off link
-                        </Button>
                     </>
                 ) : (
-                    <Button size="sm" variant="outline" onClick={togglePublic} disabled={setPublicLink.isPending}>
+                    <Button size="sm" variant="outline" className="shrink-0" onClick={togglePublic} disabled={setPublicLink.isPending}>
                         <Link2 className="h-4 w-4 mr-1" /> Create public link
                     </Button>
                 )}
-                <Button size="sm" variant="outline" onClick={() => copy(tournamentAsText(bundle, standings), 'Schedule copied as text')}>
+                <Button size="sm" variant="outline" className="shrink-0" onClick={() => copy(tournamentAsText(bundle, standings), 'Schedule copied as text')}>
                     <Copy className="h-4 w-4 mr-1" /> Copy as text
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => window.print()}>
+                <Button size="sm" variant="outline" className="shrink-0" onClick={() => window.print()}>
                     <Printer className="h-4 w-4 mr-1" /> Print / PDF
                 </Button>
-                <Button size="sm" variant="ghost" className="ml-auto text-red-600 hover:text-red-700" onClick={handleDelete} disabled={deleteTournament.isPending}>
-                    <Trash2 className="h-4 w-4 mr-1" /> Delete
-                </Button>
+                {t.public_token && (
+                    <Button size="sm" variant="ghost" className="shrink-0" onClick={togglePublic} disabled={setPublicLink.isPending}>
+                        <Link2Off className="h-4 w-4 mr-1" /> Turn off link
+                    </Button>
+                )}
             </div>
-            {flash && <div className="rounded-md bg-green-50 border border-green-200 p-2 text-sm text-green-800 print:hidden">{flash}</div>}
+            {flash && (
+                <div role="status" className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-sm rounded-lg bg-[#132d24] px-4 py-3 text-center text-sm font-medium text-white shadow-lg lg:bottom-8 print:hidden">
+                    {flash}
+                </div>
+            )}
 
-            {/* Tabs */}
-            <div className="flex gap-1 border-b print:hidden">
-                {(['schedule', 'standings', 'pairs'] as Tab[]).map(key => (
-                    <button
-                        key={key}
-                        onClick={() => setTab(key)}
-                        className={cn(
-                            '-mb-px border-b-2 px-4 py-2 text-sm font-medium capitalize',
-                            tab === key ? 'border-[#132d24] text-[#132d24]' : 'border-transparent text-muted-foreground hover:text-gray-900'
-                        )}
-                    >
-                        {key === 'pairs' && t.format === 'singles' ? 'players' : key}
-                    </button>
-                ))}
+            {/* Tabs (stick under the phone header while scrolling) */}
+            <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] lg:top-0 z-20 -mx-4 px-4 bg-gray-50/95 backdrop-blur sm:mx-0 sm:px-0 print:hidden">
+                <div className="grid grid-cols-3 gap-1 rounded-lg bg-gray-200/70 p-1 my-2">
+                    {(['schedule', 'standings', 'pairs'] as Tab[]).map(key => (
+                        <button
+                            key={key}
+                            onClick={() => setTab(key)}
+                            className={cn(
+                                'rounded-md py-2 text-sm font-medium capitalize transition-colors',
+                                tab === key ? 'bg-white text-[#132d24] shadow-sm' : 'text-gray-600'
+                            )}
+                        >
+                            {key === 'pairs' && t.format === 'singles' ? 'players' : key}
+                        </button>
+                    ))}
+                </div>
             </div>
 
             {/* Printed version shows standings above the schedule */}
@@ -177,7 +194,7 @@ export default function TournamentDetailPage() {
 
             <div className={cn(tab === 'schedule' ? 'block' : 'hidden', 'print:block')}>
                 <h3 className="hidden print:block text-lg font-semibold my-2">Schedule</h3>
-                <p className="mb-3 text-sm text-muted-foreground print:hidden">Tap a match to enter or change its score, time or court.</p>
+                <p className="mb-3 text-sm text-muted-foreground print:hidden">Tap a match to enter its score or change the time and court.</p>
                 <ScheduleList
                     bundle={bundle}
                     onMatchClick={m => setOpenMatch(prev => (prev === m.match_id ? null : m.match_id))}
@@ -201,8 +218,17 @@ export default function TournamentDetailPage() {
             </div>
 
             {tab === 'pairs' && (
-                <div className="print:hidden">
+                <div className="print:hidden space-y-6">
                     <PairsEditor bundle={bundle} />
+                    <div className="rounded-xl border border-red-200 bg-white p-4 flex flex-wrap items-center gap-3">
+                        <div className="flex-1 min-w-[12rem]">
+                            <p className="text-sm font-medium">Delete tournament</p>
+                            <p className="text-xs text-muted-foreground">Removes every match and result. Elo is recalculated.</p>
+                        </div>
+                        <Button size="sm" variant="outline" className="border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={handleDelete} disabled={deleteTournament.isPending}>
+                            <Trash2 className="h-4 w-4 mr-1" /> Delete
+                        </Button>
+                    </div>
                 </div>
             )}
         </div>

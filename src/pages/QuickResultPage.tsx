@@ -178,7 +178,7 @@ export default function QuickResultPage() {
                     <ArrowLeft className="h-4 w-4" />
                 </Button>
                 <div>
-                    <h2 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+                    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2">
                         <Zap className="h-7 w-7 text-[#a3cf08]" /> Quick Result
                     </h2>
                     <p className="text-sm text-muted-foreground">Record a finished match in a few taps. Elo updates automatically.</p>

@@ -221,7 +221,7 @@ export default function TournamentNewPage() {
                     <ArrowLeft className="h-4 w-4" />
                 </Button>
                 <div>
-                    <h2 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+                    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2">
                         <Trophy className="h-7 w-7 text-[#a3cf08]" /> New tournament
                     </h2>
                     <p className="text-sm text-muted-foreground">Round robin: every pair plays every other pair once.</p>
