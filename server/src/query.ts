@@ -146,8 +146,12 @@ class Sql {
 }
 
 async function cols(table: string): Promise<Set<string>> {
-    const map = await loadColumns();
-    const set = map.get(table);
+    let set = (await loadColumns()).get(table);
+    if (!set) {
+        // Schema may have been applied after start-up: reload the catalog once.
+        columnCache = null;
+        set = (await loadColumns()).get(table);
+    }
     if (!set) throw new ApiError(400, `Unknown table: ${table}`);
     return set;
 }

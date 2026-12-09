@@ -1,0 +1,252 @@
+// API end-to-end check. Needs an EMPTY throwaway database (it creates tables and test users):
+//   TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/tennistrack_test npm test
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import pgPkg from 'pg';
+
+const SERVER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const url = process.env.TEST_DATABASE_URL;
+if (!url) { console.error('Set TEST_DATABASE_URL to an empty test database'); process.exit(1); }
+const API = 'http://127.0.0.1:3901';
+let server;
+let failures = 0;
+
+async function main() {
+    const c = new pgPkg.Client({ connectionString: url });
+    await c.connect();
+    const { rows } = await c.query("select to_regclass('app_users') is not null as has");
+    if (rows[0].has && (await c.query('select count(*)::int n from app_users')).rows[0].n > 0) {
+        throw new Error('TEST_DATABASE_URL is not empty; use a throwaway database');
+    }
+    const schema = fs.readFileSync(`${SERVER}/db/schema.sql`, 'utf8');
+    await c.query(schema);
+    await c.query(schema); // idempotent
+    await c.end();
+
+    server = spawn(process.execPath, [`${SERVER}/node_modules/tsx/dist/cli.mjs`, `${SERVER}/src/index.ts`], {
+        env: { ...process.env, DATABASE_URL: url, JWT_SECRET: 'x'.repeat(40), PORT: '3901', COOKIE_SECURE: 'false', UPLOAD_DIR: path.join(SERVER, 'test', '.uploads'), LOG_LEVEL: 'warn' },
+        stdio: ['ignore', 'inherit', 'inherit'],
+    });
+    for (let i = 0; i < 60; i++) {
+        try { if ((await fetch(`${API}/api/health`)).ok) break; } catch {}
+        await new Promise(r => setTimeout(r, 500));
+    }
+    await run();
+}
+
+function session() {
+    let cookie = '';
+    const call = async (method, path, body) => {
+        const res = await fetch(API + path, {
+            method,
+            headers: { 'content-type': 'application/json', cookie },
+            body: body ? JSON.stringify(body) : undefined,
+        });
+        const set = res.headers.get('set-cookie');
+        if (set) cookie = set.split(';')[0];
+        const json = await res.json().catch(() => null);
+        return { status: res.status, json };
+    };
+    const q = body => call('POST', '/api/query', body);
+    return { call, q, get cookie() { return cookie; } };
+}
+
+async function check(name, fn) {
+    try { await fn(); console.log('ok  ', name); }
+    catch (e) { failures++; console.log('FAIL', name, '\n     ', e.message); }
+}
+
+async function run() {
+    const A = session(), B = session(), anon = session();
+    let teamId, p1, p2, matchId, setId, mpA, tid, token;
+
+    await check('signup + me', async () => {
+        const r = await A.call('POST', '/api/auth/signup', { email: 'a@x.test', password: 'secret1', full_name: 'Alice' });
+        assert.equal(r.status, 200, JSON.stringify(r.json));
+        const me = await A.call('GET', '/api/auth/me');
+        assert.equal(me.json.user.email, 'a@x.test');
+        assert.equal(me.json.user.user_metadata.full_name, 'Alice');
+        assert.equal((await anon.call('GET', '/api/auth/me')).json.user, null);
+    });
+    await check('duplicate signup rejected, bad login rejected', async () => {
+        const r = await anon.call('POST', '/api/auth/signup', { email: 'A@x.test', password: 'secret1' });
+        assert.equal(r.status, 400);
+        const l = await anon.call('POST', '/api/auth/login', { email: 'a@x.test', password: 'nope' });
+        assert.equal(l.status, 400);
+    });
+    await check('anon cannot query', async () => {
+        assert.equal((await anon.q({ table: 'teams', action: 'select' })).status, 401);
+    });
+    await check('profile readable, single() works', async () => {
+        const me = (await A.call('GET', '/api/auth/me')).json.user;
+        const r = await A.q({ table: 'profiles', action: 'select', select: '*', filters: [{ column: 'id', op: 'eq', value: me.id }], single: 'one' });
+        assert.equal(r.json.data.full_name, 'Alice');
+        const none = await A.q({ table: 'team_members', action: 'select', filters: [{ column: 'user_id', op: 'eq', value: me.id }], single: 'one' });
+        assert.equal(none.status, 406); assert.equal(none.json.code, 'PGRST116');
+    });
+    await check('create team + admin membership', async () => {
+        const me = (await A.call('GET', '/api/auth/me')).json.user;
+        const t = await A.q({ table: 'teams', action: 'insert', values: { name: 'Team A', created_by: me.id }, returning: true, select: '*', single: 'one' });
+        assert.equal(t.status, 200, JSON.stringify(t.json));
+        teamId = t.json.data.id;
+        const m = await A.q({ table: 'team_members', action: 'insert', values: { team_id: teamId, user_id: me.id, role: 'admin', status: 'approved' }, returning: true, single: 'one' });
+        assert.equal(m.status, 200, JSON.stringify(m.json));
+        const mem = await A.q({ table: 'team_members', action: 'select', select: '*, teams ( name )', filters: [{ column: 'user_id', op: 'eq', value: me.id }, { column: 'status', op: 'eq', value: 'approved' }], single: 'one' });
+        assert.equal(mem.json.data.teams.name, 'Team A');
+    });
+    await check('players CRUD', async () => {
+        const r = await A.q({ table: 'players', action: 'insert', values: { full_name: 'Zed', team_id: teamId }, returning: true, single: 'one' });
+        p1 = r.json.data.player_id; assert.equal(typeof p1, 'number');
+        p2 = (await A.q({ table: 'players', action: 'insert', values: { full_name: 'Amy', team_id: teamId, birth_date: '2000-05-06' }, returning: true, single: 'one' })).json.data.player_id;
+        const list = await A.q({ table: 'players', action: 'select', select: '*', filters: [{ column: 'team_id', op: 'eq', value: teamId }], order: [{ column: 'full_name' }] });
+        assert.deepEqual(list.json.data.map(p => p.full_name), ['Amy', 'Zed']);
+        assert.equal(list.json.data[0].birth_date, '2000-05-06');
+        const u = await A.q({ table: 'players', action: 'update', values: { level: '4.0' }, filters: [{ column: 'player_id', op: 'eq', value: p1 }, { column: 'team_id', op: 'eq', value: teamId }], returning: true, single: 'one' });
+        assert.equal(u.json.data.level, '4.0');
+    });
+    await check('match with players, sets, stats and nested select', async () => {
+        const m = await A.q({ table: 'matches', action: 'insert', values: { match_date: '2026-12-01', surface: 'hard', format: 'singles', status: 'completed', final_result: 'win', team_id: teamId }, returning: true, single: 'one' });
+        matchId = m.json.data.match_id;
+        await A.q({ table: 'match_players', action: 'insert', values: [
+            { match_id: matchId, player_id: p1, display_name: 'Zed', side: 'A', role: 'player', is_tracked: true },
+            { match_id: matchId, player_id: null, display_name: 'Opp', side: 'B', role: 'opponent_1', is_tracked: false }] });
+        const s = await A.q({ table: 'sets', action: 'insert', values: { match_id: matchId, set_number: 1, games_side_a: 6, games_side_b: 3 }, returning: true, single: 'one' });
+        setId = s.json.data.set_id;
+        mpA = (await A.q({ table: 'match_players', action: 'select', select: 'match_player_id', filters: [{ column: 'match_id', op: 'eq', value: matchId }, { column: 'side', op: 'eq', value: 'A' }], single: 'one' })).json.data.match_player_id;
+        const up = await A.q({ table: 'set_player_tech_stats', action: 'upsert', values: { set_id: setId, match_player_id: mpA, aces: 3 }, onConflict: 'set_id,match_player_id' });
+        assert.equal(up.status, 200, JSON.stringify(up.json));
+        const up2 = await A.q({ table: 'set_player_tech_stats', action: 'upsert', values: { set_id: setId, match_player_id: mpA, aces: 5 }, onConflict: 'set_id,match_player_id' });
+        assert.equal(up2.status, 200);
+        const d = await A.q({ table: 'matches', action: 'select', select: `*,
+          match_players ( *, players:player_id ( full_name, avatar_url ) ),
+          sets ( *, set_player_tech_stats (*), set_player_tactical_stats (*), set_player_physical_mental_stats (*) )`,
+          filters: [{ column: 'match_id', op: 'eq', value: matchId }, { column: 'team_id', op: 'eq', value: teamId }], single: 'one' });
+        const md = d.json.data;
+        assert.equal(md.match_players.length, 2);
+        assert.equal(md.match_players.find(x => x.side === 'A').players.full_name, 'Zed');
+        assert.equal(md.match_players.find(x => x.side === 'B').players, null);
+        assert.equal(md.sets[0].set_player_tech_stats[0].aces, 5);
+        assert.deepEqual(md.sets[0].set_player_tactical_stats, []);
+    });
+    await check('!inner filter on embedded column', async () => {
+        const other = (await A.q({ table: 'matches', action: 'insert', values: { match_date: '2026-11-01', surface: 'clay', team_id: teamId }, returning: true, single: 'one' })).json.data.match_id;
+        await A.q({ table: 'match_players', action: 'insert', values: { match_id: other, player_id: p2, display_name: 'Amy', side: 'A', role: 'player' } });
+        const r = await A.q({ table: 'matches', action: 'select', select: '*, match_players!inner( *, players( full_name ) )', filters: [{ column: 'match_players.player_id', op: 'eq', value: p1 }, { column: 'team_id', op: 'eq', value: teamId }, { column: 'match_date', op: 'gte', value: '2026-01-01' }], order: [{ column: 'match_date', ascending: false }] });
+        assert.equal(r.json.data.length, 1); assert.equal(r.json.data[0].match_id, matchId);
+        assert.equal(r.json.data[0].match_players.length, 1);
+        const all = await A.q({ table: 'matches', action: 'select', select: 'match_id', filters: [{ column: 'status', op: 'in', value: ['completed', 'scheduled'] }], order: [{ column: 'match_date', ascending: false }] });
+        assert.equal(all.json.data.length, 2); assert.equal(all.json.data[0].match_id, matchId);
+        const lim = await A.q({ table: 'matches', action: 'select', select: 'match_id', order: [{ column: 'match_id' }], limit: 1, offset: 1 });
+        assert.equal(lim.json.data.length, 1);
+    });
+    await check('rating rpc + numeric types', async () => {
+        const r = await A.call('POST', '/api/rpc/replace_team_rating_history', { p_team_id: teamId, p_rows: [{ player_id: p1, match_id: matchId, seq: 1, kind: 'match', event_date: '2026-12-01', result: 'win', format: 'singles', rating_before: 1500, rating_after: 1516.5, delta: 16.5, k_factor: 32 }] });
+        assert.equal(r.json.data, 1);
+        const h = await A.q({ table: 'rating_history', action: 'select', select: 'player_id, rating_after', filters: [{ column: 'team_id', op: 'eq', value: teamId }], order: [{ column: 'seq' }], limit: 1000, offset: 0 });
+        assert.equal(Number(h.json.data[0].rating_after), 1516.5);
+        const s = await A.q({ table: 'team_elo_settings', action: 'upsert', values: { team_id: teamId, rules: { k: 40 } } });
+        assert.equal(s.status, 200, JSON.stringify(s.json));
+        const g = await A.q({ table: 'team_elo_settings', action: 'select', select: 'rules', filters: [{ column: 'team_id', op: 'eq', value: teamId }], single: 'maybe' });
+        assert.equal(g.json.data.rules.k, 40);
+    });
+    await check('tournament + public link', async () => {
+        const t = await A.q({ table: 'tournaments', action: 'insert', values: { name: 'Cup', event_date: '2026-12-20', team_id: teamId, scoring: { sets: 1 }, start_time: '09:00' }, returning: true, select: 'id', single: 'one' });
+        tid = t.json.data.id;
+        const pairs = await A.q({ table: 'tournament_pairs', action: 'insert', values: [{ tournament_id: tid, seed: 1, player1_name: 'Zed', player1_id: p1 }, { tournament_id: tid, seed: 2, player1_name: 'Amy' }], returning: true, select: '*' });
+        assert.equal(pairs.json.data.length, 2);
+        await A.q({ table: 'matches', action: 'insert', values: [{ team_id: teamId, tournament_id: tid, match_date: '2026-12-20', surface: 'hard', status: 'scheduled', match_no: 1, scheduled_time: '09:30', pair_a_id: pairs.json.data[0].id, pair_b_id: pairs.json.data[1].id }], returning: true, select: 'match_id, match_no' });
+        const list = await A.q({ table: 'tournaments', action: 'select', select: '*, tournament_pairs(id), matches(match_id, status)', filters: [{ column: 'team_id', op: 'eq', value: teamId }], order: [{ column: 'event_date', ascending: false }] });
+        assert.equal(list.json.data[0].tournament_pairs.length, 2); assert.equal(list.json.data[0].matches.length, 1);
+        assert.equal(list.json.data[0].start_time, '09:00:00');
+        token = crypto.randomUUID();
+        await A.q({ table: 'tournaments', action: 'update', values: { public_token: token }, filters: [{ column: 'id', op: 'eq', value: tid }] });
+        const pub = await anon.call('POST', '/api/rpc/get_public_tournament', { p_token: token });
+        assert.equal(pub.json.data.tournament.name, 'Cup'); assert.equal(pub.json.data.matches[0].scheduled_time, '09:30:00');
+        const bad = await anon.call('POST', '/api/rpc/get_public_tournament', { p_token: crypto.randomUUID() });
+        assert.equal(bad.json.data, null);
+    });
+    await check('other user cannot see or touch team data', async () => {
+        await B.call('POST', '/api/auth/signup', { email: 'b@x.test', password: 'secret2', full_name: 'Bob' });
+        const ps = await B.q({ table: 'players', action: 'select' });
+        assert.deepEqual(ps.json.data, []);
+        const sets = await B.q({ table: 'set_player_tech_stats', action: 'select' });
+        assert.deepEqual(sets.json.data, []);
+        const ins = await B.q({ table: 'players', action: 'insert', values: { full_name: 'Hack', team_id: teamId } });
+        assert.equal(ins.status, 403);
+        const upd = await B.q({ table: 'players', action: 'update', values: { full_name: 'Hack' }, filters: [{ column: 'player_id', op: 'eq', value: p1 }], returning: true });
+        assert.deepEqual(upd.json.data, []);
+        const up = await B.q({ table: 'set_player_tech_stats', action: 'upsert', values: { set_id: setId, match_player_id: mpA, aces: 99 }, onConflict: 'set_id,match_player_id' });
+        assert.equal(up.status, 403);
+        await B.q({ table: 'matches', action: 'delete', filters: [{ column: 'match_id', op: 'eq', value: matchId }] });
+        const still = await A.q({ table: 'matches', action: 'select', select: 'match_id', filters: [{ column: 'match_id', op: 'eq', value: matchId }] });
+        assert.equal(still.json.data.length, 1);
+        const rpc = await B.call('POST', '/api/rpc/replace_team_rating_history', { p_team_id: teamId, p_rows: [] });
+        assert.equal(rpc.status, 403);
+        const fake = await B.q({ table: 'team_members', action: 'insert', values: { team_id: teamId, user_id: (await B.call('GET', '/api/auth/me')).json.user.id, role: 'admin', status: 'approved' } });
+        assert.equal(fake.status, 403);
+        const injection = await B.q({ table: 'players', action: 'select', select: 'full_name, "x"; drop table players; --' });
+        assert.equal(injection.status, 400);
+    });
+    await check('join request -> approve -> access', async () => {
+        const bId = (await B.call('GET', '/api/auth/me')).json.user.id;
+        const teams = await B.q({ table: 'teams', action: 'select', select: '*', order: [{ column: 'created_at', ascending: false }] });
+        assert.equal(teams.json.data.length, 1);
+        const req = await B.q({ table: 'team_members', action: 'insert', values: { team_id: teamId, user_id: bId, role: 'member', status: 'pending' }, returning: true, single: 'one' });
+        assert.equal(req.status, 200, JSON.stringify(req.json));
+        const dup = await B.q({ table: 'team_members', action: 'insert', values: { team_id: teamId, user_id: bId, role: 'member', status: 'pending' } });
+        assert.equal(dup.json.code, '23505');
+        const self = await B.q({ table: 'team_members', action: 'update', values: { status: 'approved' }, filters: [{ column: 'id', op: 'eq', value: req.json.data.id }], returning: true });
+        assert.notEqual(self.status, 200, 'user must not approve self');
+        const pending = await A.q({ table: 'team_members', action: 'select', select: '*, profiles ( full_name )', filters: [{ column: 'team_id', op: 'eq', value: teamId }, { column: 'status', op: 'eq', value: 'pending' }] });
+        assert.equal(pending.json.data[0].profiles.full_name, 'Bob');
+        const ok = await A.q({ table: 'team_members', action: 'update', values: { status: 'approved' }, filters: [{ column: 'id', op: 'eq', value: req.json.data.id }, { column: 'status', op: 'eq', value: 'pending' }], returning: true, single: 'one' });
+        assert.equal(ok.json.data.status, 'approved');
+        const ps = await B.q({ table: 'players', action: 'select' });
+        assert.equal(ps.json.data.length, 2);
+        const off = await A.q({ table: 'team_members', action: 'update', values: { is_active: false }, filters: [{ column: 'id', op: 'eq', value: req.json.data.id }] });
+        assert.equal(off.status, 200);
+        assert.equal((await B.q({ table: 'players', action: 'select' })).json.data.length, 0);
+    });
+    await check('delete cascades', async () => {
+        const del = await A.q({ table: 'matches', action: 'delete', filters: [{ column: 'match_id', op: 'eq', value: matchId }, { column: 'team_id', op: 'eq', value: teamId }] });
+        assert.equal(del.status, 200);
+        assert.deepEqual((await A.q({ table: 'sets', action: 'select', filters: [{ column: 'match_id', op: 'eq', value: matchId }] })).json.data, []);
+    });
+    await check('avatar upload', async () => {
+        const fd = new FormData();
+        fd.append('file', new Blob([Buffer.from([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' }), 'a.png');
+        const r = await fetch(API + '/api/uploads/avatar', { method: 'POST', body: fd, headers: { cookie: A.cookie } });
+        const j = await r.json();
+        assert.equal(r.status, 200, JSON.stringify(j));
+        const g = await fetch(API + j.data.url);
+        assert.equal(g.status, 200); assert.equal(g.headers.get('x-content-type-options'), 'nosniff');
+        const bad = new FormData(); bad.append('file', new Blob(['<html>'], { type: 'text/html' }), 'x.html');
+        assert.equal((await fetch(API + '/api/uploads/avatar', { method: 'POST', body: bad, headers: { cookie: A.cookie } })).status, 400);
+        assert.equal((await fetch(API + '/api/uploads/avatar', { method: 'POST', body: fd })).status, 401);
+    });
+    await check('migrated Supabase bcrypt hash logs in', async () => {
+        const c = new pgPkg.Client({ connectionString: url });
+        await c.connect();
+        // $2a$ hash of "password123" as produced by Supabase/GoTrue (bcrypt cost 10)
+        const bcrypt = (await import('bcryptjs')).default;
+        const hash = bcrypt.hashSync('password123', 10).replace(/^\$2b\$/, '$2a$');
+        await c.query("insert into app_users (email, password_hash) values ('old@x.test', $1)", [hash]);
+        await c.end();
+        const l = await anon.call('POST', '/api/auth/login', { email: 'OLD@x.test', password: 'password123' });
+        assert.equal(l.status, 200, JSON.stringify(l.json));
+    });
+    await check('logout', async () => {
+        await A.call('POST', '/api/auth/logout');
+    });
+}
+
+try { await main(); }
+catch (e) { failures++; console.error(e); }
+finally {
+    server?.kill();
+    console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
+    process.exit(failures ? 1 : 0);
+}
