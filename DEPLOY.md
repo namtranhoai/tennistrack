@@ -10,7 +10,7 @@ nếu không thì mở link trực tiếp sẽ bị 404.
    - `supabase/migrations/20261209000000_elo_rankings.sql`
    - `supabase/migrations/20261210000000_tournaments.sql`
 2. Vào **Supabase > Authentication > URL Configuration**: đặt **Site URL** là domain mới
-   (ví dụ `https://tennis.example.com`) và thêm nó vào **Redirect URLs**.
+   `https://tennistrack.namtran.ca` và thêm nó vào **Redirect URLs**.
 3. Chuẩn bị 2 biến môi trường (xem `.env.example`):
 
 | Biến | Lấy ở đâu |
@@ -20,30 +20,35 @@ nếu không thì mở link trực tiếp sẽ bị 404.
 
 Hai giá trị này được đóng vào bundle lúc build (đổi giá trị thì phải build lại).
 
-## Cách A: Docker (khuyên dùng)
+## Cách A: Docker + nginx trên host (khuyên dùng) — `tennistrack.namtran.ca`
 
-Trên server (đã cài Docker + Docker Compose):
+**1. DNS:** ở nơi quản lý domain `namtran.ca`, tạo bản ghi `A` tên `tennistrack` trỏ về IP public của server.
+
+**2. Chạy app bằng Docker** (container chỉ mở ở `127.0.0.1:8080`, bên ngoài không truy cập trực tiếp được):
 
 ```bash
 git clone https://github.com/namtranhoai/tennistrack.git
 cd tennistrack
-cp .env.example .env      # điền 2 biến Supabase, đổi APP_PORT nếu cần
+cp .env.example .env      # điền 2 biến Supabase; đổi APP_PORT nếu 8080 đã bị dùng
 docker compose up -d --build
+curl -I http://127.0.0.1:8080   # phải trả về 200
 ```
 
-App chạy ở `http://<server>:8080`. Cập nhật phiên bản mới:
+**3. nginx trên host làm reverse proxy + HTTPS** (file `deploy/nginx-host.conf`; nếu đổi `APP_PORT` thì sửa `proxy_pass` cho khớp):
+
+```bash
+sudo cp deploy/nginx-host.conf /etc/nginx/sites-available/tennistrack
+sudo ln -s /etc/nginx/sites-available/tennistrack /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d tennistrack.namtran.ca   # cấp SSL Let's Encrypt và tự chuyển http -> https
+```
+
+(Chưa có certbot: `sudo apt install certbot python3-certbot-nginx`.)
+
+**Cập nhật phiên bản mới:**
 
 ```bash
 git pull && docker compose up -d --build
-```
-
-Để có domain + HTTPS, đặt một reverse proxy phía trước (nginx/Caddy trên host) trỏ về `127.0.0.1:8080`.
-Ví dụ với Caddy (tự cấp SSL Let's Encrypt):
-
-```
-tennis.example.com {
-    reverse_proxy 127.0.0.1:8080
-}
 ```
 
 ## Cách B: nginx trực tiếp (không Docker)
@@ -65,7 +70,7 @@ tennis.example.com {
    sudo ln -s /etc/nginx/sites-available/tennistrack /etc/nginx/sites-enabled/
    sudo nginx -t && sudo systemctl reload nginx
    ```
-5. HTTPS: `sudo certbot --nginx -d tennis.example.com`
+5. HTTPS: `sudo certbot --nginx -d tennistrack.namtran.ca`
 
 ## Kiểm tra sau khi deploy
 
