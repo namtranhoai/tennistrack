@@ -1,7 +1,7 @@
 import { useState, useRef, ChangeEvent } from 'react';
 import { Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/lib/supabaseClient';
+import { uploadAvatar } from '@/lib/db';
 import { PlayerAvatar } from './PlayerAvatar';
 
 interface AvatarUploaderProps {
@@ -50,35 +50,18 @@ export function AvatarUploader({ currentAvatarUrl, playerId, onAvatarChange, pla
         };
         reader.readAsDataURL(file);
 
-        // Upload to Supabase Storage
+        // Upload to the server
         if (playerId) {
             await uploadToStorage(file, playerId);
         }
     };
 
-    const uploadToStorage = async (file: File, id: number) => {
+    const uploadToStorage = async (file: File, _id: number) => {
         setUploading(true);
         setError(null);
 
         try {
-            const timestamp = Date.now();
-            const fileExt = file.name.split('.').pop();
-            const fileName = `players/${id}-${timestamp}.${fileExt}`;
-
-            const { data, error: uploadError } = await supabase.storage
-                .from('player-avatars')
-                .upload(fileName, file, {
-                    cacheControl: '3600',
-                    upsert: false,
-                });
-
-            if (uploadError) throw uploadError;
-
-            // Get public URL
-            const { data: { publicUrl } } = supabase.storage
-                .from('player-avatars')
-                .getPublicUrl(data.path);
-
+            const publicUrl = await uploadAvatar(file);
             onAvatarChange(publicUrl);
         } catch (err: any) {
             setError(err.message || 'Failed to upload image');

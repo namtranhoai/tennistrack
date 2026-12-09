@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabaseClient';
+import { db } from '../lib/db';
 import {
     computeRatingHistory,
     DbMatchForElo,
@@ -9,7 +9,6 @@ import {
     EloMatchInput,
 } from '../lib/elo';
 
-const db = supabase as any;
 
 export async function fetchEloRules(teamId: string): Promise<EloRules> {
     const { data, error } = await db
@@ -26,7 +25,7 @@ export async function fetchEloRules(teamId: string): Promise<EloRules> {
 }
 
 export async function saveEloRules(teamId: string, rules: EloRules): Promise<void> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await db.auth.getUser();
     const { error } = await db
         .from('team_elo_settings')
         .upsert({ team_id: teamId, rules, updated_at: new Date().toISOString(), updated_by: user?.id ?? null });

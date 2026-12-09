@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '../lib/supabaseClient';
+import { db } from '../lib/db';
 import { Database } from '../types/db';
 
 type SetUpdate = Database['public']['Tables']['sets']['Update'];
@@ -13,9 +13,8 @@ export function useUpdateSetBasicInfo() {
 
     return useMutation({
         mutationFn: async ({ setId, data }: { setId: number; data: SetUpdate }) => {
-            const { error } = await supabase
+            const { error } = await db
                 .from('sets')
-                // @ts-expect-error - Supabase generated types may have Update as never
                 .update(data)
                 .eq('set_id', setId);
 
@@ -37,7 +36,7 @@ export function useUpdateSetTechStats() {
             if (!matchPlayerId) throw new Error('Match Player ID is required');
 
             // First, check if tech stats exist for this set and match_player
-            const { data: existing } = await supabase
+            const { data: existing } = await db
                 .from('set_player_tech_stats')
                 .select('set_player_tech_id')
                 .eq('set_id', setId)
@@ -46,9 +45,8 @@ export function useUpdateSetTechStats() {
 
             if (existing) {
                 // Update existing record
-                const { error } = await supabase
+                const { error } = await db
                     .from('set_player_tech_stats')
-                    // @ts-expect-error - Supabase generated types may have Update as never
                     .update(data)
                     .eq('set_id', setId)
                     .eq('match_player_id', matchPlayerId);
@@ -56,7 +54,7 @@ export function useUpdateSetTechStats() {
                 if (error) throw error;
             } else {
                 // Create new record
-                const { error } = await supabase
+                const { error } = await db
                     .from('set_player_tech_stats')
                     .insert({ ...data, set_id: setId, match_player_id: matchPlayerId } as any);
 
@@ -78,7 +76,7 @@ export function useUpdateSetTacticalStats() {
             if (!matchPlayerId) throw new Error('Match Player ID is required');
 
             // First, check if tactical stats exist for this set and match_player
-            const { data: existing } = await supabase
+            const { data: existing } = await db
                 .from('set_player_tactical_stats')
                 .select('set_player_tactical_id')
                 .eq('set_id', setId)
@@ -87,9 +85,8 @@ export function useUpdateSetTacticalStats() {
 
             if (existing) {
                 // Update existing record
-                const { error } = await supabase
+                const { error } = await db
                     .from('set_player_tactical_stats')
-                    // @ts-expect-error - Supabase generated types may have Update as never
                     .update(data)
                     .eq('set_id', setId)
                     .eq('match_player_id', matchPlayerId);
@@ -97,7 +94,7 @@ export function useUpdateSetTacticalStats() {
                 if (error) throw error;
             } else {
                 // Create new record
-                const { error } = await supabase
+                const { error } = await db
                     .from('set_player_tactical_stats')
                     .insert({ ...data, set_id: setId, match_player_id: matchPlayerId } as any);
 
@@ -119,7 +116,7 @@ export function useUpdateSetPhysicalMentalStats() {
             if (!matchPlayerId) throw new Error('Match Player ID is required');
 
             // First, check if PM stats exist for this set and match_player
-            const { data: existing } = await supabase
+            const { data: existing } = await db
                 .from('set_player_physical_mental_stats')
                 .select('set_player_pm_id')
                 .eq('set_id', setId)
@@ -128,9 +125,8 @@ export function useUpdateSetPhysicalMentalStats() {
 
             if (existing) {
                 // Update existing record
-                const { error } = await supabase
+                const { error } = await db
                     .from('set_player_physical_mental_stats')
-                    // @ts-expect-error - Supabase generated types may have Update as never
                     .update(data)
                     .eq('set_id', setId)
                     .eq('match_player_id', matchPlayerId);
@@ -138,7 +134,7 @@ export function useUpdateSetPhysicalMentalStats() {
                 if (error) throw error;
             } else {
                 // Create new record
-                const { error } = await supabase
+                const { error } = await db
                     .from('set_player_physical_mental_stats')
                     .insert({ ...data, set_id: setId, match_player_id: matchPlayerId } as any);
 
@@ -157,7 +153,7 @@ export function useCreateSet() {
 
     return useMutation({
         mutationFn: async ({ matchId, setNumber }: { matchId: number; setNumber: number }) => {
-            const { data, error } = await supabase
+            const { data, error } = await db
                 .from('sets')
                 .insert({
                     match_id: matchId,
@@ -185,7 +181,7 @@ export function useDeleteSet() {
     return useMutation({
         mutationFn: async (setId: number) => {
             // Delete set (cascade will handle related stats)
-            const { error } = await supabase
+            const { error } = await db
                 .from('sets')
                 .delete()
                 .eq('set_id', setId);

@@ -61,16 +61,15 @@ export default function SignUpPage() {
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                                 </svg>
                             </div>
-                            <h2 className="text-2xl font-bold text-gray-900 mb-2">Check Your Email</h2>
+                            <h2 className="text-2xl font-bold text-gray-900 mb-2">Account Created</h2>
                             <p className="text-gray-600 mb-6">
-                                We've sent a confirmation email to <strong>{email}</strong>.
-                                Please click the link in the email to verify your account.
+                                Your account <strong>{email}</strong> is ready. Next, choose or create your team.
                             </p>
                             <Link
-                                to="/login"
+                                to="/choose-team"
                                 className="inline-block px-6 py-2 bg-[#a3cf08] text-[#132d24] font-semibold rounded-lg hover:bg-[#8fb507] transition-colors"
                             >
-                                Go to Login
+                                Continue
                             </Link>
                         </div>
                     </div>

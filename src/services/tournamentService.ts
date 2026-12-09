@@ -1,9 +1,8 @@
-import { supabase } from '../lib/supabaseClient';
+import { db } from '../lib/db';
 import { recomputeTeamRatingsSafe } from './ratingService';
 import { ScheduledGame, ScoreSet, TournamentScoring } from '../lib/tournament';
 
 // The tournament tables are not in the generated Database types yet.
-const db = supabase as any;
 
 export type TournamentStatus = 'scheduled' | 'in_progress' | 'completed';
 
@@ -165,7 +164,7 @@ export async function createTournament(
     pairs: PairInput[],
     games: ScheduledGame[]
 ): Promise<number> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await db.auth.getUser();
     const { data: created, error } = await db
         .from('tournaments')
         .insert({ ...input, team_id: teamId, created_by: user?.id ?? null })

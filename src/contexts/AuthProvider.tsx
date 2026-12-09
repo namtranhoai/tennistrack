@@ -1,6 +1,6 @@
 import { useState, useEffect, ReactNode } from 'react';
-import { User } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabaseClient';
+import type { AppUser as User } from '../lib/db';
+import { db } from '../lib/db';
 import { AuthContext, AuthContextType } from './AuthContext';
 import type { Database } from '../types/db';
 import * as authService from '../services/authService';
@@ -86,7 +86,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }, 10000); // 10 second timeout
 
         // Get initial session
-        supabase.auth.getSession()
+        db.auth.getSession()
             .then(({ data: { session } }) => {
                 console.log('[AuthProvider] Initial session check:', session ? 'logged in' : 'not logged in');
                 if (session?.user) {
@@ -104,7 +104,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
             });
 
         // Listen for auth changes
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+        const { data: { subscription } } = db.auth.onAuthStateChange(async (_event, session) => {
             console.log('[AuthProvider] Auth state changed:', _event, session ? 'logged in' : 'logged out');
             setUser(session?.user ?? null);
 

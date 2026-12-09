@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '../lib/supabaseClient';
+import { db } from '../lib/db';
 import { EventCounters, DetailedStats, SPInputState } from '../types/live';
 import {
     initQuickKPIs,
@@ -39,19 +39,19 @@ export function useSPInput(setId: number | null, matchPlayerId: number | null) {
         try {
             // Load all three stat tables
             const [techResult, tacticalResult, pmResult] = await Promise.all([
-                supabase
+                db
                     .from('set_player_tech_stats')
                     .select('*')
                     .eq('set_id', setId)
                     .eq('match_player_id', matchPlayerId)
                     .maybeSingle(),
-                supabase
+                db
                     .from('set_player_tactical_stats')
                     .select('*')
                     .eq('set_id', setId)
                     .eq('match_player_id', matchPlayerId)
                     .maybeSingle(),
-                supabase
+                db
                     .from('set_player_physical_mental_stats')
                     .select('*')
                     .eq('set_id', setId)
@@ -316,9 +316,9 @@ export function useSPInput(setId: number | null, matchPlayerId: number | null) {
 
                 // Save silently in the background
                 Promise.all([
-                    (supabase.from('set_player_tech_stats') as any).upsert(techStatsData, { onConflict: 'set_id,match_player_id' }),
-                    (supabase.from('set_player_tactical_stats') as any).upsert(tacticalStatsData, { onConflict: 'set_id,match_player_id' }),
-                    (supabase.from('set_player_physical_mental_stats') as any).upsert(pmStatsData, { onConflict: 'set_id,match_player_id' }),
+                    (db.from('set_player_tech_stats') as any).upsert(techStatsData, { onConflict: 'set_id,match_player_id' }),
+                    (db.from('set_player_tactical_stats') as any).upsert(tacticalStatsData, { onConflict: 'set_id,match_player_id' }),
+                    (db.from('set_player_physical_mental_stats') as any).upsert(pmStatsData, { onConflict: 'set_id,match_player_id' }),
                 ])
                     .then(() => {
                         console.log('Auto-save successful');
@@ -496,17 +496,17 @@ export function useSPInput(setId: number | null, matchPlayerId: number | null) {
 
             // Upsert to all three tables
             const [techResult, tacticalResult, pmResult] = await Promise.all([
-                (supabase
+                (db
                     .from('set_player_tech_stats') as any)
                     .upsert(techStatsData, {
                         onConflict: 'set_id,match_player_id',
                     }),
-                (supabase
+                (db
                     .from('set_player_tactical_stats') as any)
                     .upsert(tacticalStatsData, {
                         onConflict: 'set_id,match_player_id',
                     }),
-                (supabase
+                (db
                     .from('set_player_physical_mental_stats') as any)
                     .upsert(pmStatsData, {
                         onConflict: 'set_id,match_player_id',

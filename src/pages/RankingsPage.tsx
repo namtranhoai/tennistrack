@@ -72,8 +72,8 @@ export default function RankingsPage() {
 
             {(error || recompute.isError) && (
                 <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-                    Could not load ratings. If this is the first time, ask an admin to run the Elo migration
-                    (<code>supabase/migrations/20261209000000_elo_rankings.sql</code>) in Supabase, then press Recalculate.
+                    Could not load ratings. Check that the database schema (<code>server/db/schema.sql</code>) is applied,
+                    then press Recalculate.
                 </div>
             )}
 

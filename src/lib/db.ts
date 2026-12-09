@@ -1,0 +1,237 @@
+/**
+ * Data client for the TennisTrack API (server/).
+ *
+ * It keeps the query-builder style the app already used
+ * (db.from('players').select('*').eq('team_id', id).order('full_name')),
+ * but every call goes to our own backend at /api, which checks the session
+ * cookie and the team access rules before touching PostgreSQL.
+ */
+
+const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
+
+export class DbError extends Error {
+    code: string | null;
+    details: string | null;
+    constructor(message: string, code: string | null = null, details: string | null = null) {
+        super(message);
+        this.name = 'DbError';
+        this.code = code;
+        this.details = details;
+    }
+}
+
+export interface DbResult<T = any> {
+    data: T;
+    error: DbError | null;
+}
+
+async function post<T>(path: string, body: unknown): Promise<DbResult<T>> {
+    try {
+        const res = await fetch(`${API_BASE}${path}`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body ?? {}),
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok) {
+            return {
+                data: null as T,
+                error: new DbError(json?.message || res.statusText, json?.code ?? null, json?.details ?? null),
+            };
+        }
+        return { data: (json?.data ?? null) as T, error: null };
+    } catch (err) {
+        return { data: null as T, error: new DbError((err as Error).message || 'Network error') };
+    }
+}
+
+type Op = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'is';
+
+class QueryBuilder<T = any> implements PromiseLike<DbResult<T>> {
+    private req: {
+        table: string;
+        action: 'select' | 'insert' | 'update' | 'upsert' | 'delete';
+        select?: string;
+        returning?: boolean;
+        filters: { column: string; op: Op; value: unknown }[];
+        order: { column: string; ascending: boolean }[];
+        limit?: number;
+        offset?: number;
+        single?: 'one' | 'maybe';
+        values?: unknown;
+        onConflict?: string;
+    };
+
+    constructor(table: string) {
+        this.req = { table, action: 'select', filters: [], order: [] };
+    }
+
+    select(columns = '*'): this {
+        if (this.req.action === 'select') this.req.select = columns;
+        else {
+            this.req.returning = true;
+            this.req.select = columns;
+        }
+        return this;
+    }
+    insert(values: unknown): this {
+        this.req.action = 'insert';
+        this.req.values = values;
+        return this;
+    }
+    upsert(values: unknown, options?: { onConflict?: string }): this {
+        this.req.action = 'upsert';
+        this.req.values = values;
+        this.req.onConflict = options?.onConflict;
+        return this;
+    }
+    update(values: unknown): this {
+        this.req.action = 'update';
+        this.req.values = values;
+        return this;
+    }
+    delete(): this {
+        this.req.action = 'delete';
+        return this;
+    }
+
+    private filter(column: string, op: Op, value: unknown): this {
+        this.req.filters.push({ column, op, value });
+        return this;
+    }
+    eq(column: string, value: unknown) { return this.filter(column, 'eq', value); }
+    neq(column: string, value: unknown) { return this.filter(column, 'neq', value); }
+    gt(column: string, value: unknown) { return this.filter(column, 'gt', value); }
+    gte(column: string, value: unknown) { return this.filter(column, 'gte', value); }
+    lt(column: string, value: unknown) { return this.filter(column, 'lt', value); }
+    lte(column: string, value: unknown) { return this.filter(column, 'lte', value); }
+    in(column: string, values: unknown[]) { return this.filter(column, 'in', values); }
+    is(column: string, value: null | boolean) { return this.filter(column, 'is', value); }
+
+    order(column: string, options?: { ascending?: boolean }): this {
+        this.req.order.push({ column, ascending: options?.ascending !== false });
+        return this;
+    }
+    limit(count: number): this {
+        this.req.limit = count;
+        return this;
+    }
+    range(from: number, to: number): this {
+        this.req.offset = from;
+        this.req.limit = to - from + 1;
+        return this;
+    }
+    single(): this {
+        this.req.single = 'one';
+        return this;
+    }
+    maybeSingle(): this {
+        this.req.single = 'maybe';
+        return this;
+    }
+
+    then<R1 = DbResult<T>, R2 = never>(
+        onfulfilled?: ((value: DbResult<T>) => R1 | PromiseLike<R1>) | null,
+        onrejected?: ((reason: unknown) => R2 | PromiseLike<R2>) | null
+    ): PromiseLike<R1 | R2> {
+        return post<T>('/api/query', this.req).then(onfulfilled, onrejected);
+    }
+}
+
+// ---------------------------------------------------------------------
+// Auth
+// ---------------------------------------------------------------------
+export interface AppUser {
+    id: string;
+    email: string;
+    user_metadata: { full_name?: string | null };
+    created_at?: string;
+}
+
+type AuthEvent = 'SIGNED_IN' | 'SIGNED_OUT';
+type AuthListener = (event: AuthEvent, session: { user: AppUser } | null) => void;
+const listeners = new Set<AuthListener>();
+let currentUser: AppUser | null | undefined;
+
+function notify(event: AuthEvent) {
+    const session = currentUser ? { user: currentUser } : null;
+    listeners.forEach(l => l(event, session));
+}
+
+async function authCall(path: string, body?: unknown): Promise<{ user: AppUser | null; error: DbError | null }> {
+    try {
+        const res = await fetch(`${API_BASE}${path}`, {
+            method: body === undefined ? 'GET' : 'POST',
+            credentials: 'include',
+            headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+            body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok) return { user: null, error: new DbError(json?.message || res.statusText, json?.code ?? null) };
+        return { user: json?.user ?? null, error: null };
+    } catch (err) {
+        return { user: null, error: new DbError((err as Error).message || 'Network error') };
+    }
+}
+
+const auth = {
+    async getSession() {
+        if (currentUser === undefined) {
+            const { user, error } = await authCall('/api/auth/me');
+            if (error) return { data: { session: null }, error };
+            currentUser = user;
+        }
+        return { data: { session: currentUser ? { user: currentUser } : null }, error: null };
+    },
+    async getUser() {
+        const { data, error } = await auth.getSession();
+        return { data: { user: data.session?.user ?? null }, error };
+    },
+    async signUp({ email, password, options }: { email: string; password: string; options?: { data?: { full_name?: string } } }) {
+        const { user, error } = await authCall('/api/auth/signup', { email, password, full_name: options?.data?.full_name });
+        if (error) return { data: { user: null, session: null }, error };
+        currentUser = user;
+        notify('SIGNED_IN');
+        return { data: { user, session: user ? { user } : null }, error: null };
+    },
+    async signInWithPassword({ email, password }: { email: string; password: string }) {
+        const { user, error } = await authCall('/api/auth/login', { email, password });
+        if (error) return { data: { user: null, session: null }, error };
+        currentUser = user;
+        notify('SIGNED_IN');
+        return { data: { user, session: user ? { user } : null }, error: null };
+    },
+    async signOut() {
+        const { error } = await authCall('/api/auth/logout', {});
+        currentUser = null;
+        notify('SIGNED_OUT');
+        return { error };
+    },
+    onAuthStateChange(listener: AuthListener) {
+        listeners.add(listener);
+        return { data: { subscription: { unsubscribe: () => listeners.delete(listener) } } };
+    },
+};
+
+// ---------------------------------------------------------------------
+// Uploads
+// ---------------------------------------------------------------------
+export async function uploadAvatar(file: File): Promise<string> {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`${API_BASE}/api/uploads/avatar`, { method: 'POST', credentials: 'include', body: form });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(json?.message || 'Failed to upload image');
+    return `${API_BASE}${json.data.url}`;
+}
+
+export const db = {
+    from<T = any>(table: string) {
+        return new QueryBuilder<T>(table);
+    },
+    rpc<T = any>(name: string, args?: Record<string, unknown>) {
+        return post<T>(`/api/rpc/${encodeURIComponent(name)}`, args ?? {});
+    },
+    auth,
+};
