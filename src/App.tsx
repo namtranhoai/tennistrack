@@ -21,6 +21,10 @@ import LiveMatchesPage from './pages/LiveMatchesPage';
 import LiveMatchControlPage from './pages/LiveMatchControlPage';
 import RankingsPage from './pages/RankingsPage';
 import QuickResultPage from './pages/QuickResultPage';
+import TournamentsListPage from './pages/TournamentsListPage';
+import TournamentNewPage from './pages/TournamentNewPage';
+import TournamentDetailPage from './pages/TournamentDetailPage';
+import PublicTournamentPage from './pages/PublicTournamentPage';
 
 function App() {
     return (
@@ -33,6 +37,7 @@ function App() {
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/choose-team" element={<ChooseTeamPage />} />
                     <Route path="/waiting-for-approval" element={<WaitingForApprovalPage />} />
+                    <Route path="/t/:token" element={<PublicTournamentPage />} />
 
                     {/* Protected routes */}
                     <Route path="/dashboard" element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
@@ -44,6 +49,9 @@ function App() {
                         <Route path="matches/new" element={<MatchNewPage />} />
                         <Route path="matches/quick" element={<QuickResultPage />} />
                         <Route path="rankings" element={<RankingsPage />} />
+                        <Route path="tournaments" element={<TournamentsListPage />} />
+                        <Route path="tournaments/new" element={<TournamentNewPage />} />
+                        <Route path="tournaments/:id" element={<TournamentDetailPage />} />
                         <Route path="matches/:id/edit" element={<MatchEditPage />} />
                         <Route path="matches/:id" element={<MatchDetailPage />} />
                         <Route path="matches/:id/compare" element={<MatchComparisonPage />} />
