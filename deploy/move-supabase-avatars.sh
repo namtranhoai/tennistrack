@@ -22,8 +22,8 @@ while IFS='|' read -r id url; do
     case "$ext" in jpg|jpeg|png|webp|gif) ;; *) ext=jpg ;; esac
     name="$(cat /proc/sys/kernel/random/uuid).$ext"
     if curl -fsSL --max-time 60 -o "/u/avatars/$name" "$url"; then
-        psql "$DB" -q -v ON_ERROR_STOP=1 -v id="$id" -v url="/uploads/avatars/$name" \
-            -c "update players set avatar_url = :'url' where player_id = :id"
+        echo "update players set avatar_url = :'url' where player_id = :'id';" \
+            | psql "$DB" -q -v ON_ERROR_STOP=1 -v id="$id" -v url="/uploads/avatars/$name"
         echo "player $id -> /uploads/avatars/$name"
     else
         rm -f "/u/avatars/$name"
