@@ -16,8 +16,11 @@ read -rs SUPABASE_DB_URL
 echo
 [ -n "$SUPABASE_DB_URL" ] || { echo "Empty, nothing done." >&2; exit 1; }
 
-docker run --rm -i --network database-network \
-    -e SUPABASE_DB_URL="$SUPABASE_DB_URL" -e DATABASE_URL="$DATABASE_URL" \
+# database-network has no internet access, so run on the host network (which can
+# reach Supabase) and talk to the local postgresql container on 127.0.0.1:5432.
+LOCAL_URL=${DATABASE_URL/@postgresql:5432/@127.0.0.1:5432}
+docker run --rm -i --network host \
+    -e SUPABASE_DB_URL="$SUPABASE_DB_URL" -e DATABASE_URL="$LOCAL_URL" \
     -v "$PWD/server":/s:ro postgres:17-bookworm \
     bash /s/scripts/import-from-supabase.sh
 
