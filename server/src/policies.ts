@@ -36,6 +36,12 @@ const viaTournament = `exists (select 1 from tournaments t where t.id = a.tourna
 
 const statsRelations = {};
 
+// Admin of the row's team through ANOTHER membership row. A team_members row
+// must never grant rights to itself (e.g. inserting yourself as admin).
+const adminElsewhere = `exists (select 1 from team_members x
+    where x.team_id = a.team_id and x.user_id = U and x.id <> a.id
+      and x.status = 'approved' and x.role = 'admin' and coalesce(x.is_active, true))`;
+
 export const TABLES: Record<string, TableDef> = {
     teams: {
         pk: 'id',
@@ -58,9 +64,9 @@ export const TABLES: Record<string, TableDef> = {
             or (a.user_id = U and a.role = 'admin' and a.status = 'approved'
                 and exists (select 1 from teams t where t.id = a.team_id and t.created_by = U)
                 and not exists (select 1 from team_members o where o.team_id = a.team_id and o.id <> a.id))
-            or ${admin('a.team_id')}`,
+            or ${adminElsewhere}`,
         // Admins manage their team; a user may only cancel (delete) their own pending request.
-        modify: `${admin('a.team_id')} or (a.user_id = U and a.status = 'pending' and a.role = 'member')`,
+        modify: `${adminElsewhere} or (a.user_id = U and a.status = 'pending' and a.role = 'member')`,
         relations: {
             teams: { target: 'teams', kind: 'one', parentCol: 'team_id', targetCol: 'id' },
             profiles: { target: 'profiles', kind: 'one', parentCol: 'user_id', targetCol: 'id' },

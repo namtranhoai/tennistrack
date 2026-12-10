@@ -140,7 +140,8 @@ class Sql {
     }
     userParam: string | null = null;
     rule(rule: string, alias: string): string {
-        if (!this.userParam) this.userParam = this.p(this.userId);
+        // Only bind the user id when the rule uses it: an unused parameter has no type.
+        if (!this.userParam && /\bU\b/.test(rule)) this.userParam = this.p(this.userId);
         return `(${rule.replace(/\ba\./g, `${alias}.`).replace(/\bU\b/g, `${this.userParam}::uuid`)})`;
     }
 }
