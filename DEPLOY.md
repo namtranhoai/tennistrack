@@ -1,118 +1,123 @@
-# Deploy TennisTrack lên server riêng (tennistrack.namtran.ca)
+# Deploy TennisTrack lên server namtran.ca (tennistrack.namtran.ca)
 
-Kiến trúc (không còn dùng Supabase):
+Viết theo cách server đang chạy: mọi thứ trong Docker dưới `/srv/hosting`, Cloudflare Tunnel đưa traffic vào
+**nginx-proxy-manager**, PostgreSQL 17 là container `postgresql` trên mạng `database-network`.
 
 ```
-Trình duyệt ──https──> nginx trên host (tennistrack.namtran.ca)
-                         ├─ /api, /uploads ─> container api (Node, 127.0.0.1:3001) ─> PostgreSQL trên server
-                         └─ mọi đường dẫn khác ─> container web (nginx + file React, 127.0.0.1:8080)
+Trình duyệt ─https─> Cloudflare ─tunnel─> cloudflared ─> nginx-proxy-manager (hosting-network)
+    ─> tennistrack-web:80  (nginx + app React)
+          ├─ /api, /uploads ─> tennistrack-api:3001 (Node, mạng riêng tennistrack-internal)
+          │                         └─> postgresql:5432 (database-network)
+          └─ còn lại ─> file tĩnh, mọi đường dẫn trả về index.html
 ```
 
-- **api** (`server/`): đăng nhập bằng email/mật khẩu (cookie phiên), kiểm tra quyền theo team, đọc/ghi PostgreSQL, lưu ảnh avatar.
-- **web**: file tĩnh của app React; mọi đường dẫn như `/t/<token>`, `/dashboard/players` đều trả về `index.html`.
-- Quyền truy cập (trước đây là RLS của Supabase) nằm trong `server/src/policies.ts`: người dùng chỉ thấy và sửa được dữ liệu của team mình đã được duyệt.
+Không mở cổng nào ra host (cổng 3001 trên host đang là uptime-kuma, không bị đụng).
+Quyền truy cập dữ liệu theo team nằm trong `server/src/policies.ts`.
 
-## 1. Chuẩn bị PostgreSQL
+## 1. Tạo database và user trong PostgreSQL
 
 ```bash
-sudo -u postgres psql
+docker exec -it postgresql psql -U postgres
 ```
 ```sql
 create user tennistrack with password 'MAT_KHAU_MANH';
 create database tennistrack owner tennistrack;
 \c tennistrack
-create extension if not exists citext;   -- cần quyền superuser, nên chạy ở đây
+create extension if not exists citext;
 \q
 ```
-
-Nếu PostgreSQL chạy trong Docker, đảm bảo nó mở cổng ra `localhost:5432` của server (container `api` dùng mạng host nên kết nối qua `localhost`).
 
 ## 2. Lấy code và cấu hình
 
 ```bash
-git clone https://github.com/namtranhoai/tennistrack.git
-cd tennistrack
+cd /srv/hosting/websites
+git clone https://github.com/namtranhoai/tennistrack.git tennistrack.namtran.ca
+cd tennistrack.namtran.ca
 cp .env.example .env
 nano .env
+chmod 600 .env
 ```
-
-Điền trong `.env`:
 
 | Biến | Giá trị |
 | --- | --- |
-| `DATABASE_URL` | `postgresql://tennistrack:MAT_KHAU_MANH@localhost:5432/tennistrack` |
-| `JWT_SECRET` | chuỗi ngẫu nhiên, tạo bằng `openssl rand -hex 32` |
-| `APP_PORT` / `API_PORT` | để mặc định `8080` / `3001`, đổi nếu đã có dịch vụ khác dùng |
+| `DATABASE_URL` | `postgresql://tennistrack:MAT_KHAU_MANH@postgresql:5432/tennistrack` |
+| `JWT_SECRET` | chuỗi ngẫu nhiên: `openssl rand -hex 32` |
 
-## 3. Tạo bảng
+## 3. Tạo bảng (chọn một)
 
-**Cách 1: chuyển toàn bộ dữ liệu cũ từ Supabase** (người dùng giữ nguyên mật khẩu):
+**a) Chép toàn bộ dữ liệu cũ từ Supabase** (người dùng giữ mật khẩu cũ):
 
-1. Vào Supabase > **Connect** (hoặc Project Settings > Database), copy **Session pooler connection string**, thay `[YOUR-PASSWORD]` bằng mật khẩu database.
-2. Trên server (cần `postgresql-client`):
+1. Supabase > nút **Connect** > copy **Session pooler** connection string, thay `[YOUR-PASSWORD]`.
+2. Chạy script trong một container có `psql` (server không cài psql):
    ```bash
-   export SUPABASE_DB_URL='postgresql://postgres.xxxx:MAT_KHAU@aws-0-xx.pooler.supabase.com:5432/postgres'
-   export DATABASE_URL='postgresql://tennistrack:MAT_KHAU_MANH@localhost:5432/tennistrack'
-   bash server/scripts/import-from-supabase.sh
+   docker run --rm -it --network database-network -v "$PWD/server":/s postgres:17-bookworm \
+     env SUPABASE_DB_URL='postgresql://postgres.xxxx:MAT_KHAU@aws-0-xx.pooler.supabase.com:5432/postgres' \
+         DATABASE_URL='postgresql://tennistrack:MAT_KHAU_MANH@postgresql:5432/tennistrack' \
+     bash /s/scripts/import-from-supabase.sh
    ```
-   Script tự tạo bảng, chép người dùng, team, cầu thủ, trận đấu, giải đấu, Elo, rồi đặt lại bộ đếm id.
    Ảnh avatar cũ vẫn trỏ tới Supabase Storage và vẫn hiện được chừng nào project Supabase còn.
 
-**Cách 2: bắt đầu database trống:**
+**b) Database trống:**
 
 ```bash
-psql "postgresql://tennistrack:MAT_KHAU_MANH@localhost:5432/tennistrack" -f server/db/schema.sql
+docker run --rm -i --network database-network postgres:17-bookworm \
+  psql 'postgresql://tennistrack:MAT_KHAU_MANH@postgresql:5432/tennistrack' < server/db/schema.sql
 ```
-
-Sau khi import hoặc tạo bảng, vào app > **Rankings > Recalculate** một lần để tính Elo.
 
 ## 4. Chạy app
 
 ```bash
 docker compose up -d --build
-curl -s http://127.0.0.1:3001/api/health    # {"ok":true}
-curl -I http://127.0.0.1:8080               # 200
+docker logs tennistrack-api --tail 20
 ```
 
-## 5. Domain + HTTPS
+## 5. Domain
 
-1. DNS: tạo bản ghi `A` tên `tennistrack` trong domain `namtran.ca`, trỏ về IP public của server.
-2. nginx trên host:
-   ```bash
-   sudo cp deploy/nginx-host.conf /etc/nginx/sites-available/tennistrack
-   sudo ln -s /etc/nginx/sites-available/tennistrack /etc/nginx/sites-enabled/
-   sudo nginx -t && sudo systemctl reload nginx
-   sudo certbot --nginx -d tennistrack.namtran.ca
-   ```
-   (Chưa có certbot: `sudo apt install certbot python3-certbot-nginx`.)
+1. **nginx-proxy-manager** (mở `http://127.0.0.1:81` qua SSH tunnel: `ssh -L 8181:127.0.0.1:81 namtran@100.72.21.7`, rồi vào `http://localhost:8181`):
+   Add Proxy Host → Domain `tennistrack.namtran.ca`, Scheme `http`, Forward Hostname `tennistrack-web`, Port `80`.
+   Làm giống các host `lab.namtran.ca`, `wp.namtran.ca` đang có.
+2. **Cloudflare Zero Trust** > Networks > Tunnels > tunnel đang dùng > Public Hostname:
+   thêm `tennistrack.namtran.ca` trỏ tới cùng service như các subdomain kia (nginx-proxy-manager).
+   Nếu tunnel đã có wildcard `*.namtran.ca` thì bỏ qua bước này.
 
-Cookie đăng nhập chỉ gửi qua HTTPS, nên phải có bước certbot thì mới đăng nhập được trên domain.
+HTTPS do Cloudflare lo, nên cookie đăng nhập (chỉ gửi qua HTTPS) hoạt động bình thường.
+Sau khi vào được, mở **Rankings > Recalculate** một lần để tính Elo.
 
 ## Cập nhật phiên bản mới
 
 ```bash
+cd /srv/hosting/websites/tennistrack.namtran.ca
 git pull && docker compose up -d --build
 ```
 
-Nếu có thay đổi schema: `psql "$DATABASE_URL" -f server/db/schema.sql` (chạy lại an toàn).
+Nếu có thay đổi schema, chạy lại lệnh ở bước 3b (an toàn khi chạy lại).
 
 ## Sao lưu
 
 ```bash
-pg_dump "postgresql://tennistrack:MAT_KHAU_MANH@localhost:5432/tennistrack" > backup-$(date +%F).sql
+docker exec postgresql pg_dump -U postgres tennistrack > tennistrack-$(date +%F).sql
 docker run --rm -v tennistrack_uploads:/u -v "$PWD":/b alpine tar czf /b/uploads-$(date +%F).tgz -C /u .
 ```
 
-(Tên volume có thể khác, xem `docker volume ls`.)
+(Ảnh avatar nằm trong volume Docker `tennistrack_uploads`.)
 
 ## Kiểm tra sau khi deploy
 
-- Đăng ký / đăng nhập được, tạo hoặc vào team.
-- Tạo cầu thủ, upload avatar, nhập kết quả trận.
-- Mở thẳng một link giải đấu công khai `/t/<token>` trong tab ẩn danh.
+- Đăng ký / đăng nhập, tạo hoặc vào team.
+- Tạo cầu thủ, upload avatar, nhập kết quả trận, xem Rankings.
+- Mở thẳng link giải đấu công khai `/t/<token>` trong tab ẩn danh.
 - Reload ở `/dashboard/players` không bị 404.
 
-## Chạy ở máy local (phát triển)
+## Test backend
+
+Cần một database **trống** dùng riêng cho test:
+
+```bash
+cd server && npm install
+TEST_DATABASE_URL=postgresql://user:pass@host:5432/tennistrack_test npm test
+```
+
+## Phát triển ở máy local
 
 ```bash
 cd server && npm install

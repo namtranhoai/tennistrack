@@ -96,7 +96,7 @@ A comprehensive React application for tracking tennis match statistics, player p
 
 ## 📦 Deployment (own server)
 
-See [DEPLOY.md](DEPLOY.md): Docker Compose (web + API), host nginx with HTTPS for `tennistrack.namtran.ca`,
+See [DEPLOY.md](DEPLOY.md): Docker Compose (web + API) behind nginx-proxy-manager and Cloudflare Tunnel for `tennistrack.namtran.ca`,
 and `server/scripts/import-from-supabase.sh` to copy existing data (users keep their passwords).
 
 ## 📁 Project Structure

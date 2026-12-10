@@ -13,5 +13,6 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./
 COPY db ./db
+RUN mkdir -p /data/uploads/avatars && chown -R node:node /data
 USER node
 CMD ["node", "dist/index.js"]

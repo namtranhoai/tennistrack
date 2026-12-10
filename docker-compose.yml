@@ -8,6 +8,8 @@
 #                   Forwards /api and /uploads to the API over a private network.
 # tennistrack-api : Node API; joins database-network to reach the `postgresql` container.
 # No ports are published on the host.
+name: tennistrack
+
 services:
   web:
     build: .
