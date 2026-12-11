@@ -1,4 +1,4 @@
-import { useCreateSet } from '../../hooks/useCreateSet';
+import { useCreateNextSet } from '../../hooks/useSetStats';
 import { SetWithStatus } from '../../types/live';
 
 interface SetSelectorProps {
@@ -9,12 +9,12 @@ interface SetSelectorProps {
 }
 
 export default function SetSelector({ matchId, sets, selectedSetId, onSelectSet }: SetSelectorProps) {
-    const createSet = useCreateSet();
+    const createSet = useCreateNextSet();
 
     const handleCreateSet = async () => {
         try {
             const newSet = await createSet.mutateAsync({ matchId });
-            onSelectSet((newSet as any).set_id);
+            onSelectSet(newSet.set_id);
         } catch (err) {
             console.error('Error creating set:', err);
             alert('Failed to create set');

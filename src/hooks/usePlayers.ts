@@ -1,29 +1,25 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { db } from '../lib/db';
-import { Database } from '../types/db';
+import { fetchCurrentTeamId, requireTeamId, unwrap } from '../lib/query';
+import type { Tables, TablesInsert, TablesUpdate } from '../types/db';
 import { useTeamId } from './useTeamId';
 
-type Player = Database['public']['Tables']['players']['Row'];
-type PlayerInsert = Database['public']['Tables']['players']['Insert'];
-type PlayerUpdate = Database['public']['Tables']['players']['Update'];
+type Player = Tables<'players'>;
+type PlayerInsert = TablesInsert<'players'>;
+type PlayerUpdate = TablesUpdate<'players'>;
 
 export function usePlayers() {
     const teamId = useTeamId();
 
     return useQuery<Player[]>({
         queryKey: ['players', teamId],
-        queryFn: async () => {
-            if (!teamId) throw new Error('No team membership found');
-
-            const { data, error } = await db
-                .from('players')
+        queryFn: async () => unwrap(
+            await db
+                .from<Player[]>('players')
                 .select('*')
-                .eq('team_id', teamId)
-                .order('full_name');
-
-            if (error) throw error;
-            return data as Player[];
-        },
+                .eq('team_id', requireTeamId(teamId))
+                .order('full_name')
+        ),
         enabled: !!teamId,
     });
 }
@@ -33,19 +29,14 @@ export function usePlayer(id: number) {
 
     return useQuery<Player>({
         queryKey: ['players', id, teamId],
-        queryFn: async () => {
-            if (!teamId) throw new Error('No team membership found');
-
-            const { data, error } = await db
-                .from('players')
+        queryFn: async () => unwrap(
+            await db
+                .from<Player>('players')
                 .select('*')
                 .eq('player_id', id)
-                .eq('team_id', teamId)
-                .single();
-
-            if (error) throw error;
-            return data as Player;
-        },
+                .eq('team_id', requireTeamId(teamId))
+                .single()
+        ),
         enabled: !!id && !!teamId,
     });
 }
@@ -55,33 +46,14 @@ export function useCreatePlayer() {
 
     return useMutation({
         mutationFn: async (newPlayer: PlayerInsert) => {
-            // Get current user's team_id
-            const { data: { user } } = await db.auth.getUser();
-            if (!user) throw new Error('User not authenticated');
-
-            const { data: membership, error: membershipError } = await db
-                .from('team_members')
-                .select('team_id')
-                .eq('user_id', user.id)
-                .eq('status', 'approved')
-                .single() as { data: { team_id: string } | null; error: any };
-
-            if (membershipError || !membership) throw new Error('No approved team membership found');
-
-            // Include team_id in the player data
-            const playerWithTeam: PlayerInsert = {
-                ...newPlayer,
-                team_id: membership.team_id,
-            };
-
-            const { data, error } = await ((db as any)
-                .from('players')
-                .insert(playerWithTeam) as any)
-                .select()
-                .single();
-
-            if (error) throw error;
-            return data;
+            const teamId = await fetchCurrentTeamId();
+            return unwrap(
+                await db
+                    .from<Player>('players')
+                    .insert({ ...newPlayer, team_id: teamId })
+                    .select()
+                    .single()
+            );
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['players'] });
@@ -94,29 +66,16 @@ export function useUpdatePlayer() {
 
     return useMutation({
         mutationFn: async ({ id, updates }: { id: number; updates: PlayerUpdate }) => {
-            // Verify player belongs to user's team
-            const { data: { user } } = await db.auth.getUser();
-            if (!user) throw new Error('User not authenticated');
-
-            const { data: membership } = await db
-                .from('team_members')
-                .select('team_id')
-                .eq('user_id', user.id)
-                .eq('status', 'approved')
-                .single() as { data: { team_id: string } | null };
-
-            if (!membership) throw new Error('No approved team membership found');
-
-            const { data, error } = await ((db as any)
-                .from('players')
-                .update(updates) as any)
-                .eq('player_id', id)
-                .eq('team_id', membership.team_id)
-                .select()
-                .single();
-
-            if (error) throw error;
-            return data as any;
+            const teamId = await fetchCurrentTeamId();
+            return unwrap(
+                await db
+                    .from<Player>('players')
+                    .update(updates)
+                    .eq('player_id', id)
+                    .eq('team_id', teamId)
+                    .select()
+                    .single()
+            );
         },
         onSuccess: (data) => {
             queryClient.invalidateQueries({ queryKey: ['players'] });
@@ -130,26 +89,14 @@ export function useDeletePlayer() {
 
     return useMutation({
         mutationFn: async (id: number) => {
-            // Verify player belongs to user's team
-            const { data: { user } } = await db.auth.getUser();
-            if (!user) throw new Error('User not authenticated');
-
-            const { data: membership } = await db
-                .from('team_members')
-                .select('team_id')
-                .eq('user_id', user.id)
-                .eq('status', 'approved')
-                .single() as { data: { team_id: string } | null };
-
-            if (!membership) throw new Error('No approved team membership found');
-
-            const { error } = await db
-                .from('players')
-                .delete()
-                .eq('player_id', id)
-                .eq('team_id', membership.team_id);
-
-            if (error) throw error;
+            const teamId = await fetchCurrentTeamId();
+            unwrap(
+                await db
+                    .from('players')
+                    .delete()
+                    .eq('player_id', id)
+                    .eq('team_id', teamId)
+            );
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['players'] });

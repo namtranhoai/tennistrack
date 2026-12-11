@@ -1,10 +1,10 @@
 import { db } from '../lib/db';
-import type { Database } from '../types/db';
+import type { Tables, TablesInsert } from '../types/db';
 
-type Team = Database['public']['Tables']['teams']['Row'];
-type TeamInsert = Database['public']['Tables']['teams']['Insert'];
-type TeamMember = Database['public']['Tables']['team_members']['Row'];
-type TeamMemberInsert = Database['public']['Tables']['team_members']['Insert'];
+type Team = Tables<'teams'>;
+type TeamInsert = TablesInsert<'teams'>;
+type TeamMember = Tables<'team_members'>;
+type TeamMemberInsert = TablesInsert<'team_members'>;
 
 export interface TeamMemberWithProfile extends TeamMember {
     profiles: {
@@ -34,11 +34,11 @@ export async function createTeamAndSetAdmin(teamName: string, userId: string): P
         created_by: userId,
     };
 
-    const { data: team, error: teamError } = await ((db as any)
+    const { data: team, error: teamError } = await db
         .from('teams')
         .insert(teamData)
         .select()
-        .single());
+        .single();
 
     if (teamError) {
         throw teamError;
@@ -52,11 +52,11 @@ export async function createTeamAndSetAdmin(teamName: string, userId: string): P
         status: 'approved',
     };
 
-    const { data: membership, error: membershipError } = await ((db as any)
+    const { data: membership, error: membershipError } = await db
         .from('team_members')
         .insert(membershipData)
         .select()
-        .single());
+        .single();
 
     if (membershipError) {
         // If membership creation fails, we should ideally rollback the team creation
@@ -92,7 +92,7 @@ export async function requestJoinTeam(teamId: string, userId: string): Promise<T
 
     const { data, error } = await db
         .from('team_members')
-        .insert(membershipData as any)
+        .insert(membershipData)
         .select()
         .single();
 
@@ -133,7 +133,7 @@ export interface TeamMemberWithTeam extends TeamMember {
  * Get a user's approved team membership
  */
 export async function getUserTeamMembership(userId: string): Promise<TeamMemberWithTeam | null> {
-    const { data, error } = await ((db as any)
+    const { data, error } = await db
         .from('team_members')
         .select(`
             *,
@@ -143,7 +143,7 @@ export async function getUserTeamMembership(userId: string): Promise<TeamMemberW
         `)
         .eq('user_id', userId)
         .eq('status', 'approved')
-        .single());
+        .single();
 
     if (error) {
         if (error.code === 'PGRST116') {
@@ -161,12 +161,12 @@ export async function getUserTeamMembership(userId: string): Promise<TeamMemberW
  * Get a user's pending team membership
  */
 export async function getUserPendingMembership(userId: string): Promise<TeamMember | null> {
-    const { data, error } = await ((db as any)
+    const { data, error } = await db
         .from('team_members')
         .select('*')
         .eq('user_id', userId)
         .eq('status', 'pending')
-        .single());
+        .single();
 
     if (error) {
         if (error.code === 'PGRST116') {
@@ -209,11 +209,11 @@ export async function getPendingRequests(teamId: string): Promise<TeamMemberWith
 export async function approveMember(membershipId: string): Promise<TeamMember> {
 
     // First, verify the membership exists and is pending
-    const { data: existingMembership, error: fetchError } = await ((db as any)
+    const { data: existingMembership, error: fetchError } = await db
         .from('team_members')
         .select('*')
         .eq('id', membershipId)
-        .single());
+        .single();
 
     if (fetchError) {
         console.error('[teamService] Error fetching membership:', fetchError);
@@ -247,20 +247,19 @@ export async function approveMember(membershipId: string): Promise<TeamMember> {
     }
 
     // Now attempt to approve
-    const { data, error } = await ((db as any)
+    const { data, error } = await db
         .from('team_members')
         .update({ status: 'approved' })
         .eq('id', membershipId)
         .eq('status', 'pending') // Only approve if currently pending
         .select()
-        .single());
+        .single();
 
     if (error) {
         console.error('[teamService] Error approving member:', {
             code: error.code,
             message: error.message,
             details: error.details,
-            hint: error.hint,
             fullError: error
         });
         throw error;
@@ -274,13 +273,13 @@ export async function approveMember(membershipId: string): Promise<TeamMember> {
  * Reject a pending membership request
  */
 export async function rejectMember(membershipId: string): Promise<TeamMember> {
-    const { data, error } = await ((db as any)
+    const { data, error } = await db
         .from('team_members')
         .update({ status: 'rejected' })
         .eq('id', membershipId)
         .eq('status', 'pending') // Only reject if currently pending
         .select()
-        .single());
+        .single();
 
     if (error) {
         throw error;
@@ -352,13 +351,13 @@ export async function getTeamMembers(teamId: string): Promise<TeamMemberWithProf
  */
 export async function deactivateMember(membershipId: string): Promise<TeamMember> {
 
-    const { data, error } = await ((db as any)
+    const { data, error } = await db
         .from('team_members')
         .update({ is_active: false })
         .eq('id', membershipId)
         .eq('status', 'approved') // Only deactivate approved members
         .select()
-        .single());
+        .single();
 
     if (error) {
         console.error('[teamService] Error deactivating member:', error);
@@ -373,13 +372,13 @@ export async function deactivateMember(membershipId: string): Promise<TeamMember
  */
 export async function activateMember(membershipId: string): Promise<TeamMember> {
 
-    const { data, error } = await ((db as any)
+    const { data, error } = await db
         .from('team_members')
         .update({ is_active: true })
         .eq('id', membershipId)
         .eq('status', 'approved') // Only activate approved members
         .select()
-        .single());
+        .single();
 
     if (error) {
         console.error('[teamService] Error activating member:', error);

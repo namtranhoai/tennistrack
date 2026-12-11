@@ -2,12 +2,12 @@ import { useState, useEffect, ReactNode } from 'react';
 import type { AppUser as User } from '../lib/db';
 import { db } from '../lib/db';
 import { AuthContext, AuthContextType } from './AuthContext';
-import type { Database } from '../types/db';
+import type { Tables } from '../types/db';
 import * as authService from '../services/authService';
 import * as teamService from '../services/teamService';
 import type { TeamMemberWithTeam } from '../services/teamService';
 
-type Profile = Database['public']['Tables']['profiles']['Row'];
+type Profile = Tables<'profiles'>;
 
 interface AuthProviderProps {
     children: ReactNode;

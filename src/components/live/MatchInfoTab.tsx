@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { db } from '../../lib/db';
 import { LiveMatchDetails, MatchPlayer } from '../../types/live';
-import { Database } from '../../types/db';
+import type { Tables } from '../../types/db';
 import { recomputeTeamRatingsSafe } from '../../services/ratingService';
 
 interface MatchInfoTabProps {
@@ -26,7 +26,7 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
     const getMatchScore = () => {
         if (!match.sets || match.sets.length === 0) return 'No sets played';
 
-        return match.sets.map((set: Database['public']['Tables']['sets']['Row']) => {
+        return match.sets.map((set: Tables<'sets'>) => {
             const sideAGames = set.games_side_a || 0;
             const sideBGames = set.games_side_b || 0;
             return `${sideAGames}-${sideBGames}`;

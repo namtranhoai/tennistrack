@@ -2,9 +2,9 @@ import { useState, useEffect, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import * as teamService from '../services/teamService';
-import type { Database } from '../types/db';
+import type { Tables } from '../types/db';
 
-type Team = Database['public']['Tables']['teams']['Row'];
+type Team = Tables<'teams'>;
 
 export default function ChooseTeamPage() {
     const [mode, setMode] = useState<'select' | 'create' | 'join'>('select');

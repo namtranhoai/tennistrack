@@ -2,10 +2,10 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import * as teamService from '../services/teamService';
-import type { Database } from '../types/db';
+import type { Tables } from '../types/db';
 
-type Team = Database['public']['Tables']['teams']['Row'];
-type TeamMember = Database['public']['Tables']['team_members']['Row'];
+type Team = Tables<'teams'>;
+type TeamMember = Tables<'team_members'>;
 
 export default function WaitingForApprovalPage() {
     const [team, setTeam] = useState<Team | null>(null);

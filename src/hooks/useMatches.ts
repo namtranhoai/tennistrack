@@ -1,15 +1,17 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { db } from '../lib/db';
-import { Database } from '../types/db';
-import { MatchWithPlayer, MatchDetails } from '../types/extended';
+import { fetchCurrentTeamId, requireTeamId, unwrap } from '../lib/query';
+import type { TablesInsert, TablesUpdate } from '../types/db';
+import type { MatchWithPlayer, MatchDetails, MatchRow, SetRow } from '../types/extended';
 import { useTeamId } from './useTeamId';
 import { recomputeTeamRatingsSafe } from '../services/ratingService';
 
-type MatchInsert = Database['public']['Tables']['matches']['Insert'];
-type SetInsert = Database['public']['Tables']['sets']['Insert'];
-type SetTechStatsInsert = Database['public']['Tables']['set_player_tech_stats']['Insert'];
-type SetTacticalStatsInsert = Database['public']['Tables']['set_player_tactical_stats']['Insert'];
-type SetPhysicalMentalStatsInsert = Database['public']['Tables']['set_player_physical_mental_stats']['Insert'];
+type MatchInsert = TablesInsert<'matches'>;
+type MatchUpdate = TablesUpdate<'matches'>;
+type SetInsert = TablesInsert<'sets'>;
+type SetTechStatsInsert = TablesInsert<'set_player_tech_stats'>;
+type SetTacticalStatsInsert = TablesInsert<'set_player_tactical_stats'>;
+type SetPhysicalMentalStatsInsert = TablesInsert<'set_player_physical_mental_stats'>;
 
 export function useMatches() {
     const teamId = useTeamId();
@@ -17,8 +19,6 @@ export function useMatches() {
     return useQuery<MatchWithPlayer[]>({
         queryKey: ['matches', teamId],
         queryFn: async () => {
-            if (!teamId) throw new Error('No team membership found');
-
             const { data, error } = await db
                 .from('matches')
                 .select(`
@@ -31,7 +31,7 @@ export function useMatches() {
             )
           )
         `)
-                .eq('team_id', teamId)
+                .eq('team_id', requireTeamId(teamId))
                 .order('match_date', { ascending: false });
 
             if (error) throw error;
@@ -47,8 +47,6 @@ export function useMatch(id: number) {
     return useQuery<MatchDetails>({
         queryKey: ['matches', id, teamId],
         queryFn: async () => {
-            if (!teamId) throw new Error('No team membership found');
-
             const { data, error } = await db
                 .from('matches')
                 .select(`
@@ -68,7 +66,7 @@ export function useMatch(id: number) {
           )
         `)
                 .eq('match_id', id)
-                .eq('team_id', teamId)
+                .eq('team_id', requireTeamId(teamId))
                 .single();
 
             if (error) throw error;
@@ -81,11 +79,9 @@ export function useMatch(id: number) {
 export function usePlayerMatches(playerId: number) {
     const teamId = useTeamId();
 
-    return useQuery<any[]>({
+    return useQuery<MatchWithPlayer[]>({
         queryKey: ['matches', 'player', playerId, teamId],
         queryFn: async () => {
-            if (!teamId) throw new Error('No team membership found');
-
             const { data, error } = await db
                 .from('matches')
                 .select(`
@@ -99,7 +95,7 @@ export function usePlayerMatches(playerId: number) {
                     )
                 `)
                 .eq('match_players.player_id', playerId)
-                .eq('team_id', teamId)
+                .eq('team_id', requireTeamId(teamId))
                 .order('match_date', { ascending: false });
 
             if (error) throw error;
@@ -111,7 +107,7 @@ export function usePlayerMatches(playerId: number) {
 
 interface CreateMatchParams {
     match: MatchInsert;
-    players: Database['public']['Tables']['match_players']['Insert'][];
+    players: TablesInsert<'match_players'>[];
     sets: {
         set: Omit<SetInsert, 'match_id'>;
         techStats?: Omit<SetTechStatsInsert, 'set_id'>[];
@@ -125,32 +121,13 @@ export function useCreateMatch() {
 
     return useMutation({
         mutationFn: async ({ match, players, sets }: CreateMatchParams) => {
-            // Get current user's team_id
-            const { data: { user } } = await db.auth.getUser();
-            if (!user) throw new Error('User not authenticated');
+            const teamId = await fetchCurrentTeamId();
 
-            const { data: membership, error: membershipError } = await db
-                .from('team_members')
-                .select('team_id')
-                .eq('user_id', user.id)
-                .eq('status', 'approved')
-                .single() as { data: { team_id: string } | null; error: any };
-
-            if (membershipError || !membership) throw new Error('No approved team membership found');
-
-            // 1. Create Match with team_id
-            // Ensure match_id is not included in the insert (it should be auto-generated)
-            const { match_id: _matchId, ...matchWithoutId } = match as any;
-
-            // Include team_id in the match data
-            const matchWithTeam: MatchInsert = {
-                ...matchWithoutId,
-                team_id: membership.team_id,
-            };
-
-            const { data, error: matchError } = await ((db as any)
-                .from('matches')
-                .insert(matchWithTeam) as any)
+            // 1. Create the match. match_id is generated by the database, so never send one.
+            const { match_id: _matchId, ...matchWithoutId } = match;
+            const { data: matchData, error: matchError } = await db
+                .from<MatchRow>('matches')
+                .insert({ ...matchWithoutId, team_id: teamId })
                 .select()
                 .single();
 
@@ -158,45 +135,41 @@ export function useCreateMatch() {
                 console.error('Match insert error:', matchError);
                 throw matchError;
             }
-            const matchData = data as any;
 
-            // 2. Create Match Players
+            // 2. Create match players
             if (players && players.length > 0) {
-                const playersToInsert = players.map(p => ({ ...p, match_id: matchData.match_id }));
-                const { error: playersError } = await (db
-                    .from('match_players')
-                    .insert(playersToInsert as any) as any);
-
-                if (playersError) throw playersError;
+                unwrap(
+                    await db
+                        .from('match_players')
+                        .insert(players.map(p => ({ ...p, match_id: matchData.match_id })))
+                );
             }
 
-            // 3. Create Sets and Stats
+            // 3. Create sets and their stats
             for (const setItem of sets) {
-                const { data: setDataRaw, error: setError } = await ((db as any)
-                    .from('sets')
-                    .insert({ ...setItem.set, match_id: matchData.match_id }) as any)
-                    .select()
-                    .single();
+                const setData = unwrap(
+                    await db
+                        .from<SetRow>('sets')
+                        .insert({ ...setItem.set, match_id: matchData.match_id })
+                        .select()
+                        .single()
+                );
 
-                if (setError) throw setError;
-                const setData = setDataRaw as any;
-
-                if (setItem.techStats && setItem.techStats.length > 0) {
-                    const techStatsToInsert = setItem.techStats.map(s => ({ ...s, set_id: setData.set_id }));
-                    await ((db as any).from('set_player_tech_stats').insert(techStatsToInsert) as any);
-                }
-                if (setItem.tacticalStats && setItem.tacticalStats.length > 0) {
-                    const tacticalStatsToInsert = setItem.tacticalStats.map(s => ({ ...s, set_id: setData.set_id }));
-                    await ((db as any).from('set_player_tactical_stats').insert(tacticalStatsToInsert) as any);
-                }
-                if (setItem.pmStats && setItem.pmStats.length > 0) {
-                    const pmStatsToInsert = setItem.pmStats.map(s => ({ ...s, set_id: setData.set_id }));
-                    await ((db as any).from('set_player_physical_mental_stats').insert(pmStatsToInsert) as any);
+                // Stats rows are written best-effort, as before: a failure here does not abort the match.
+                const statsTables = [
+                    ['set_player_tech_stats', setItem.techStats],
+                    ['set_player_tactical_stats', setItem.tacticalStats],
+                    ['set_player_physical_mental_stats', setItem.pmStats],
+                ] as const;
+                for (const [table, rows] of statsTables) {
+                    if (rows && rows.length > 0) {
+                        await db.from(table).insert(rows.map(r => ({ ...r, set_id: setData.set_id })));
+                    }
                 }
             }
 
             if (matchData.status === 'completed') {
-                await recomputeTeamRatingsSafe(membership.team_id);
+                await recomputeTeamRatingsSafe(teamId);
             }
 
             return matchData;
@@ -208,33 +181,29 @@ export function useCreateMatch() {
     });
 }
 
+/**
+ * Updates a match of the user's team. Every match mutation refreshes the
+ * match lists; those that can change results also recompute Elo ratings.
+ */
+async function updateTeamMatch(matchId: number, updates: MatchUpdate): Promise<string> {
+    const teamId = await fetchCurrentTeamId();
+    unwrap(
+        await db
+            .from('matches')
+            .update(updates)
+            .eq('match_id', matchId)
+            .eq('team_id', teamId)
+    );
+    return teamId;
+}
+
 export function useUpdateMatch() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: async ({ matchId, updates }: { matchId: number; updates: Database['public']['Tables']['matches']['Update'] }) => {
-            // Verify match belongs to user's team
-            const { data: { user } } = await db.auth.getUser();
-            if (!user) throw new Error('User not authenticated');
-
-            const { data: membership } = await db
-                .from('team_members')
-                .select('team_id')
-                .eq('user_id', user.id)
-                .eq('status', 'approved')
-                .single() as { data: { team_id: string } | null };
-
-            if (!membership) throw new Error('No approved team membership found');
-
-            const { error } = await ((db
-                .from('matches') as any)
-                .update(updates)
-                .eq('match_id', matchId)
-                .eq('team_id', membership.team_id));
-
-            if (error) throw error;
-
-            await recomputeTeamRatingsSafe(membership.team_id);
+        mutationFn: async ({ matchId, updates }: { matchId: number; updates: MatchUpdate }) => {
+            const teamId = await updateTeamMatch(matchId, updates);
+            await recomputeTeamRatingsSafe(teamId);
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['matches'] });
@@ -248,28 +217,15 @@ export function useDeleteMatch() {
 
     return useMutation({
         mutationFn: async (id: number) => {
-            // Verify match belongs to user's team
-            const { data: { user } } = await db.auth.getUser();
-            if (!user) throw new Error('User not authenticated');
-
-            const { data: membership } = await db
-                .from('team_members')
-                .select('team_id')
-                .eq('user_id', user.id)
-                .eq('status', 'approved')
-                .single() as { data: { team_id: string } | null };
-
-            if (!membership) throw new Error('No approved team membership found');
-
-            const { error } = await db
-                .from('matches')
-                .delete()
-                .eq('match_id', id)
-                .eq('team_id', membership.team_id);
-
-            if (error) throw error;
-
-            await recomputeTeamRatingsSafe(membership.team_id);
+            const teamId = await fetchCurrentTeamId();
+            unwrap(
+                await db
+                    .from('matches')
+                    .delete()
+                    .eq('match_id', id)
+                    .eq('team_id', teamId)
+            );
+            await recomputeTeamRatingsSafe(teamId);
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['matches'] });
@@ -284,112 +240,13 @@ export function useStartMatch() {
 
     return useMutation({
         mutationFn: async (matchId: number) => {
-            const { data: { user } } = await db.auth.getUser();
-            if (!user) throw new Error('User not authenticated');
-
-            const { data: membership } = await db
-                .from('team_members')
-                .select('team_id')
-                .eq('user_id', user.id)
-                .eq('status', 'approved')
-                .single() as { data: { team_id: string } | null };
-
-            if (!membership) throw new Error('No approved team membership found');
-
-            const { error } = await ((db
-                .from('matches') as any)
-                .update({
-                    status: 'in_progress',
-                    started_at: new Date().toISOString()
-                })
-                .eq('match_id', matchId)
-                .eq('team_id', membership.team_id));
-
-            if (error) throw error;
+            await updateTeamMatch(matchId, {
+                status: 'in_progress',
+                started_at: new Date().toISOString(),
+            });
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['matches'] });
         },
     });
 }
-
-// Hook to complete a match
-export function useCompleteMatch() {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: async (matchId: number) => {
-            const { data: { user } } = await db.auth.getUser();
-            if (!user) throw new Error('User not authenticated');
-
-            const { data: membership } = await db
-                .from('team_members')
-                .select('team_id')
-                .eq('user_id', user.id)
-                .eq('status', 'approved')
-                .single() as { data: { team_id: string } | null };
-
-            if (!membership) throw new Error('No approved team membership found');
-
-            const { error } = await ((db
-                .from('matches') as any)
-                .update({
-                    status: 'completed',
-                    completed_at: new Date().toISOString()
-                })
-                .eq('match_id', matchId)
-                .eq('team_id', membership.team_id));
-
-            if (error) throw error;
-
-            await recomputeTeamRatingsSafe(membership.team_id);
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['matches'] });
-            queryClient.invalidateQueries({ queryKey: ['ratings'] });
-        },
-    });
-}
-
-// Hook to start a set
-export function useStartSet() {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: async (setId: number) => {
-            const { error } = await ((db
-                .from('sets') as any)
-                .update({
-                    started_at: new Date().toISOString()
-                })
-                .eq('set_id', setId));
-
-            if (error) throw error;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['matches'] });
-        },
-    });
-}
-
-// Hook to complete a set
-export function useCompleteSet() {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: async (setId: number) => {
-            const { error } = await ((db
-                .from('sets') as any)
-                .update({
-                    completed_at: new Date().toISOString()
-                })
-                .eq('set_id', setId));
-
-            if (error) throw error;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['matches'] });
-        },
-    });
-}
-

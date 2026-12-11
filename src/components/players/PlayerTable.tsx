@@ -9,12 +9,12 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Database } from '@/types/db';
+import type { Tables } from '@/types/db';
 import { PlayerAvatar } from './PlayerAvatar';
 import type { PlayerStanding } from '@/lib/elo';
 import { TierBadge, RatingDelta, formatRating } from '@/components/rankings/RatingBits';
 
-type Player = Database['public']['Tables']['players']['Row'];
+type Player = Tables<'players'>;
 
 interface PlayerTableProps {
     players: Player[] | undefined;

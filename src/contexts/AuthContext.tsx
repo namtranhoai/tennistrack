@@ -1,9 +1,9 @@
 import { createContext, useContext } from 'react';
 import type { AppUser as User } from '../lib/db';
-import type { Database } from '../types/db';
+import type { Tables } from '../types/db';
 import type { TeamMemberWithTeam } from '../services/teamService';
 
-type Profile = Database['public']['Tables']['profiles']['Row'];
+type Profile = Tables<'profiles'>;
 
 export interface AuthContextType {
     user: User | null;
