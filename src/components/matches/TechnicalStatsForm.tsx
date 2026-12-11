@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { SetTechStatsRow } from '@/types/extended';
-import { Input } from '@/components/ui/input';
+import StatNumberField from './StatNumberField';
 import { Button } from '@/components/ui/button';
 import { useUpdateSetTechStats } from '@/hooks/useSetStats';
 
@@ -84,87 +84,15 @@ export default function TechnicalStatsForm({ setId, matchPlayerId, initialData, 
             <div className="space-y-4">
                 <h4 className="font-semibold text-indigo-600">Serve Performance</h4>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    <div>
-                        <label className="text-sm text-muted-foreground">Aces</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.aces}
-                            onChange={(e) => handleChange('aces', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Double Faults</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.double_faults}
-                            onChange={(e) => handleChange('double_faults', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">1st Serve In</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.first_serve_in}
-                            onChange={(e) => handleChange('first_serve_in', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">1st Serve Total</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.first_serve_total}
-                            onChange={(e) => handleChange('first_serve_total', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">1st Serve Points Won</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.first_serve_points_won}
-                            onChange={(e) => handleChange('first_serve_points_won', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">2nd Serve In</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.second_serve_in}
-                            onChange={(e) => handleChange('second_serve_in', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">2nd Serve Total</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.second_serve_total}
-                            onChange={(e) => handleChange('second_serve_total', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">2nd Serve Points Won</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.second_serve_points_won}
-                            onChange={(e) => handleChange('second_serve_points_won', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Serve +1 Points Won</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.serve_plus1_points_won}
-                            onChange={(e) => handleChange('serve_plus1_points_won', e.target.value)}
-                        />
-                    </div>
+                    <StatNumberField label="Aces" value={formData.aces} onChange={(v) => handleChange('aces', v)} />
+                    <StatNumberField label="Double Faults" value={formData.double_faults} onChange={(v) => handleChange('double_faults', v)} />
+                    <StatNumberField label="1st Serve In" value={formData.first_serve_in} onChange={(v) => handleChange('first_serve_in', v)} />
+                    <StatNumberField label="1st Serve Total" value={formData.first_serve_total} onChange={(v) => handleChange('first_serve_total', v)} />
+                    <StatNumberField label="1st Serve Points Won" value={formData.first_serve_points_won} onChange={(v) => handleChange('first_serve_points_won', v)} />
+                    <StatNumberField label="2nd Serve In" value={formData.second_serve_in} onChange={(v) => handleChange('second_serve_in', v)} />
+                    <StatNumberField label="2nd Serve Total" value={formData.second_serve_total} onChange={(v) => handleChange('second_serve_total', v)} />
+                    <StatNumberField label="2nd Serve Points Won" value={formData.second_serve_points_won} onChange={(v) => handleChange('second_serve_points_won', v)} />
+                    <StatNumberField label="Serve +1 Points Won" value={formData.serve_plus1_points_won} onChange={(v) => handleChange('serve_plus1_points_won', v)} />
                 </div>
             </div>
 
@@ -172,78 +100,14 @@ export default function TechnicalStatsForm({ setId, matchPlayerId, initialData, 
             <div className="space-y-4">
                 <h4 className="font-semibold text-indigo-600">Return Performance</h4>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    <div>
-                        <label className="text-sm text-muted-foreground">Returns In</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.returns_in}
-                            onChange={(e) => handleChange('returns_in', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Returns Total</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.returns_total}
-                            onChange={(e) => handleChange('returns_total', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Deep Returns</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.deep_returns}
-                            onChange={(e) => handleChange('deep_returns', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Return Winners</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.return_winners}
-                            onChange={(e) => handleChange('return_winners', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Return UE</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.return_unforced_errors}
-                            onChange={(e) => handleChange('return_unforced_errors', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Breaks Won</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.breaks_won}
-                            onChange={(e) => handleChange('breaks_won', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Break Points Won</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.break_points_won}
-                            onChange={(e) => handleChange('break_points_won', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Break Points Total</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.break_points_total}
-                            onChange={(e) => handleChange('break_points_total', e.target.value)}
-                        />
-                    </div>
+                    <StatNumberField label="Returns In" value={formData.returns_in} onChange={(v) => handleChange('returns_in', v)} />
+                    <StatNumberField label="Returns Total" value={formData.returns_total} onChange={(v) => handleChange('returns_total', v)} />
+                    <StatNumberField label="Deep Returns" value={formData.deep_returns} onChange={(v) => handleChange('deep_returns', v)} />
+                    <StatNumberField label="Return Winners" value={formData.return_winners} onChange={(v) => handleChange('return_winners', v)} />
+                    <StatNumberField label="Return UE" value={formData.return_unforced_errors} onChange={(v) => handleChange('return_unforced_errors', v)} />
+                    <StatNumberField label="Breaks Won" value={formData.breaks_won} onChange={(v) => handleChange('breaks_won', v)} />
+                    <StatNumberField label="Break Points Won" value={formData.break_points_won} onChange={(v) => handleChange('break_points_won', v)} />
+                    <StatNumberField label="Break Points Total" value={formData.break_points_total} onChange={(v) => handleChange('break_points_total', v)} />
                 </div>
             </div>
 
@@ -251,60 +115,12 @@ export default function TechnicalStatsForm({ setId, matchPlayerId, initialData, 
             <div className="space-y-4">
                 <h4 className="font-semibold text-indigo-600">Groundstrokes</h4>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    <div>
-                        <label className="text-sm text-muted-foreground">FH Winners</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.fh_winners}
-                            onChange={(e) => handleChange('fh_winners', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">FH UE</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.fh_unforced_errors}
-                            onChange={(e) => handleChange('fh_unforced_errors', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">FH Forced Errors Drawn</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.fh_forced_errors_drawn}
-                            onChange={(e) => handleChange('fh_forced_errors_drawn', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">BH Winners</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.bh_winners}
-                            onChange={(e) => handleChange('bh_winners', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">BH UE</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.bh_unforced_errors}
-                            onChange={(e) => handleChange('bh_unforced_errors', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">BH Forced Errors Drawn</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.bh_forced_errors_drawn}
-                            onChange={(e) => handleChange('bh_forced_errors_drawn', e.target.value)}
-                        />
-                    </div>
+                    <StatNumberField label="FH Winners" value={formData.fh_winners} onChange={(v) => handleChange('fh_winners', v)} />
+                    <StatNumberField label="FH UE" value={formData.fh_unforced_errors} onChange={(v) => handleChange('fh_unforced_errors', v)} />
+                    <StatNumberField label="FH Forced Errors Drawn" value={formData.fh_forced_errors_drawn} onChange={(v) => handleChange('fh_forced_errors_drawn', v)} />
+                    <StatNumberField label="BH Winners" value={formData.bh_winners} onChange={(v) => handleChange('bh_winners', v)} />
+                    <StatNumberField label="BH UE" value={formData.bh_unforced_errors} onChange={(v) => handleChange('bh_unforced_errors', v)} />
+                    <StatNumberField label="BH Forced Errors Drawn" value={formData.bh_forced_errors_drawn} onChange={(v) => handleChange('bh_forced_errors_drawn', v)} />
                 </div>
             </div>
 
@@ -312,70 +128,13 @@ export default function TechnicalStatsForm({ setId, matchPlayerId, initialData, 
             <div className="space-y-4">
                 <h4 className="font-semibold text-indigo-600">Rally Statistics</h4>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    <div>
-                        <label className="text-sm text-muted-foreground">Avg Rally Length</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            step="0.1"
-                            value={formData.avg_rally_length}
-                            onChange={(e) => handleChange('avg_rally_length', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Long Rallies Won</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.long_rallies_won}
-                            onChange={(e) => handleChange('long_rallies_won', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Long Rallies Lost</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.long_rallies_lost}
-                            onChange={(e) => handleChange('long_rallies_lost', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Attacking Points Played</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.attacking_points_played}
-                            onChange={(e) => handleChange('attacking_points_played', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Attacking Points Won</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.attacking_points_won}
-                            onChange={(e) => handleChange('attacking_points_won', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Defensive Points Played</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.defensive_points_played}
-                            onChange={(e) => handleChange('defensive_points_played', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Defensive Points Won</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.defensive_points_won}
-                            onChange={(e) => handleChange('defensive_points_won', e.target.value)}
-                        />
-                    </div>
+                    <StatNumberField label="Avg Rally Length" step="0.1" value={formData.avg_rally_length} onChange={(v) => handleChange('avg_rally_length', v)} />
+                    <StatNumberField label="Long Rallies Won" value={formData.long_rallies_won} onChange={(v) => handleChange('long_rallies_won', v)} />
+                    <StatNumberField label="Long Rallies Lost" value={formData.long_rallies_lost} onChange={(v) => handleChange('long_rallies_lost', v)} />
+                    <StatNumberField label="Attacking Points Played" value={formData.attacking_points_played} onChange={(v) => handleChange('attacking_points_played', v)} />
+                    <StatNumberField label="Attacking Points Won" value={formData.attacking_points_won} onChange={(v) => handleChange('attacking_points_won', v)} />
+                    <StatNumberField label="Defensive Points Played" value={formData.defensive_points_played} onChange={(v) => handleChange('defensive_points_played', v)} />
+                    <StatNumberField label="Defensive Points Won" value={formData.defensive_points_won} onChange={(v) => handleChange('defensive_points_won', v)} />
                 </div>
             </div>
 
@@ -383,60 +142,12 @@ export default function TechnicalStatsForm({ setId, matchPlayerId, initialData, 
             <div className="space-y-4">
                 <h4 className="font-semibold text-indigo-600">Net Play</h4>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    <div>
-                        <label className="text-sm text-muted-foreground">Net Approaches</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.net_approaches}
-                            onChange={(e) => handleChange('net_approaches', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Net Points Won</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.net_points_won}
-                            onChange={(e) => handleChange('net_points_won', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Volley Winners</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.volley_winners}
-                            onChange={(e) => handleChange('volley_winners', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Volley Errors</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.volley_errors}
-                            onChange={(e) => handleChange('volley_errors', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Smash Winners</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.smash_winners}
-                            onChange={(e) => handleChange('smash_winners', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm text-muted-foreground">Smash Errors</label>
-                        <Input
-                            type="number"
-                            min="0"
-                            value={formData.smash_errors}
-                            onChange={(e) => handleChange('smash_errors', e.target.value)}
-                        />
-                    </div>
+                    <StatNumberField label="Net Approaches" value={formData.net_approaches} onChange={(v) => handleChange('net_approaches', v)} />
+                    <StatNumberField label="Net Points Won" value={formData.net_points_won} onChange={(v) => handleChange('net_points_won', v)} />
+                    <StatNumberField label="Volley Winners" value={formData.volley_winners} onChange={(v) => handleChange('volley_winners', v)} />
+                    <StatNumberField label="Volley Errors" value={formData.volley_errors} onChange={(v) => handleChange('volley_errors', v)} />
+                    <StatNumberField label="Smash Winners" value={formData.smash_winners} onChange={(v) => handleChange('smash_winners', v)} />
+                    <StatNumberField label="Smash Errors" value={formData.smash_errors} onChange={(v) => handleChange('smash_errors', v)} />
                 </div>
             </div>
 
