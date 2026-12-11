@@ -14,18 +14,14 @@ The PostgreSQL sequence for the `player_id` column is out of sync with the actua
 
 **Solution:**
 
-1. **Access Supabase SQL Editor:**
-   - Go to https://app.supabase.com
-   - Select your project
-   - Click on "SQL Editor" in the left sidebar
+1. **Run the fix script against the database** (on the server, from the app folder):
+   ```bash
+   docker run --rm -i --network database-network postgres:17-bookworm \
+     psql 'postgresql://tennistrack:PASSWORD@postgresql:5432/tennistrack' < fix-player-sequence.sql
+   ```
+   Use the `DATABASE_URL` from `.env` (see [DEPLOY.md](DEPLOY.md)).
 
-2. **Execute the Fix Script:**
-   - Open the file `fix-player-sequence.sql` in this project
-   - Copy the SQL command
-   - Paste it into the SQL Editor
-   - Click "Run" or press `Ctrl+Enter`
-
-3. **Verify the Fix:**
+2. **Check the output:**
    - The query should return a number (e.g., 10, 15, etc.)
    - This number is the new starting value for the sequence
    - Try creating a new player in the application
@@ -33,7 +29,7 @@ The PostgreSQL sequence for the `player_id` column is out of sync with the actua
 
 **Alternative Method (Manual):**
 
-If you prefer to run the command directly, execute this in Supabase SQL Editor:
+If you prefer to run the command directly, execute this with `psql`:
 
 ```sql
 SELECT setval(
@@ -99,7 +95,7 @@ Replace `TABLE_NAME` and `ID_COLUMN` with the appropriate values.
 **Solution:**
 1. Check file size (should be < 5MB)
 2. Ensure file format is supported (JPG, PNG, GIF, WebP)
-3. Verify Supabase Storage is properly configured
+3. Check that the API's upload folder (`UPLOAD_DIR`, the `uploads` volume in `docker-compose.yml`) is writable
 4. Check browser console for specific error messages
 
 ### Live Match Tracking Not Saving
@@ -120,7 +116,7 @@ If you continue to experience issues:
 
 1. Check the browser console (F12) for error messages
 2. Check the Network tab for failed API requests
-3. Verify your Supabase project is active and accessible
+3. Check the API logs: `docker logs tennistrack-api --tail 50`
 4. Review the environment variables in `.env` file
 5. Contact the development team with:
    - Description of the issue

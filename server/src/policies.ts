@@ -1,5 +1,5 @@
 /**
- * Table registry and access rules. This replaces Supabase row-level security:
+ * Table registry and access rules (the API's row-level security):
  * every query the API runs is limited by these SQL conditions.
  *
  * A rule is a SQL boolean expression over the row alias `a` and the current

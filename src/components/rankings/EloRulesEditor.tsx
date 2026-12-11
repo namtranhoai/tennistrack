@@ -68,7 +68,7 @@ export function EloRulesEditor({ rules, onDone }: { rules: EloRules; onDone?: ()
 
             {save.isError && (
                 <p className="text-sm text-red-600">
-                    Could not save: {(save.error as any)?.message || 'unknown error'}. Has the Elo migration been applied?
+                    Could not save: {(save.error as any)?.message || 'unknown error'}.
                 </p>
             )}
 

@@ -31,7 +31,7 @@ await app.register(fastifyStatic, {
     setHeaders: reply => reply.header('X-Content-Type-Options', 'nosniff'),
 });
 
-// Errors come back in the same shape supabase-js used: { message, code }
+// Errors come back as { message, code }, the shape src/lib/db.ts expects
 app.setErrorHandler((err: unknown, request, reply) => {
     if (err instanceof ApiError) {
         return reply.status(err.status).send({ message: err.message, code: err.code ?? null });

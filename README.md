@@ -109,8 +109,7 @@ See [tests/README.md](tests/README.md) for details.
 
 ## 📦 Deployment (own server)
 
-See [DEPLOY.md](DEPLOY.md): Docker Compose (web + API) behind nginx-proxy-manager and Cloudflare Tunnel for `tennistrack.namtran.ca`,
-and `server/scripts/import-from-supabase.sh` to copy existing data (users keep their passwords).
+See [DEPLOY.md](DEPLOY.md): Docker Compose (web + API) behind nginx-proxy-manager and Cloudflare Tunnel for `tennistrack.namtran.ca`.
 
 ## 📁 Project Structure
 

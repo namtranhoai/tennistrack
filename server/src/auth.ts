@@ -116,7 +116,7 @@ export async function registerAuthRoutes(app: FastifyInstance) {
             [email]
         );
         const row = rows[0];
-        // Supabase stores bcrypt hashes ($2a$/$2b$), so migrated users keep their passwords.
+        // Accept both bcrypt prefixes ($2a$/$2b$): accounts imported from the old system use $2a$.
         const ok = row && row.password_hash ? await bcrypt.compare(password, row.password_hash) : false;
         if (!ok) throw new ApiError(400, 'Invalid login credentials', 'invalid_credentials');
         await pool.query('update app_users set last_sign_in_at = now() where id = $1', [row.id]);

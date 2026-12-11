@@ -20,6 +20,9 @@ export class DbError extends Error {
     }
 }
 
+/** Error code the API returns when .single() finds zero or several rows. */
+export const NOT_SINGLE_ROW = 'PGRST116';
+
 export interface DbResult<T = any> {
     data: T;
     error: DbError | null;

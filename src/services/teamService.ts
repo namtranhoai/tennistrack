@@ -1,4 +1,4 @@
-import { db } from '../lib/db';
+import { db, NOT_SINGLE_ROW } from '../lib/db';
 import type { Tables, TablesInsert } from '../types/db';
 
 type Team = Tables<'teams'>;
@@ -146,7 +146,7 @@ export async function getUserTeamMembership(userId: string): Promise<TeamMemberW
         .single();
 
     if (error) {
-        if (error.code === 'PGRST116') {
+        if (error.code === NOT_SINGLE_ROW) {
             // No membership found
             return null;
         }
@@ -169,7 +169,7 @@ export async function getUserPendingMembership(userId: string): Promise<TeamMemb
         .single();
 
     if (error) {
-        if (error.code === 'PGRST116') {
+        if (error.code === NOT_SINGLE_ROW) {
             // No pending membership found
             return null;
         }
@@ -299,7 +299,7 @@ export async function getTeamById(teamId: string): Promise<Team | null> {
         .single();
 
     if (error) {
-        if (error.code === 'PGRST116') {
+        if (error.code === NOT_SINGLE_ROW) {
             return null;
         }
         throw error;

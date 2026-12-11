@@ -275,6 +275,9 @@ async function buildSelect(
     ) r`;
 }
 
+/** Error code for .single() with zero or several rows; the frontend checks for it (src/lib/db.ts). */
+const NOT_SINGLE_ROW = 'PGRST116';
+
 function applySingle(rows: unknown[], single: QueryRequest['single']): unknown {
     if (!single) return rows;
     if (rows.length === 1) return rows[0];
@@ -282,7 +285,7 @@ function applySingle(rows: unknown[], single: QueryRequest['single']): unknown {
     throw new ApiError(
         406,
         rows.length === 0 ? 'JSON object requested, multiple (or no) rows returned' : 'Multiple rows returned',
-        'PGRST116'
+        NOT_SINGLE_ROW
     );
 }
 

@@ -43,21 +43,7 @@ chmod 600 .env
 | `DATABASE_URL` | `postgresql://tennistrack:MAT_KHAU_MANH@postgresql:5432/tennistrack` |
 | `JWT_SECRET` | chuỗi ngẫu nhiên: `openssl rand -hex 32` |
 
-## 3. Tạo bảng (chọn một)
-
-**a) Chép toàn bộ dữ liệu cũ từ Supabase** (người dùng giữ mật khẩu cũ):
-
-1. Supabase > nút **Connect** > copy **Session pooler** connection string, thay `[YOUR-PASSWORD]`.
-2. Chạy script trong một container có `psql` (server không cài psql):
-   ```bash
-   docker run --rm -it --network database-network -v "$PWD/server":/s postgres:17-bookworm \
-     env SUPABASE_DB_URL='postgresql://postgres.xxxx:MAT_KHAU@aws-0-xx.pooler.supabase.com:5432/postgres' \
-         DATABASE_URL='postgresql://tennistrack:MAT_KHAU_MANH@postgresql:5432/tennistrack' \
-     bash /s/scripts/import-from-supabase.sh
-   ```
-   Ảnh avatar cũ vẫn trỏ tới Supabase Storage và vẫn hiện được chừng nào project Supabase còn.
-
-**b) Database trống:**
+## 3. Tạo bảng
 
 ```bash
 docker run --rm -i --network database-network postgres:17-bookworm \
