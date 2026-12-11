@@ -1,4 +1,4 @@
-import { db } from '../lib/db';
+import { db, NOT_SINGLE_ROW } from '../lib/db';
 import type { Tables, TablesInsert } from '../types/db';
 
 type Profile = Tables<'profiles'>;
@@ -101,7 +101,7 @@ export async function getProfile(userId: string): Promise<Profile | null> {
         .single();
 
     if (error) {
-        if (error.code === 'PGRST116') {
+        if (error.code === NOT_SINGLE_ROW) {
             // No profile found
             return null;
         }

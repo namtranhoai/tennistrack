@@ -229,10 +229,10 @@ async function run() {
         assert.equal((await fetch(API + '/api/uploads/avatar', { method: 'POST', body: bad, headers: { cookie: A.cookie } })).status, 400);
         assert.equal((await fetch(API + '/api/uploads/avatar', { method: 'POST', body: fd })).status, 401);
     });
-    await check('migrated Supabase bcrypt hash logs in', async () => {
+    await check('imported $2a$ bcrypt hash logs in', async () => {
         const c = new pgPkg.Client({ connectionString: url });
         await c.connect();
-        // $2a$ hash of "password123" as produced by Supabase/GoTrue (bcrypt cost 10)
+        // $2a$ hash of "password123" (bcrypt cost 10), as in accounts imported from the old system
         const bcrypt = (await import('bcryptjs')).default;
         const hash = bcrypt.hashSync('password123', 10).replace(/^\$2b\$/, '$2a$');
         await c.query("insert into app_users (email, password_hash) values ('old@x.test', $1)", [hash]);

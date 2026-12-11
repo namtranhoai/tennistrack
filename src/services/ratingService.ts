@@ -17,7 +17,7 @@ export async function fetchEloRules(teamId: string): Promise<EloRules> {
         .eq('team_id', teamId)
         .maybeSingle();
     if (error) {
-        // Table missing (migration not run yet) → fall back to defaults
+        // Could not read the settings → fall back to defaults
         console.warn('Could not load Elo settings, using defaults:', error.message);
         return normalizeRules(null);
     }
@@ -87,7 +87,7 @@ export async function recomputeTeamRatings(teamId: string): Promise<number> {
 
 /**
  * Recompute ratings without failing the caller (e.g. saving a match must
- * succeed even if the Elo migration has not been applied yet).
+ * succeed even if the rating recompute fails).
  */
 export async function recomputeTeamRatingsSafe(teamId: string | null | undefined): Promise<void> {
     if (!teamId) return;

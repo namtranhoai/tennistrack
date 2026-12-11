@@ -2,7 +2,7 @@ import { db } from '../lib/db';
 import { recomputeTeamRatingsSafe } from './ratingService';
 import { ScheduledGame, ScoreSet, TournamentScoring } from '../lib/tournament';
 
-// The tournament tables are not in the generated Database types yet.
+// Tournament rows are typed here rather than in types/db.ts.
 
 export type TournamentStatus = 'scheduled' | 'in_progress' | 'completed';
 

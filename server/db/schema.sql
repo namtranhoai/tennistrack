@@ -1,5 +1,5 @@
 -- =====================================================================
--- TennisTrack schema for a plain PostgreSQL server (no Supabase).
+-- TennisTrack schema for PostgreSQL.
 --
 --   psql "$DATABASE_URL" -f server/db/schema.sql
 --
@@ -11,12 +11,12 @@
 create extension if not exists citext;
 
 -- ---------------------------------------------------------------------
--- Users and profiles (replaces Supabase auth.users)
+-- Users and profiles
 -- ---------------------------------------------------------------------
 create table if not exists app_users (
     id             uuid primary key default gen_random_uuid(),
     email          citext not null unique,
-    password_hash  text   not null,          -- bcrypt (same format as Supabase)
+    password_hash  text   not null,          -- bcrypt
     full_name      text,
     created_at     timestamptz not null default now(),
     last_sign_in_at timestamptz
