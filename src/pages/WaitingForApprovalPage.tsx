@@ -2,10 +2,10 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import * as teamService from '../services/teamService';
-import type { Database } from '../types/db';
+import type { Tables } from '../types/db';
 
-type Team = Database['public']['Tables']['teams']['Row'];
-type TeamMember = Database['public']['Tables']['team_members']['Row'];
+type Team = Tables<'teams'>;
+type TeamMember = Tables<'team_members'>;
 
 export default function WaitingForApprovalPage() {
     const [team, setTeam] = useState<Team | null>(null);
@@ -30,7 +30,6 @@ export default function WaitingForApprovalPage() {
     // Redirect if approved
     useEffect(() => {
         if (teamMembership?.status === 'approved') {
-            console.log('[WaitingForApprovalPage] Membership approved, redirecting to dashboard');
             navigate('/dashboard');
         }
     }, [teamMembership, navigate]);
@@ -52,16 +51,13 @@ export default function WaitingForApprovalPage() {
         if (!user) return;
 
         try {
-            console.log('[WaitingForApprovalPage] Loading pending membership...');
             const pendingMembership = await teamService.getUserPendingMembership(user.id);
             if (pendingMembership) {
                 setMembership(pendingMembership);
                 const teamData = await teamService.getTeamById(pendingMembership.team_id);
                 setTeam(teamData);
-                console.log('[WaitingForApprovalPage] Pending membership loaded');
             } else {
                 // No pending membership, redirect to choose team
-                console.log('[WaitingForApprovalPage] No pending membership found');
                 navigate('/choose-team');
             }
         } catch (err) {
@@ -76,7 +72,6 @@ export default function WaitingForApprovalPage() {
         if (!membership) return;
 
         try {
-            console.log('[WaitingForApprovalPage] Canceling membership request...');
             await teamService.cancelMembershipRequest(membership.id);
             navigate('/choose-team');
         } catch (err) {

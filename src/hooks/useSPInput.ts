@@ -7,12 +7,15 @@ import {
     initEventCounters,
     initDetailedStats,
     mergeEventCounters,
+    buildSetPlayerStatsRows,
+    upsertSetPlayerStats,
+    embedQuickKPIsInNotes,
 } from '../lib/spInputHelpers';
-import { Database } from '../types/db';
+import type { Tables } from '../types/db';
 
-type TechStatsRow = Database['public']['Tables']['set_player_tech_stats']['Row'];
-type TacticalStatsRow = Database['public']['Tables']['set_player_tactical_stats']['Row'];
-type PhysicalMentalStatsRow = Database['public']['Tables']['set_player_physical_mental_stats']['Row'];
+type TechStatsRow = Tables<'set_player_tech_stats'>;
+type TacticalStatsRow = Tables<'set_player_tactical_stats'>;
+type PhysicalMentalStatsRow = Tables<'set_player_physical_mental_stats'>;
 
 /**
  * Core hook for SP-Input state management
@@ -155,8 +158,8 @@ export function useSPInput(setId: number | null, matchPlayerId: number | null) {
                         const kpiJson = kpiLine.replace('QUICK_KPIs:', '').trim();
                         loadedKPIs = JSON.parse(kpiJson);
                     }
-                } catch (e) {
-                    console.log('Could not parse Quick KPIs from notes');
+                } catch {
+                    // notes without valid Quick KPIs are ignored
                 }
             }
 
@@ -223,109 +226,16 @@ export function useSPInput(setId: number | null, matchPlayerId: number | null) {
             const hasData = hasEventData || hasDetailedData;
 
             if (hasData && !state.isSaving) {
-                console.log('Auto-saving before player switch:', {
-                    prevSetId,
-                    prevMatchPlayerId,
-                    eventCounters: state.eventCounters,
-                });
 
-                // Merge event counters into stats
-                const statsToSave = {
-                    ...state.detailedStats,
-                    fh_winners: state.eventCounters.fhWinners,
-                    bh_winners: state.eventCounters.bhWinners,
-                    fh_unforced_errors: state.eventCounters.fhUnforcedErrors,
-                    bh_unforced_errors: state.eventCounters.bhUnforcedErrors,
-                    aces: state.eventCounters.aces,
-                    double_faults: state.eventCounters.doubleFaults,
-                    long_rallies_won: state.eventCounters.longRalliesWon,
-                    long_rallies_lost: state.eventCounters.longRalliesLost,
-                    volley_winners: state.eventCounters.volleyWinners,
-                    volley_errors: state.eventCounters.volleyErrors,
-                };
-
-                // Prepare data for each table
-                const techStatsData = {
-                    set_id: prevSetId,
-                    match_player_id: prevMatchPlayerId,
-                    first_serve_in: statsToSave.first_serve_in,
-                    first_serve_total: statsToSave.first_serve_total,
-                    first_serve_points_won: statsToSave.first_serve_points_won,
-                    second_serve_in: statsToSave.second_serve_in,
-                    second_serve_total: statsToSave.second_serve_total,
-                    second_serve_points_won: statsToSave.second_serve_points_won,
-                    aces: statsToSave.aces,
-                    double_faults: statsToSave.double_faults,
-                    serve_plus1_points_won: statsToSave.serve_plus1_points_won,
-                    returns_in: statsToSave.returns_in,
-                    returns_total: statsToSave.returns_total,
-                    deep_returns: statsToSave.deep_returns,
-                    return_winners: statsToSave.return_winners,
-                    return_unforced_errors: statsToSave.return_unforced_errors,
-                    breaks_won: statsToSave.breaks_won,
-                    break_points_won: statsToSave.break_points_won,
-                    break_points_total: statsToSave.break_points_total,
-                    avg_rally_length: statsToSave.avg_rally_length,
-                    long_rallies_won: statsToSave.long_rallies_won,
-                    long_rallies_lost: statsToSave.long_rallies_lost,
-                    attacking_points_played: statsToSave.attacking_points_played,
-                    attacking_points_won: statsToSave.attacking_points_won,
-                    defensive_points_played: statsToSave.defensive_points_played,
-                    defensive_points_won: statsToSave.defensive_points_won,
-                    fh_winners: statsToSave.fh_winners,
-                    fh_unforced_errors: statsToSave.fh_unforced_errors,
-                    fh_forced_errors_drawn: statsToSave.fh_forced_errors_drawn,
-                    bh_winners: statsToSave.bh_winners,
-                    bh_unforced_errors: statsToSave.bh_unforced_errors,
-                    bh_forced_errors_drawn: statsToSave.bh_forced_errors_drawn,
-                    net_approaches: statsToSave.net_approaches,
-                    net_points_won: statsToSave.net_points_won,
-                    volley_winners: statsToSave.volley_winners,
-                    volley_errors: statsToSave.volley_errors,
-                    smash_winners: statsToSave.smash_winners,
-                    smash_errors: statsToSave.smash_errors,
-                };
-
-                const tacticalStatsData = {
-                    set_id: prevSetId,
-                    match_player_id: prevMatchPlayerId,
-                    game_deuce_played: statsToSave.game_deuce_played,
-                    game_deuce_won: statsToSave.game_deuce_won,
-                    bp_saved: statsToSave.bp_saved,
-                    bp_faced: statsToSave.bp_faced,
-                    game_from_40_0_lost: statsToSave.game_from_40_0_lost,
-                    deep_shots: statsToSave.deep_shots,
-                    mid_court_shots: statsToSave.mid_court_shots,
-                    short_balls_given: statsToSave.short_balls_given,
-                    shots_to_opponent_bh: statsToSave.shots_to_opponent_bh,
-                    shots_to_opponent_fh: statsToSave.shots_to_opponent_fh,
-                };
-
-                const pmStatsData = {
-                    set_id: prevSetId,
-                    match_player_id: prevMatchPlayerId,
-                    speed_rating: statsToSave.speed_rating,
-                    recovery_rating: statsToSave.recovery_rating,
-                    fatigue_errors: statsToSave.fatigue_errors,
-                    confidence_rating: statsToSave.confidence_rating,
-                    emotion_control: statsToSave.emotion_control,
-                    focus_rating: statsToSave.focus_rating,
-                    tactical_adjustment: statsToSave.tactical_adjustment,
-                    coach_notes: statsToSave.coach_notes,
-                };
+                const statsToSave = mergeEventCounters(state.eventCounters, state.detailedStats) as DetailedStats;
+                // Keep the Quick KPIs line, as "Save All Stats" does, so switching players never drops it
+                const coachNotes = embedQuickKPIsInNotes(state.quickKPIs, statsToSave.coach_notes);
+                const rows = buildSetPlayerStatsRows(prevSetId, prevMatchPlayerId, statsToSave, coachNotes);
 
                 // Save silently in the background
-                Promise.all([
-                    (db.from('set_player_tech_stats') as any).upsert(techStatsData, { onConflict: 'set_id,match_player_id' }),
-                    (db.from('set_player_tactical_stats') as any).upsert(tacticalStatsData, { onConflict: 'set_id,match_player_id' }),
-                    (db.from('set_player_physical_mental_stats') as any).upsert(pmStatsData, { onConflict: 'set_id,match_player_id' }),
-                ])
-                    .then(() => {
-                        console.log('Auto-save successful');
-                    })
-                    .catch(error => {
-                        console.error('Auto-save error:', error);
-                    });
+                upsertSetPlayerStats(rows).catch(error => {
+                    console.error('Auto-save error:', error);
+                });
             }
         }
 
@@ -395,123 +305,14 @@ export function useSPInput(setId: number | null, matchPlayerId: number | null) {
         mutationFn: async () => {
             if (!setId || !matchPlayerId) throw new Error('Set and player must be selected');
 
-            // Capture current state values at mutation time
-            const currentStats = state.detailedStats;
-            const currentEventCounters = state.eventCounters;
-
             // Merge event counters into stats before saving
-            const statsToSave: DetailedStats = {
-                ...currentStats,
-                // Update from event counters
-                fh_winners: currentEventCounters.fhWinners,
-                bh_winners: currentEventCounters.bhWinners,
-                fh_unforced_errors: currentEventCounters.fhUnforcedErrors,
-                bh_unforced_errors: currentEventCounters.bhUnforcedErrors,
-                aces: currentEventCounters.aces,
-                double_faults: currentEventCounters.doubleFaults,
-                long_rallies_won: currentEventCounters.longRalliesWon,
-                long_rallies_lost: currentEventCounters.longRalliesLost,
-                volley_winners: currentEventCounters.volleyWinners,
-                volley_errors: currentEventCounters.volleyErrors,
-            };
+            const statsToSave = mergeEventCounters(state.eventCounters, state.detailedStats) as DetailedStats;
 
             setState(prev => ({ ...prev, isSaving: true }));
 
-            // Prepare data for each table
-            const techStatsData = {
-                set_id: setId,
-                match_player_id: matchPlayerId,
-                first_serve_in: statsToSave.first_serve_in,
-                first_serve_total: statsToSave.first_serve_total,
-                first_serve_points_won: statsToSave.first_serve_points_won,
-                second_serve_in: statsToSave.second_serve_in,
-                second_serve_total: statsToSave.second_serve_total,
-                second_serve_points_won: statsToSave.second_serve_points_won,
-                aces: statsToSave.aces,
-                double_faults: statsToSave.double_faults,
-                serve_plus1_points_won: statsToSave.serve_plus1_points_won,
-                returns_in: statsToSave.returns_in,
-                returns_total: statsToSave.returns_total,
-                deep_returns: statsToSave.deep_returns,
-                return_winners: statsToSave.return_winners,
-                return_unforced_errors: statsToSave.return_unforced_errors,
-                breaks_won: statsToSave.breaks_won,
-                break_points_won: statsToSave.break_points_won,
-                break_points_total: statsToSave.break_points_total,
-                avg_rally_length: statsToSave.avg_rally_length,
-                long_rallies_won: statsToSave.long_rallies_won,
-                long_rallies_lost: statsToSave.long_rallies_lost,
-                attacking_points_played: statsToSave.attacking_points_played,
-                attacking_points_won: statsToSave.attacking_points_won,
-                defensive_points_played: statsToSave.defensive_points_played,
-                defensive_points_won: statsToSave.defensive_points_won,
-                fh_winners: statsToSave.fh_winners,
-                fh_unforced_errors: statsToSave.fh_unforced_errors,
-                fh_forced_errors_drawn: statsToSave.fh_forced_errors_drawn,
-                bh_winners: statsToSave.bh_winners,
-                bh_unforced_errors: statsToSave.bh_unforced_errors,
-                bh_forced_errors_drawn: statsToSave.bh_forced_errors_drawn,
-                net_approaches: statsToSave.net_approaches,
-                net_points_won: statsToSave.net_points_won,
-                volley_winners: statsToSave.volley_winners,
-                volley_errors: statsToSave.volley_errors,
-                smash_winners: statsToSave.smash_winners,
-                smash_errors: statsToSave.smash_errors,
-            };
-
-            const tacticalStatsData = {
-                set_id: setId,
-                match_player_id: matchPlayerId,
-                game_deuce_played: statsToSave.game_deuce_played,
-                game_deuce_won: statsToSave.game_deuce_won,
-                bp_saved: statsToSave.bp_saved,
-                bp_faced: statsToSave.bp_faced,
-                game_from_40_0_lost: statsToSave.game_from_40_0_lost,
-                deep_shots: statsToSave.deep_shots,
-                mid_court_shots: statsToSave.mid_court_shots,
-                short_balls_given: statsToSave.short_balls_given,
-                shots_to_opponent_bh: statsToSave.shots_to_opponent_bh,
-                shots_to_opponent_fh: statsToSave.shots_to_opponent_fh,
-            };
-
-            // Prepare coach_notes with Quick KPIs embedded
-            const kpiJson = JSON.stringify(state.quickKPIs);
-            const existingNotes = statsToSave.coach_notes || '';
-            // Remove old KPI line if exists
-            const notesWithoutKPIs = existingNotes.split('\n').filter(line => !line.startsWith('QUICK_KPIs:')).join('\n');
-            const coachNotesWithKPIs = `QUICK_KPIs:${kpiJson}\n${notesWithoutKPIs}`.trim();
-
-            const pmStatsData = {
-                set_id: setId,
-                match_player_id: matchPlayerId,
-                speed_rating: statsToSave.speed_rating,
-                recovery_rating: statsToSave.recovery_rating,
-                fatigue_errors: statsToSave.fatigue_errors,
-                confidence_rating: statsToSave.confidence_rating,
-                emotion_control: statsToSave.emotion_control,
-                focus_rating: statsToSave.focus_rating,
-                tactical_adjustment: statsToSave.tactical_adjustment,
-                coach_notes: coachNotesWithKPIs,
-            };
-
-            // Upsert to all three tables
-            const [techResult, tacticalResult, pmResult] = await Promise.all([
-                (db
-                    .from('set_player_tech_stats') as any)
-                    .upsert(techStatsData, {
-                        onConflict: 'set_id,match_player_id',
-                    }),
-                (db
-                    .from('set_player_tactical_stats') as any)
-                    .upsert(tacticalStatsData, {
-                        onConflict: 'set_id,match_player_id',
-                    }),
-                (db
-                    .from('set_player_physical_mental_stats') as any)
-                    .upsert(pmStatsData, {
-                        onConflict: 'set_id,match_player_id',
-                    }),
-            ]);
+            const coachNotes = embedQuickKPIsInNotes(state.quickKPIs, statsToSave.coach_notes);
+            const rows = buildSetPlayerStatsRows(setId, matchPlayerId, statsToSave, coachNotes);
+            const [techResult, tacticalResult, pmResult] = await upsertSetPlayerStats(rows);
 
             if (techResult.error) throw techResult.error;
             if (tacticalResult.error) throw tacticalResult.error;

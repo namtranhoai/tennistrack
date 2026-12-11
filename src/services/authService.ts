@@ -1,8 +1,8 @@
 import { db } from '../lib/db';
-import type { Database } from '../types/db';
+import type { Tables, TablesInsert } from '../types/db';
 
-type Profile = Database['public']['Tables']['profiles']['Row'];
-type ProfileInsert = Database['public']['Tables']['profiles']['Insert'];
+type Profile = Tables<'profiles'>;
+type ProfileInsert = TablesInsert<'profiles'>;
 
 /**
  * Sign up a new user with email and password
@@ -77,11 +77,11 @@ export async function createProfile(userId: string, fullName: string, role?: str
         role: role || null,
     };
 
-    const { data, error } = await ((db as any)
+    const { data, error } = await db
         .from('profiles')
         .insert(profileData)
         .select()
-        .single());
+        .single();
 
     if (error) {
         throw error;
@@ -115,12 +115,12 @@ export async function getProfile(userId: string): Promise<Profile | null> {
  * Update a user's profile
  */
 export async function updateProfile(userId: string, updates: { full_name?: string; role?: string }): Promise<Profile> {
-    const { data, error } = await ((db as any)
+    const { data, error } = await db
         .from('profiles')
         .update(updates)
         .eq('id', userId)
         .select()
-        .single());
+        .single();
 
     if (error) {
         throw error;

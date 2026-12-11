@@ -510,3 +510,12 @@ export interface Database {
         }
     }
 }
+
+type PublicTables = Database['public']['Tables'];
+export type TableName = keyof PublicTables;
+/** A row of a table, e.g. `Tables<'players'>`. */
+export type Tables<T extends TableName> = PublicTables[T]['Row'];
+/** Insert payload for a table. */
+export type TablesInsert<T extends TableName> = PublicTables[T]['Insert'];
+/** Update payload for a table. */
+export type TablesUpdate<T extends TableName> = PublicTables[T]['Update'];

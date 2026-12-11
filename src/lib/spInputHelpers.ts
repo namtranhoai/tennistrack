@@ -1,7 +1,8 @@
 import { QuickKPIs, EventCounters, DetailedStats, SetStatus, MatchPlayer } from '../types/live';
-import { Database } from '../types/db';
+import { db } from './db';
+import type { Tables } from '../types/db';
 
-type SetRow = Database['public']['Tables']['sets']['Row'];
+type SetRow = Tables<'sets'>;
 
 /**
  * Derive initial detailed stats estimates from Quick KPIs
@@ -210,4 +211,103 @@ export function initDetailedStats(): DetailedStats {
         tactical_adjustment: 5,
         coach_notes: '',
     };
+}
+
+// ---------------------------------------------------------------------
+// Saving: split DetailedStats into the three per-set stats tables
+// ---------------------------------------------------------------------
+const TECH_STATS_FIELDS = [
+    'first_serve_in',
+    'first_serve_total',
+    'first_serve_points_won',
+    'second_serve_in',
+    'second_serve_total',
+    'second_serve_points_won',
+    'aces',
+    'double_faults',
+    'serve_plus1_points_won',
+    'returns_in',
+    'returns_total',
+    'deep_returns',
+    'return_winners',
+    'return_unforced_errors',
+    'breaks_won',
+    'break_points_won',
+    'break_points_total',
+    'avg_rally_length',
+    'long_rallies_won',
+    'long_rallies_lost',
+    'attacking_points_played',
+    'attacking_points_won',
+    'defensive_points_played',
+    'defensive_points_won',
+    'fh_winners',
+    'fh_unforced_errors',
+    'fh_forced_errors_drawn',
+    'bh_winners',
+    'bh_unforced_errors',
+    'bh_forced_errors_drawn',
+    'net_approaches',
+    'net_points_won',
+    'volley_winners',
+    'volley_errors',
+    'smash_winners',
+    'smash_errors',
+] as const;
+
+const TACTICAL_STATS_FIELDS = [
+    'game_deuce_played',
+    'game_deuce_won',
+    'bp_saved',
+    'bp_faced',
+    'game_from_40_0_lost',
+    'deep_shots',
+    'mid_court_shots',
+    'short_balls_given',
+    'shots_to_opponent_bh',
+    'shots_to_opponent_fh',
+] as const;
+
+const PHYSICAL_MENTAL_STATS_FIELDS = [
+    'speed_rating',
+    'recovery_rating',
+    'fatigue_errors',
+    'confidence_rating',
+    'emotion_control',
+    'focus_rating',
+    'tactical_adjustment',
+] as const;
+
+function pick<K extends keyof DetailedStats>(stats: DetailedStats, keys: readonly K[]): Pick<DetailedStats, K> {
+    const out = {} as Pick<DetailedStats, K>;
+    for (const key of keys) out[key] = stats[key];
+    return out;
+}
+
+/** The rows to upsert into the three stats tables for one player in one set. */
+export function buildSetPlayerStatsRows(setId: number, matchPlayerId: number, stats: DetailedStats, coachNotes: string | null) {
+    const ids = { set_id: setId, match_player_id: matchPlayerId };
+    return {
+        tech: { ...ids, ...pick(stats, TECH_STATS_FIELDS) },
+        tactical: { ...ids, ...pick(stats, TACTICAL_STATS_FIELDS) },
+        physicalMental: { ...ids, ...pick(stats, PHYSICAL_MENTAL_STATS_FIELDS), coach_notes: coachNotes },
+    };
+}
+
+/** Upserts the three stats rows built by buildSetPlayerStatsRows. */
+export function upsertSetPlayerStats(rows: ReturnType<typeof buildSetPlayerStatsRows>) {
+    const onConflict = 'set_id,match_player_id';
+    return Promise.all([
+        db.from('set_player_tech_stats').upsert(rows.tech, { onConflict }),
+        db.from('set_player_tactical_stats').upsert(rows.tactical, { onConflict }),
+        db.from('set_player_physical_mental_stats').upsert(rows.physicalMental, { onConflict }),
+    ]);
+}
+
+const QUICK_KPI_PREFIX = 'QUICK_KPIs:';
+
+/** Puts the Quick KPIs as JSON on the first line of the coach notes, replacing any older KPI line. */
+export function embedQuickKPIsInNotes(kpis: QuickKPIs, notes: string | null | undefined): string {
+    const notesWithoutKPIs = (notes || '').split('\n').filter(line => !line.startsWith(QUICK_KPI_PREFIX)).join('\n');
+    return `${QUICK_KPI_PREFIX}${JSON.stringify(kpis)}\n${notesWithoutKPIs}`.trim();
 }

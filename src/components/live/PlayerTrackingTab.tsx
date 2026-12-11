@@ -20,7 +20,7 @@ export default function PlayerTrackingTab({
 
     // Find selected set info
     const selectedSet = match.sets?.find((s: SetWithStatus) => s.set_id === selectedSetId);
-    const setNumber = selectedSet ? match.sets?.indexOf(selectedSet)! + 1 : undefined;
+    const setNumber = selectedSet ? match.sets!.indexOf(selectedSet) + 1 : undefined;
 
     return (
         <div className="p-4 sm:p-6 space-y-6">

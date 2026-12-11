@@ -27,7 +27,6 @@ export default function SetManagementTab({ match, selectedSetId, onSelectSet }: 
 
             const query = db
                 .from('sets')
-                // @ts-ignore - type inference issue with update
                 .update({
                     games_side_a: sideAGames,
                     games_side_b: sideBGames,
@@ -50,7 +49,6 @@ export default function SetManagementTab({ match, selectedSetId, onSelectSet }: 
 
             const query = db
                 .from('sets')
-                // @ts-ignore - type inference issue with update
                 .update({
                     completed_at: new Date().toISOString(),
                     games_side_a: gamesA,
@@ -76,7 +74,6 @@ export default function SetManagementTab({ match, selectedSetId, onSelectSet }: 
 
             const query = db
                 .from('sets')
-                // @ts-ignore - type inference issue with update
                 .update({
                     started_at: new Date().toISOString(),
                 })

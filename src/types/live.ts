@@ -1,4 +1,4 @@
-import { Database } from './db';
+import type { Tables } from './db';
 
 // Quick KPI levels
 export type ServeQuality = 'poor' | 'fair' | 'good' | 'excellent';
@@ -115,26 +115,26 @@ export interface SPInputState {
 }
 
 // Match with players for live tracking
-export type MatchPlayer = Database['public']['Tables']['match_players']['Row'] & {
+export type MatchPlayer = Tables<'match_players'> & {
     players: {
         full_name: string;
         avatar_url: string | null;
     } | null;
 };
 
-export type LiveMatch = Database['public']['Tables']['matches']['Row'] & {
+export type LiveMatch = Tables<'matches'> & {
     match_players: MatchPlayer[];
 };
 
 // Set with computed status
 export type SetStatus = 'planned' | 'in_progress' | 'finished';
 
-export type SetWithStatus = Database['public']['Tables']['sets']['Row'] & {
+export type SetWithStatus = Tables<'sets'> & {
     status: SetStatus;
 };
 
 // Live match with full details
-export type LiveMatchDetails = Database['public']['Tables']['matches']['Row'] & {
+export type LiveMatchDetails = Tables<'matches'> & {
     match_players: MatchPlayer[];
     sets: SetWithStatus[];
 };
