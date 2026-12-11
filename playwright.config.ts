@@ -1,78 +1,66 @@
 import { defineConfig, devices } from '@playwright/test';
+import { BASE_URL, EXTERNAL_BASE_URL, STORAGE_STATE } from './tests/setup/env';
 
 /**
- * Playwright configuration for Tennis Tracking App
+ * Playwright E2E tests. See tests/README.md for how to run them.
  * @see https://playwright.dev/docs/test-configuration
  */
 export default defineConfig({
-  testDir: './tests',
-  
-  /* Run tests in files in parallel */
-  fullyParallel: true,
-  
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
-  forbidOnly: !!process.env.CI,
-  
-  /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
-  
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
-  
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: [
-    ['html'],
-    ['list']
-  ],
-  
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
-  use: {
-    /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: 'http://localhost:5173',
-    
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on-first-retry',
-    
-    /* Screenshot on failure */
-    screenshot: 'only-on-failure',
-    
-    /* Video on failure */
-    video: 'retain-on-failure',
-  },
+    testDir: './tests',
+    globalSetup: './tests/setup/global-setup.ts',
 
-  /* Configure projects for major browsers */
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+    fullyParallel: true,
+    forbidOnly: !!process.env.CI,
+    retries: process.env.CI ? 2 : 0,
+    workers: process.env.CI ? 1 : undefined,
+
+    reporter: [['html', { open: 'never' }], ['list']],
+
+    use: {
+        baseURL: BASE_URL,
+        // Signed in as the test user (saved by global-setup); tests that need a
+        // signed-out browser override this with test.use({ storageState: ... }).
+        storageState: STORAGE_STATE,
+        trace: 'on-first-retry',
+        screenshot: 'only-on-failure',
+        video: 'retain-on-failure',
     },
 
-    {
-      name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
-    },
+    // Chromium by default; set E2E_ALL_BROWSERS=1 to also run Firefox and WebKit
+    // (needs `npx playwright install firefox webkit`).
+    projects: [
+        {
+            name: 'chromium',
+            use: {
+                ...devices['Desktop Chrome'],
+                // Optional: use an already-installed Chromium instead of `npx playwright install`
+                launchOptions: process.env.E2E_CHROMIUM_PATH ? { executablePath: process.env.E2E_CHROMIUM_PATH } : {},
+            },
+        },
+        ...(process.env.E2E_ALL_BROWSERS
+            ? [
+                  { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+                  { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+              ]
+            : []),
+    ],
 
-    {
-      name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
-    },
-
-    /* Test against mobile viewports. */
-    // {
-    //   name: 'Mobile Chrome',
-    //   use: { ...devices['Pixel 5'] },
-    // },
-    // {
-    //   name: 'Mobile Safari',
-    //   use: { ...devices['iPhone 12'] },
-    // },
-  ],
-
-  /* Run your local dev server before starting the tests */
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:5173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120 * 1000,
-  },
+    // Local mode: start the API (against the throwaway E2E database) and the Vite dev server.
+    // With E2E_BASE_URL set, nothing is started and the tests use that app instead.
+    webServer: EXTERNAL_BASE_URL
+        ? undefined
+        : [
+              {
+                  command: 'node tests/setup/start-api.mjs',
+                  url: 'http://127.0.0.1:3001/api/health',
+                  reuseExistingServer: !process.env.CI,
+                  timeout: 60 * 1000,
+              },
+              {
+                  command: 'npm run dev -- --port 5173 --strictPort',
+                  url: 'http://localhost:5173',
+                  reuseExistingServer: !process.env.CI,
+                  timeout: 120 * 1000,
+              },
+          ],
 });

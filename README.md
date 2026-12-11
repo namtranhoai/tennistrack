@@ -94,6 +94,19 @@ A comprehensive React application for tracking tennis match statistics, player p
 
    The app will be available at `http://localhost:5173`. Vite forwards `/api` and `/uploads` to the API on port 3001.
 
+## 🧪 End-to-end tests
+
+Playwright tests live in `tests/`. They start the API against a throwaway PostgreSQL
+database and seed their own test data, so no real account is needed:
+
+```bash
+npx playwright install chromium
+cp .env.e2e.example .env.e2e   # set E2E_DATABASE_URL to an empty test database
+npm test
+```
+
+See [tests/README.md](tests/README.md) for details.
+
 ## 📦 Deployment (own server)
 
 See [DEPLOY.md](DEPLOY.md): Docker Compose (web + API) behind nginx-proxy-manager and Cloudflare Tunnel for `tennistrack.namtran.ca`,
