@@ -155,7 +155,6 @@ export function useCreateMatch() {
                         .single()
                 );
 
-                // Stats rows are written best-effort, as before: a failure here does not abort the match.
                 const statsTables = [
                     ['set_player_tech_stats', setItem.techStats],
                     ['set_player_tactical_stats', setItem.tacticalStats],
@@ -163,7 +162,7 @@ export function useCreateMatch() {
                 ] as const;
                 for (const [table, rows] of statsTables) {
                     if (rows && rows.length > 0) {
-                        await db.from(table).insert(rows.map(r => ({ ...r, set_id: setData.set_id })));
+                        unwrap(await db.from(table).insert(rows.map(r => ({ ...r, set_id: setData.set_id }))));
                     }
                 }
             }

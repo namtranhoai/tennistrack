@@ -228,7 +228,9 @@ export function useSPInput(setId: number | null, matchPlayerId: number | null) {
             if (hasData && !state.isSaving) {
 
                 const statsToSave = mergeEventCounters(state.eventCounters, state.detailedStats) as DetailedStats;
-                const rows = buildSetPlayerStatsRows(prevSetId, prevMatchPlayerId, statsToSave, statsToSave.coach_notes);
+                // Keep the Quick KPIs line, as "Save All Stats" does, so switching players never drops it
+                const coachNotes = embedQuickKPIsInNotes(state.quickKPIs, statsToSave.coach_notes);
+                const rows = buildSetPlayerStatsRows(prevSetId, prevMatchPlayerId, statsToSave, coachNotes);
 
                 // Save silently in the background
                 upsertSetPlayerStats(rows).catch(error => {
