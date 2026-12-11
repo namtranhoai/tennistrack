@@ -1,8 +1,9 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Users, Trophy, Menu, X, GitCompare, LogOut, Settings, Radio, Medal, Swords, Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
+import PageLoader from './PageLoader';
 
 const navigation = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -167,7 +168,9 @@ export default function MainLayout() {
                     id="main-scroll"
                     className="flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 print:overflow-visible print:p-0"
                 >
-                    <Outlet />
+                    <Suspense fallback={<PageLoader />}>
+                        <Outlet />
+                    </Suspense>
                 </main>
             </div>
 
