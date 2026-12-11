@@ -155,8 +155,8 @@ export function useSPInput(setId: number | null, matchPlayerId: number | null) {
                         const kpiJson = kpiLine.replace('QUICK_KPIs:', '').trim();
                         loadedKPIs = JSON.parse(kpiJson);
                     }
-                } catch (e) {
-                    console.log('Could not parse Quick KPIs from notes');
+                } catch {
+                    // notes without valid Quick KPIs are ignored
                 }
             }
 
@@ -223,11 +223,6 @@ export function useSPInput(setId: number | null, matchPlayerId: number | null) {
             const hasData = hasEventData || hasDetailedData;
 
             if (hasData && !state.isSaving) {
-                console.log('Auto-saving before player switch:', {
-                    prevSetId,
-                    prevMatchPlayerId,
-                    eventCounters: state.eventCounters,
-                });
 
                 // Merge event counters into stats
                 const statsToSave = {
@@ -320,9 +315,6 @@ export function useSPInput(setId: number | null, matchPlayerId: number | null) {
                     (db.from('set_player_tactical_stats') as any).upsert(tacticalStatsData, { onConflict: 'set_id,match_player_id' }),
                     (db.from('set_player_physical_mental_stats') as any).upsert(pmStatsData, { onConflict: 'set_id,match_player_id' }),
                 ])
-                    .then(() => {
-                        console.log('Auto-save successful');
-                    })
                     .catch(error => {
                         console.error('Auto-save error:', error);
                     });

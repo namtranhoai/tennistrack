@@ -31,10 +31,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     // Load user profile and team membership
     const loadUserData = async (currentUser: User) => {
-        console.log('[AuthProvider] Loading user data for:', currentUser.id);
         try {
             // Load profile with timeout
-            console.log('[AuthProvider] Fetching profile...');
             const userProfile = await withTimeout(
                 authService.getProfile(currentUser.id),
                 5000,
@@ -43,7 +41,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
             // If no profile exists, create one from auth metadata
             if (!userProfile) {
-                console.log('[AuthProvider] No profile found, creating new profile...');
                 const fullName = currentUser.user_metadata?.full_name || currentUser.email || 'User';
                 const newProfile = await withTimeout(
                     authService.createProfile(currentUser.id, fullName),
@@ -51,21 +48,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
                     'Profile creation'
                 );
                 setProfile(newProfile);
-                console.log('[AuthProvider] Profile created successfully');
             } else {
                 setProfile(userProfile);
-                console.log('[AuthProvider] Profile loaded successfully');
             }
 
             // Load team membership
-            console.log('[AuthProvider] Fetching team membership...');
             const membership = await withTimeout(
                 teamService.getUserTeamMembership(currentUser.id),
                 5000,
                 'Team membership fetch'
             );
             setTeamMembership(membership);
-            console.log('[AuthProvider] Team membership loaded:', membership?.status || 'none');
         } catch (error) {
             console.error('[AuthProvider] Error loading user data:', error);
             // Set profile and membership to null on error to allow app to continue
@@ -75,12 +68,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     // Initialize auth state
     useEffect(() => {
-        let timeoutId: NodeJS.Timeout;
-
-        console.log('[AuthProvider] Initializing auth state...');
-
         // Set a timeout to ensure loading state doesn't hang forever
-        timeoutId = setTimeout(() => {
+        const timeoutId = setTimeout(() => {
             console.warn('[AuthProvider] Auth initialization timeout - forcing loading to false');
             setLoading(false);
         }, 10000); // 10 second timeout
@@ -88,7 +77,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         // Get initial session
         db.auth.getSession()
             .then(({ data: { session } }) => {
-                console.log('[AuthProvider] Initial session check:', session ? 'logged in' : 'not logged in');
                 if (session?.user) {
                     setUser(session.user);
                     return loadUserData(session.user);
@@ -100,12 +88,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
             .finally(() => {
                 clearTimeout(timeoutId);
                 setLoading(false);
-                console.log('[AuthProvider] Initial auth check complete');
             });
 
         // Listen for auth changes
         const { data: { subscription } } = db.auth.onAuthStateChange(async (_event, session) => {
-            console.log('[AuthProvider] Auth state changed:', _event, session ? 'logged in' : 'logged out');
             setUser(session?.user ?? null);
 
             if (session?.user) {

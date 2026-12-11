@@ -46,7 +46,6 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
 
             const query = db
                 .from('matches')
-                // @ts-ignore - type inference issue with dynamic updates
                 .update(updates)
                 .eq('match_id', match.match_id);
 
@@ -70,7 +69,6 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
         mutationFn: async (newNotes: string) => {
             const query = db
                 .from('matches')
-                // @ts-ignore - type inference issue with update
                 .update({ notes: newNotes })
                 .eq('match_id', match.match_id);
 

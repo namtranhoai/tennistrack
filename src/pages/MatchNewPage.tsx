@@ -92,11 +92,9 @@ export default function MatchNewPage() {
             pmStats: []
         }));
 
-        console.log('Submitting match data:', { match: matchData, players: matchPlayersData, sets: setsData });
 
         createMatch.mutate({ match: matchData, players: matchPlayersData, sets: setsData }, {
             onSuccess: () => {
-                console.log('Match created successfully');
                 navigate('/dashboard/matches');
             },
             onError: (error: any) => {

@@ -24,7 +24,7 @@ export default function MatchesListPage() {
         if (!matches) return [];
 
         // Filter
-        let filtered = matches.filter(match => {
+        const filtered = matches.filter(match => {
             // Surface filter
             if (filterSurface !== 'all' && match.surface !== filterSurface) return false;
 
@@ -61,11 +61,12 @@ export default function MatchesListPage() {
                 case 'date':
                     comparison = new Date(a.match_date).getTime() - new Date(b.match_date).getTime();
                     break;
-                case 'result':
+                case 'result': {
                     const resultOrder = { 'win': 1, 'loss': 2, 'retired': 3 };
                     comparison = (resultOrder[a.final_result as keyof typeof resultOrder] || 99) -
                         (resultOrder[b.final_result as keyof typeof resultOrder] || 99);
                     break;
+                }
                 case 'surface':
                     comparison = (a.surface || '').localeCompare(b.surface || '');
                     break;

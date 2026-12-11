@@ -27,7 +27,7 @@ export default function PlayersListPage() {
         if (!players) return [];
 
         // Filter by search term
-        let filtered = players.filter(player =>
+        const filtered = players.filter(player =>
             player.full_name.toLowerCase().includes(searchTerm.toLowerCase())
         );
 

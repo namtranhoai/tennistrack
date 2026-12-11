@@ -29,9 +29,7 @@ export default function LoginPage() {
         setLoading(true);
 
         try {
-            console.log('[LoginPage] Attempting sign in...');
             await signIn(email, password);
-            console.log('[LoginPage] Sign in successful, auth state will handle navigation');
             // Don't navigate here - let the useEffect handle it based on auth state
             // This prevents race conditions with ProtectedRoute
         } catch (err: unknown) {

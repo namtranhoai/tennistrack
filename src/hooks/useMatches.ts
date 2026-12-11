@@ -140,10 +140,7 @@ export function useCreateMatch() {
 
             // 1. Create Match with team_id
             // Ensure match_id is not included in the insert (it should be auto-generated)
-            console.log('Original match object:', match);
-            const { match_id, ...matchWithoutId } = match as any;
-            console.log('Match object after removing match_id:', matchWithoutId);
-            console.log('Removed match_id:', match_id);
+            const { match_id: _matchId, ...matchWithoutId } = match as any;
 
             // Include team_id in the match data
             const matchWithTeam: MatchInsert = {

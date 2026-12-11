@@ -133,7 +133,6 @@ export interface TeamMemberWithTeam extends TeamMember {
  * Get a user's approved team membership
  */
 export async function getUserTeamMembership(userId: string): Promise<TeamMemberWithTeam | null> {
-    console.log('[teamService] Getting team membership for user:', userId);
     const { data, error } = await ((db as any)
         .from('team_members')
         .select(`
@@ -149,16 +148,12 @@ export async function getUserTeamMembership(userId: string): Promise<TeamMemberW
     if (error) {
         if (error.code === 'PGRST116') {
             // No membership found
-            console.log('[teamService] No approved membership found');
             return null;
         }
         console.error('[teamService] Error getting team membership:', error);
         throw error;
     }
 
-    if (data) {
-        console.log('[teamService] Team membership found:', data.status, 'Team:', data.teams?.name);
-    }
     return data;
 }
 
@@ -166,7 +161,6 @@ export async function getUserTeamMembership(userId: string): Promise<TeamMemberW
  * Get a user's pending team membership
  */
 export async function getUserPendingMembership(userId: string): Promise<TeamMember | null> {
-    console.log('[teamService] Getting pending membership for user:', userId);
     const { data, error } = await ((db as any)
         .from('team_members')
         .select('*')
@@ -177,14 +171,12 @@ export async function getUserPendingMembership(userId: string): Promise<TeamMemb
     if (error) {
         if (error.code === 'PGRST116') {
             // No pending membership found
-            console.log('[teamService] No pending membership found');
             return null;
         }
         console.error('[teamService] Error getting pending membership:', error);
         throw error;
     }
 
-    console.log('[teamService] Pending membership found');
     return data;
 }
 
@@ -215,7 +207,6 @@ export async function getPendingRequests(teamId: string): Promise<TeamMemberWith
  * Approve a pending membership request
  */
 export async function approveMember(membershipId: string): Promise<TeamMember> {
-    console.log('[teamService] Approving member with ID:', membershipId);
 
     // First, verify the membership exists and is pending
     const { data: existingMembership, error: fetchError } = await ((db as any)
@@ -237,7 +228,6 @@ export async function approveMember(membershipId: string): Promise<TeamMember> {
         throw new Error(`Membership is not pending (current status: ${existingMembership.status})`);
     }
 
-    console.log('[teamService] Existing membership:', existingMembership);
 
     // Check if user already has an approved membership for a different team
     const { data: otherMemberships, error: checkError } = await db
@@ -276,7 +266,6 @@ export async function approveMember(membershipId: string): Promise<TeamMember> {
         throw error;
     }
 
-    console.log('[teamService] Member approved successfully:', data);
     return data;
 }
 
@@ -362,7 +351,6 @@ export async function getTeamMembers(teamId: string): Promise<TeamMemberWithProf
  * Deactivate a team member
  */
 export async function deactivateMember(membershipId: string): Promise<TeamMember> {
-    console.log('[teamService] Deactivating member with ID:', membershipId);
 
     const { data, error } = await ((db as any)
         .from('team_members')
@@ -377,7 +365,6 @@ export async function deactivateMember(membershipId: string): Promise<TeamMember
         throw error;
     }
 
-    console.log('[teamService] Member deactivated successfully:', data);
     return data;
 }
 
@@ -385,7 +372,6 @@ export async function deactivateMember(membershipId: string): Promise<TeamMember
  * Activate a team member
  */
 export async function activateMember(membershipId: string): Promise<TeamMember> {
-    console.log('[teamService] Activating member with ID:', membershipId);
 
     const { data, error } = await ((db as any)
         .from('team_members')
@@ -400,6 +386,5 @@ export async function activateMember(membershipId: string): Promise<TeamMember> 
         throw error;
     }
 
-    console.log('[teamService] Member activated successfully:', data);
     return data;
 }

@@ -13,7 +13,6 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
     // Set timeout for loading state
     useEffect(() => {
         if (loading) {
-            console.log('[ProtectedRoute] Loading started');
             const timeoutId = setTimeout(() => {
                 console.warn('[ProtectedRoute] Loading timeout reached');
                 setShowTimeout(true);
@@ -64,17 +63,14 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
 
     // Not authenticated - redirect to login
     if (!user) {
-        console.log('[ProtectedRoute] No user, redirecting to login');
         return <Navigate to="/login" replace />;
     }
 
     // Authenticated but no team membership - redirect to choose team
     if (!teamMembership || teamMembership.status !== 'approved') {
-        console.log('[ProtectedRoute] No approved team membership, redirecting to choose team');
         return <Navigate to="/choose-team" replace />;
     }
 
     // Authenticated and has approved team membership - render children
-    console.log('[ProtectedRoute] User authenticated with approved team membership');
     return <>{children}</>;
 }
