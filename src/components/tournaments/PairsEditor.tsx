@@ -5,12 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { usePlayers } from '@/hooks/usePlayers';
 import { useUpdatePair } from '@/hooks/useTournaments';
 import { PairName } from '@/components/tournaments/TournamentViews';
-import {
-    PlayerSlot,
-    Slot,
-    slotFilled,
-    slotToPlayer,
-} from '@/components/tournaments/PlayerSlot';
+import { PlayerSlot, Slot, slotFilled, slotToPlayer } from '@/components/tournaments/PlayerSlot';
 import type { TournamentBundle, TournamentPair } from '@/services/tournamentService';
 import { cn } from '@/lib/utils';
 
