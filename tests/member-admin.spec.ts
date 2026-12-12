@@ -80,3 +80,16 @@ test.describe('Team member admin', () => {
         expect(second).not.toBe(first);
     });
 });
+
+test.describe('Password reset pages', () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test('a bad reset link is refused', async ({ page }) => {
+        await page.goto('/reset-password?token=' + 'x'.repeat(43));
+        await page.getByLabel('New password', { exact: true }).fill('whatever1');
+        await page.getByLabel('Confirm new password').fill('whatever1');
+        await page.getByRole('button', { name: 'Save new password' }).click();
+        await expect(page.getByRole('alert')).toContainText('invalid or has expired');
+        await expect(page.getByRole('link', { name: 'Get a new link' })).toBeVisible();
+    });
+});

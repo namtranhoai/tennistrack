@@ -232,6 +232,14 @@ const auth = {
         notify('SIGNED_IN');
         return { data: { user }, error: null };
     },
+    /** Uses a "forgot password" link: sets the new password and signs in. */
+    async resetPassword(token: string, newPassword: string) {
+        const { user, error } = await authCall('/api/auth/reset-password', { token, new_password: newPassword });
+        if (error) return { data: { user: null }, error };
+        currentUser = user;
+        notify('SIGNED_IN');
+        return { data: { user }, error: null };
+    },
     async signOut() {
         const { error } = await authCall('/api/auth/logout', {});
         currentUser = null;

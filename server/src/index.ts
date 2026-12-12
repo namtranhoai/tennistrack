@@ -9,6 +9,7 @@ import path from 'node:path';
 import { pool } from './db.js';
 import { registerAuthRoutes, requireUser } from './auth.js';
 import { registerTeamRoutes } from './team.js';
+import { registerPasswordResetRoutes } from './passwordReset.js';
 import { ApiError, executeQuery, loadColumns, type QueryRequest } from './query.js';
 
 const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || './uploads');
@@ -57,6 +58,7 @@ app.get('/api/health', async () => {
 
 await registerAuthRoutes(app);
 await registerTeamRoutes(app);
+await registerPasswordResetRoutes(app);
 
 app.post('/api/query', async request => {
     const userId = await requireUser(request);

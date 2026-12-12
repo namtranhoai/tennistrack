@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import pgPkg from 'pg';
+import http from 'node:http';
 
 const SERVER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const url = process.env.TEST_DATABASE_URL;
@@ -13,6 +14,18 @@ if (!url) { console.error('Set TEST_DATABASE_URL to an empty test database'); pr
 const API = 'http://127.0.0.1:3901';
 let server;
 let failures = 0;
+// Stand-in for the Resend API: records the emails the server sends.
+const sentMail = [];
+const fakeResend = http.createServer((req, res) => {
+    let data = '';
+    req.on('data', c => (data += c));
+    req.on('end', () => {
+        sentMail.push({ path: req.url, auth: req.headers.authorization, body: JSON.parse(data || '{}') });
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ id: 'test' }));
+    });
+});
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function main() {
     const c = new pgPkg.Client({ connectionString: url });
@@ -26,8 +39,10 @@ async function main() {
     await c.query(schema); // idempotent
     await c.end();
 
+    await new Promise(r => fakeResend.listen(3902, '127.0.0.1', r));
     server = spawn(process.execPath, [`${SERVER}/node_modules/tsx/dist/cli.mjs`, `${SERVER}/src/index.ts`], {
-        env: { ...process.env, DATABASE_URL: url, JWT_SECRET: 'x'.repeat(40), PORT: '3901', COOKIE_SECURE: 'false', UPLOAD_DIR: path.join(SERVER, 'test', '.uploads'), LOG_LEVEL: 'warn' },
+        env: { ...process.env, DATABASE_URL: url, JWT_SECRET: 'x'.repeat(40), PORT: '3901', COOKIE_SECURE: 'false', UPLOAD_DIR: path.join(SERVER, 'test', '.uploads'), LOG_LEVEL: 'warn',
+            RESEND_API_KEY: 're_test_key', MAIL_FROM: 'TennisTrack <no-reply@x.test>', APP_URL: 'http://app.test', RESEND_API_URL: 'http://127.0.0.1:3902' },
         stdio: ['ignore', 'inherit', 'inherit'],
     });
     for (let i = 0; i < 60; i++) {
@@ -302,6 +317,58 @@ async function run() {
         await c.end();
         assert.ok(rows[0].password_hash.startsWith('$2') && !rows[0].password_hash.includes(temp), 'only a bcrypt hash is stored');
     });
+    await check('forgot password by email: single-use, expiring link, no account leak', async () => {
+        const anon2 = session();
+        assert.equal((await anon2.call('GET', '/api/auth/config')).json.data.password_reset_email, true);
+        const unknown = await anon2.call('POST', '/api/auth/forgot-password', { email: 'nobody@x.test' });
+        assert.equal(unknown.status, 200);
+        assert.deepEqual(unknown.json, { ok: true });
+        await sleep(400);
+        assert.equal(sentMail.length, 0, 'no mail for unknown email');
+
+        const known = await anon2.call('POST', '/api/auth/forgot-password', { email: 'NEW@x.test' });
+        assert.deepEqual(known.json, unknown.json, 'same answer either way');
+        for (let i = 0; i < 20 && !sentMail.length; i++) await sleep(100);
+        assert.equal(sentMail.length, 1);
+        const m = sentMail[0];
+        assert.equal(m.path, '/emails');
+        assert.equal(m.auth, 'Bearer re_test_key');
+        assert.deepEqual(m.body.to, ['new@x.test']);
+        assert.equal(m.body.from, 'TennisTrack <no-reply@x.test>');
+        const token = decodeURIComponent(m.body.text.match(/http:\/\/app\.test\/reset-password\?token=(\S+)/)[1]);
+
+        await anon2.call('POST', '/api/auth/forgot-password', { email: 'new@x.test' });
+        await sleep(400);
+        assert.equal(sentMail.length, 1, 'cooldown: no second mail right away');
+
+        const c = new pgPkg.Client({ connectionString: url });
+        await c.connect();
+        const stored = (await c.query('select token_hash from password_reset_tokens')).rows;
+        assert.equal(stored.length, 1);
+        assert.notEqual(stored[0].token_hash, token, 'only a hash is stored');
+
+        assert.equal((await anon2.call('POST', '/api/auth/reset-password', { token: 'x'.repeat(43), new_password: 'resetpass1' })).json.code, 'invalid_token');
+        assert.equal((await anon2.call('POST', '/api/auth/reset-password', { token, new_password: '123' })).json.code, 'weak_password');
+        const ok = await anon2.call('POST', '/api/auth/reset-password', { token, new_password: 'resetpass1' });
+        assert.equal(ok.status, 200, JSON.stringify(ok.json));
+        assert.equal(ok.json.user.email, 'new@x.test');
+        assert.equal(ok.json.user.must_change_password, false);
+        assert.equal((await anon2.call('GET', '/api/auth/me')).json.user.email, 'new@x.test', 'signed in after reset');
+        assert.equal((await anon2.call('POST', '/api/auth/reset-password', { token, new_password: 'resetpass2' })).json.code, 'invalid_token', 'single use');
+
+        // Expired links don't work
+        await c.query("update password_reset_tokens set created_at = now() - interval '1 hour'");
+        await anon2.call('POST', '/api/auth/forgot-password', { email: 'new@x.test' });
+        for (let i = 0; i < 20 && sentMail.length < 2; i++) await sleep(100);
+        assert.equal(sentMail.length, 2);
+        const token2 = decodeURIComponent(sentMail[1].body.text.match(/token=(\S+)/)[1]);
+        await c.query("update password_reset_tokens set expires_at = now() - interval '1 second' where used_at is null");
+        await c.end();
+        assert.equal((await anon2.call('POST', '/api/auth/reset-password', { token: token2, new_password: 'resetpass2' })).json.code, 'invalid_token', 'expired');
+
+        const l = await session().call('POST', '/api/auth/login', { email: 'new@x.test', password: 'resetpass1' });
+        assert.equal(l.status, 200);
+    });
     await check('delete cascades', async () => {
         const del = await A.q({ table: 'matches', action: 'delete', filters: [{ column: 'match_id', op: 'eq', value: matchId }, { column: 'team_id', op: 'eq', value: teamId }] });
         assert.equal(del.status, 200);
@@ -339,6 +406,7 @@ try { await main(); }
 catch (e) { failures++; console.error(e); }
 finally {
     server?.kill();
+    fakeResend.close();
     console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
     process.exit(failures ? 1 : 0);
 }
