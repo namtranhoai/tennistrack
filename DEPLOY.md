@@ -42,7 +42,7 @@ chmod 600 .env
 | --- | --- |
 | `DATABASE_URL` | `postgresql://tennistrack:MAT_KHAU_MANH@postgresql:5432/tennistrack` |
 | `JWT_SECRET` | chuỗi ngẫu nhiên: `openssl rand -hex 32` |
-| `SYSTEM_ADMIN_EMAILS` | (tuỳ chọn) email được xem **toàn bộ** nhật ký hoạt động, cách nhau bằng dấu phẩy. Admin của team luôn xem được hoạt động của team mình. |
+| `SYSTEM_ADMIN_EMAILS` | (tuỳ chọn) email của **super admin**, cách nhau bằng dấu phẩy. Super admin mở được trang `/system`: xem mọi team và mọi tài khoản, quản lý thành viên của bất kỳ team nào, reset mật khẩu, khoá / mở khoá tài khoản, và xem **toàn bộ** nhật ký hoạt động. Mọi thao tác đều được ghi vào nhật ký. Admin của team luôn xem được hoạt động của team mình. |
 | `ACTIVITY_RETENTION_DAYS` | (tuỳ chọn) số ngày giữ nhật ký hoạt động, mặc định `180` |
 
 ## 3. Tạo bảng

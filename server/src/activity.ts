@@ -324,12 +324,16 @@ export async function registerActivityRoutes(app: FastifyInstance) {
         const eventsSql = `
             select a.id, a.occurred_at, a.actor_type, a.user_id, a.visitor_id, a.team_id, t.name as team_name,
                    a.action, a.entity, a.entity_id, a.path, a.ip, a.user_agent, a.details,
-                   coalesce(pr.full_name, u.full_name) as user_name
-                   ${showEmail ? ', u.email::text as user_email' : ''}
+                   coalesce(pr.full_name, u.full_name) as user_name,
+                   coalesce(tp.full_name, tu.full_name, tu.email::text) as target_name
+                   ${showEmail ? ', u.email::text as user_email, tu.email::text as target_email' : ''}
             from activity_log a
             left join app_users u on u.id = a.user_id
             left join profiles pr on pr.id = a.user_id
             left join teams t on t.id = a.team_id
+            -- Member and account admin actions name the person they changed.
+            left join app_users tu on tu.id = nullif(a.details->>'target_user_id', '')::uuid
+            left join profiles tp on tp.id = tu.id
             ${cond}
             order by a.occurred_at desc, a.id desc
             limit ${limit} offset ${offset}`;

@@ -4,9 +4,11 @@ import { useAuth } from '../../contexts/AuthContext';
 
 interface ProtectedRouteProps {
     children: ReactNode;
+    /** Pages that do not need a team (the system admin console). */
+    allowNoTeam?: boolean;
 }
 
-export default function ProtectedRoute({ children }: ProtectedRouteProps) {
+export default function ProtectedRoute({ children, allowNoTeam }: ProtectedRouteProps) {
     const { user, teamMembership, loading } = useAuth();
     const [showTimeout, setShowTimeout] = useState(false);
 
@@ -72,7 +74,7 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
     }
 
     // Authenticated but no team membership - redirect to choose team
-    if (!teamMembership || teamMembership.status !== 'approved') {
+    if (!allowNoTeam && (!teamMembership || teamMembership.status !== 'approved')) {
         return <Navigate to="/choose-team" replace />;
     }
 

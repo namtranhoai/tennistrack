@@ -20,9 +20,20 @@ export interface ActivityEvent {
     path: string | null;
     ip: string | null;
     user_agent: string | null;
-    details: { count?: number; ids?: string[]; columns?: string[] } | null;
+    details: {
+        count?: number;
+        ids?: string[];
+        columns?: string[];
+        role?: string | { from?: string; to?: string };
+        reason?: string;
+        target_user_id?: string;
+        as_system_admin?: boolean;
+    } | null;
     user_name: string | null;
     user_email?: string | null;
+    /** The person a member or account admin action changed. */
+    target_name?: string | null;
+    target_email?: string | null;
 }
 
 export interface ActivityReport {
