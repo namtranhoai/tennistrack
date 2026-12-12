@@ -374,8 +374,9 @@ export default function TeamAdminPage() {
                         <div>
                             <h2 className="text-lg font-semibold text-gray-900">Add a member</h2>
                             <p className="text-sm text-gray-600">
-                                A new email gets an account with a temporary password that you hand over. Someone who already has an
-                                account should sign in and request to join the team; their request then shows up below.
+                                {systemMode
+                                    ? 'A new email gets an account with a temporary password that you hand over. As system admin you can also add an existing account directly, as long as it is not in another team.'
+                                    : 'A new email gets an account with a temporary password that you hand over. Someone who already has an account should sign in and request to join the team; their request then shows up below.'}
                             </p>
                         </div>
                         <button type="button" onClick={() => setShowAdd(false)} aria-label="Close" className="p-1 text-gray-400 hover:text-gray-700">

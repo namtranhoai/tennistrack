@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, KeyRound, Lock, Search, Unlock } from 'lucide-react';
+import { Copy, KeyRound, Lock, Search, Unlock, UserPlus } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { ROLE_LABELS } from '../services/teamService';
+import { ROLE_DESCRIPTIONS, ROLE_LABELS, addMember, type TeamRole } from '../services/teamService';
 import {
     listAccounts,
+    listTeams,
     resetAccountPassword,
     setAccountLocked,
     type AccountFilter,
@@ -65,6 +66,10 @@ export default function SystemAccountsPage() {
     const [notice, setNotice] = useState('');
     const [handover, setHandover] = useState<{ email: string; password: string } | null>(null);
     const [copied, setCopied] = useState(false);
+    const [adding, setAdding] = useState<SystemAccount | null>(null);
+    const [addTeam, setAddTeam] = useState('');
+    const [addRole, setAddRole] = useState<TeamRole>('member');
+    const { data: teams = [] } = useQuery({ queryKey: ['system-teams'], queryFn: listTeams, enabled: !!adding });
 
     const { data, isLoading, error: loadError } = useQuery({
         queryKey: ['system-accounts', q, filter, team],
@@ -105,6 +110,35 @@ export default function SystemAccountsPage() {
         } finally {
             setBusy(null);
             setReason('');
+        }
+    };
+
+    const openAdd = (a: SystemAccount) => {
+        setAdding(a);
+        setAddTeam(a.status === 'pending' && a.team_id ? a.team_id : '');
+        setAddRole('member');
+    };
+
+    const handleAdd = async (e: FormEvent) => {
+        e.preventDefault();
+        if (!adding || !addTeam) return;
+        const account = adding;
+        setAdding(null);
+        setError('');
+        setNotice('');
+        setBusy(account.id);
+        try {
+            await addMember(addTeam, { email: account.email, role: addRole });
+            const teamName = teams.find(t => t.id === addTeam)?.name ?? 'the team';
+            setNotice(`${name(account)} was added to ${teamName} as ${ROLE_LABELS[addRole]}.`);
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['system-accounts'] }),
+                queryClient.invalidateQueries({ queryKey: ['system-teams'] }),
+            ]);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Something went wrong');
+        } finally {
+            setBusy(null);
         }
     };
 
@@ -209,6 +243,7 @@ export default function SystemAccountsPage() {
                         <tbody className="divide-y divide-gray-200">
                             {accounts.map(a => {
                                 const protectedAccount = a.is_system_admin || a.id === user?.id;
+                                const canAdd = a.status !== 'approved';
                                 return (
                                     <tr key={a.id} data-testid="system-account" className={a.locked_at ? 'bg-red-50/40' : 'hover:bg-gray-50'}>
                                         <td className="px-4 sm:px-6 py-4">
@@ -226,8 +261,18 @@ export default function SystemAccountsPage() {
                                         <td className="hidden md:table-cell px-4 py-4 text-sm text-gray-500">{fmtDate(a.created_at)}</td>
                                         <td className="hidden md:table-cell px-4 py-4 text-sm text-gray-500">{fmtDate(a.last_sign_in_at)}</td>
                                         <td className="px-4 sm:px-6 py-4 text-right text-sm font-medium">
+                                            <div className="flex flex-col sm:flex-row items-end sm:justify-end gap-x-4 gap-y-2 whitespace-nowrap">
+                                                {canAdd && (
+                                                    <button
+                                                        onClick={() => openAdd(a)}
+                                                        disabled={busy === a.id}
+                                                        className="inline-flex items-center gap-1 text-[#132d24] hover:underline font-semibold"
+                                                    >
+                                                        <UserPlus className="h-4 w-4" /> Add to team
+                                                    </button>
+                                                )}
                                             {!protectedAccount && (
-                                                <div className="flex flex-col sm:flex-row items-end sm:justify-end gap-x-4 gap-y-2 whitespace-nowrap">
+                                                <>
                                                     {!a.locked_at && (
                                                         <button
                                                             onClick={() => setConfirm({ action: 'reset', account: a })}
@@ -254,8 +299,9 @@ export default function SystemAccountsPage() {
                                                             <Lock className="h-4 w-4" /> Lock
                                                         </button>
                                                     )}
-                                                </div>
+                                                </>
                                             )}
+                                            </div>
                                         </td>
                                     </tr>
                                 );
@@ -297,6 +343,57 @@ export default function SystemAccountsPage() {
                             </button>
                         </div>
                     </div>
+                </div>
+            )}
+
+            {adding && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" role="dialog" aria-modal="true" aria-label="Add to team">
+                    <form onSubmit={handleAdd} className="bg-white rounded-lg p-6 max-w-md w-full mx-4 space-y-4">
+                        <div>
+                            <h3 className="text-lg font-semibold text-gray-900 mb-1">Add to team</h3>
+                            <p className="text-gray-600">
+                                <strong>{name(adding)}</strong> ({adding.email})
+                            </p>
+                            {adding.status === 'pending' && adding.team_id !== addTeam && (
+                                <p className="mt-2 text-sm text-amber-700">Their request to join {adding.team_name} will be withdrawn.</p>
+                            )}
+                        </div>
+                        <label className="block text-sm font-medium text-gray-700">
+                            Team
+                            <select
+                                required
+                                value={addTeam}
+                                onChange={e => setAddTeam(e.target.value)}
+                                className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-[#a3cf08]"
+                            >
+                                <option value="">Choose a team…</option>
+                                {teams.map(t => (
+                                    <option key={t.id} value={t.id}>{t.name}</option>
+                                ))}
+                            </select>
+                        </label>
+                        <label className="block text-sm font-medium text-gray-700">
+                            Role
+                            <select
+                                value={addRole}
+                                onChange={e => setAddRole(e.target.value as TeamRole)}
+                                className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-[#a3cf08]"
+                            >
+                                {(['admin', 'member', 'viewer'] as TeamRole[]).map(r => (
+                                    <option key={r} value={r}>{ROLE_LABELS[r]}</option>
+                                ))}
+                            </select>
+                        </label>
+                        <p className="text-xs text-gray-500">{ROLE_LABELS[addRole]}: {ROLE_DESCRIPTIONS[addRole]}. They keep their own password.</p>
+                        <div className="flex gap-3 justify-end">
+                            <button type="button" onClick={() => setAdding(null)} className="px-4 py-2 bg-gray-100 text-gray-700 font-semibold rounded-lg hover:bg-gray-200">
+                                Cancel
+                            </button>
+                            <button type="submit" disabled={!addTeam} className="px-4 py-2 bg-[#132d24] text-white font-semibold rounded-lg hover:bg-[#1a3d32] disabled:opacity-50">
+                                Add to team
+                            </button>
+                        </div>
+                    </form>
                 </div>
             )}
 
