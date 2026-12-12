@@ -41,7 +41,7 @@ async function main() {
 
     await new Promise(r => fakeResend.listen(3902, '127.0.0.1', r));
     server = spawn(process.execPath, [`${SERVER}/node_modules/tsx/dist/cli.mjs`, `${SERVER}/src/index.ts`], {
-        env: { ...process.env, DATABASE_URL: url, JWT_SECRET: 'x'.repeat(40), PORT: '3901', COOKIE_SECURE: 'false', UPLOAD_DIR: path.join(SERVER, 'test', '.uploads'), LOG_LEVEL: 'warn',
+        env: { ...process.env, DATABASE_URL: url, JWT_SECRET: 'x'.repeat(40), PORT: '3901', COOKIE_SECURE: 'false', UPLOAD_DIR: path.join(SERVER, 'test', '.uploads'), LOG_LEVEL: 'warn', SYSTEM_ADMIN_EMAILS: 'old@x.test',
             RESEND_API_KEY: 're_test_key', MAIL_FROM: 'TennisTrack <no-reply@x.test>', APP_URL: 'http://app.test', RESEND_API_URL: 'http://127.0.0.1:3902' },
         stdio: ['ignore', 'inherit', 'inherit'],
     });
@@ -57,7 +57,7 @@ function session() {
     const call = async (method, path, body) => {
         const res = await fetch(API + path, {
             method,
-            headers: body ? { 'content-type': 'application/json', cookie } : { cookie },
+            headers: { ...(body ? { 'content-type': 'application/json' } : {}), cookie: cookieHeader() },
             body: body ? JSON.stringify(body) : undefined,
         });
         for (const set of res.headers.getSetCookie()) {
@@ -427,7 +427,7 @@ async function run() {
         assert.equal(guestView.path, '/t/:token'); assert.equal(guestView.entity_id, String(tid));
         assert.ok(guestView.ip === null || /\.0$|::$/.test(guestView.ip), `ip shortened: ${guestView.ip}`);
         assert.ok(!ev.some(e => e.path === '/'), 'home-page guest (no team) is not shown to a team admin');
-        const playerCreate = ev.find(e => e.action === 'create' && e.entity === 'players');
+        const playerCreate = ev.find(e => e.action === 'create' && e.entity === 'players' && e.user_name === 'Alice');
         assert.equal(playerCreate.actor_type, 'admin'); assert.equal(playerCreate.user_name, 'Alice');
         assert.ok(ev.some(e => e.action === 'update' && e.entity === 'players' && e.details.columns.includes('level')));
         assert.ok(ev.some(e => e.action === 'delete' && e.entity === 'matches' && e.entity_id === String(matchId)));
@@ -439,7 +439,7 @@ async function run() {
         assert.ok(s.total >= ev.length && s.page_views >= 2 && s.guests >= 1, JSON.stringify(s));
         const guests = await A.call('GET', '/api/activity?actor=guest&kind=view');
         assert.ok(guests.json.data.events.length >= 1 && guests.json.data.events.every(e => e.actor_type === 'guest'));
-        assert.equal((await B.call('GET', '/api/activity')).status, 403, 'member (now inactive) is not an admin');
+        assert.equal((await B.call('GET', '/api/activity')).status, 403, 'a member is not an admin');
         assert.equal((await B.call('GET', '/api/activity/access')).json.data.allowed, false);
         assert.equal((await session().call('GET', '/api/activity')).status, 401);
         assert.equal((await A.call('GET', '/api/activity?team=none')).status, 403);

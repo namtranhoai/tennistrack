@@ -144,6 +144,7 @@ export async function registerAuthRoutes(app: FastifyInstance) {
             ]);
             await client.query('commit');
             await issueSession(reply, rows[0].id, rows[0].session_version);
+            void logActivity(request, { action: 'auth.signup', userId: rows[0].id });
             return { user: toPublicUser(rows[0]) };
         } catch (err) {
             await client.query('rollback');
@@ -171,6 +172,7 @@ export async function registerAuthRoutes(app: FastifyInstance) {
         }
         await pool.query('update app_users set last_sign_in_at = now() where id = $1', [row.id]);
         await issueSession(reply, row.id, row.session_version);
+        void logActivity(request, { action: 'auth.login', userId: row.id });
         return { user: toPublicUser(row) };
     });
 
@@ -194,7 +196,9 @@ export async function registerAuthRoutes(app: FastifyInstance) {
         return { user: toPublicUser(updated[0]) };
     });
 
-    app.post('/api/auth/logout', async (_request, reply) => {
+    app.post('/api/auth/logout', async (request, reply) => {
+        const userId = await sessionUserId(request);
+        if (userId) await logActivity(request, { action: 'auth.logout', userId });
         reply.clearCookie(COOKIE, { path: '/' });
         return { ok: true };
     });
