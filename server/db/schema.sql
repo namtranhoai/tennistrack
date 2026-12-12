@@ -26,6 +26,8 @@ create table if not exists app_users (
 alter table app_users add column if not exists must_change_password boolean not null default false;
 -- Bumped on every password change; sessions signed with an older value stop working.
 alter table app_users add column if not exists session_version integer not null default 0;
+-- Set when a system admin locks the account: it cannot sign in until unlocked.
+alter table app_users add column if not exists locked_at timestamptz;
 
 create table if not exists profiles (
     id         uuid primary key references app_users(id) on delete cascade,

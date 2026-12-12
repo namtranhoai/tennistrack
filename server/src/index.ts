@@ -9,6 +9,7 @@ import path from 'node:path';
 import { pool } from './db.js';
 import { registerAuthRoutes, requireUser } from './auth.js';
 import { registerTeamRoutes } from './team.js';
+import { registerSystemRoutes } from './system.js';
 import { ApiError, executeQuery, loadColumns, type QueryRequest, type WriteInfo } from './query.js';
 import { logActivity, logWrite, registerActivityRoutes } from './activity.js';
 
@@ -58,6 +59,7 @@ app.get('/api/health', async () => {
 
 await registerAuthRoutes(app);
 await registerTeamRoutes(app);
+await registerSystemRoutes(app);
 await registerActivityRoutes(app);
 
 app.post('/api/query', async request => {

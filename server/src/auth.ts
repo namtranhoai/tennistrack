@@ -33,7 +33,7 @@ interface UserRow {
     must_change_password?: boolean;
 }
 
-const USER_COLS = 'id, email, full_name, created_at, must_change_password, session_version';
+const USER_COLS = 'id, email, full_name, created_at, must_change_password, session_version, locked_at';
 
 function toPublicUser(row: UserRow): PublicUser {
     return {
@@ -84,7 +84,8 @@ async function issueSession(reply: FastifyReply, userId: string, sessionVersion:
 
 /**
  * Returns the signed-in user's id, or null. A session stops working once the
- * account's password changes (session_version is bumped) or the account is gone.
+ * account's password changes (session_version is bumped), the account is
+ * locked by a system admin, or the account is gone.
  */
 export async function sessionUserId(request: FastifyRequest): Promise<string | null> {
     const token = request.cookies[COOKIE];
@@ -99,8 +100,8 @@ export async function sessionUserId(request: FastifyRequest): Promise<string | n
     } catch {
         return null;
     }
-    const { rows } = await pool.query('select session_version from app_users where id = $1', [sub]);
-    if (!rows[0] || rows[0].session_version !== sv) return null;
+    const { rows } = await pool.query('select session_version, locked_at from app_users where id = $1', [sub]);
+    if (!rows[0] || rows[0].session_version !== sv || rows[0].locked_at) return null;
     return sub;
 }
 
@@ -165,6 +166,10 @@ export async function registerAuthRoutes(app: FastifyInstance) {
         const row = rows[0];
         // Accept both bcrypt prefixes ($2a$/$2b$): accounts imported from the old system use $2a$.
         const ok = row && row.password_hash ? await bcrypt.compare(password, row.password_hash) : false;
+        if (ok && row.locked_at) {
+            void logActivity(request, { action: 'auth.login_locked', userId: row.id, actorType: 'guest' });
+            throw new ApiError(403, 'This account is locked. Contact the administrator.', 'account_locked');
+        }
         if (!ok) {
             // Only failures against a real account are kept (to spot password guessing on it).
             if (row) void logActivity(request, { action: 'auth.login_failed', userId: row.id, actorType: 'guest' });

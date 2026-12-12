@@ -28,6 +28,7 @@ import { randomUUID } from 'node:crypto';
 import { pool } from './db.js';
 import { sessionUserId, requireUser } from './auth.js';
 import { ApiError, type QueryRequest } from './query.js';
+import { isSystemAdmin } from './systemAdmin.js';
 
 const VISITOR_COOKIE = 'tt_vid';
 const VISITOR_MAX_AGE = 60 * 60 * 24 * 365;
@@ -48,15 +49,6 @@ export interface ActivityEvent {
     userId?: string | null;
     /** Overrides the actor type (e.g. a failed sign-in is a guest). */
     actorType?: ActorType;
-}
-
-function systemAdminEmails(): Set<string> {
-    return new Set(
-        (process.env.SYSTEM_ADMIN_EMAILS || '')
-            .split(',')
-            .map(s => s.trim().toLowerCase())
-            .filter(Boolean)
-    );
 }
 
 /** 203.0.113.42 -> 203.0.113.0, 2001:db8:1:2:3::9 -> 2001:db8:1:: */
@@ -203,8 +195,7 @@ async function accessOf(userId: string): Promise<{ all: boolean; teams: { id: st
          order by t.name`,
         [userId]
     );
-    const { rows: u } = await pool.query('select email from app_users where id = $1', [userId]);
-    const all = !!u[0] && systemAdminEmails().has(String(u[0].email).toLowerCase());
+    const all = await isSystemAdmin(userId);
     let teams = rows;
     if (all) teams = (await pool.query('select id, name from teams order by name')).rows;
     return { all, teams };
@@ -309,6 +300,7 @@ export async function registerActivityRoutes(app: FastifyInstance) {
         if (kind === 'auth') where.push(`a.action like 'auth.%'`);
         else if (kind === 'view') where.push(`a.action = 'page.view'`);
         else if (kind === 'change') where.push(`a.action in ('create', 'save', 'update', 'delete')`);
+        else if (kind === 'admin') where.push(`(a.action like 'team.%' or a.action like 'system.%')`);
         else if (kind) where.push(`a.action = ${p(kind)}`);
 
         const person = str(qs.user);
