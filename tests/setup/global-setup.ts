@@ -60,10 +60,7 @@ async function seed(admin: APIRequestContext, adminId: string) {
         });
         await other.dispose();
         if (approve) {
-            await q(admin, {
-                table: 'team_members', action: 'update', values: { status: 'approved' },
-                filters: [{ column: 'id', op: 'eq', value: req.id }],
-            });
+            await call(admin, `/api/teams/${team.id}/members/${req.id}`, { status: 'approved' }, 'PATCH');
         }
     }
 

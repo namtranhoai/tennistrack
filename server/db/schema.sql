@@ -21,6 +21,11 @@ create table if not exists app_users (
     created_at     timestamptz not null default now(),
     last_sign_in_at timestamptz
 );
+-- Set when a team admin creates the account or resets its password:
+-- the user must pick a new password at next sign-in.
+alter table app_users add column if not exists must_change_password boolean not null default false;
+-- Bumped on every password change; sessions signed with an older value stop working.
+alter table app_users add column if not exists session_version integer not null default 0;
 
 create table if not exists profiles (
     id         uuid primary key references app_users(id) on delete cascade,
@@ -43,13 +48,17 @@ create table if not exists team_members (
     id         uuid primary key default gen_random_uuid(),
     team_id    uuid not null references teams(id) on delete cascade,
     user_id    uuid not null references app_users(id) on delete cascade,
-    role       text not null default 'member' check (role in ('admin', 'member')),
+    role       text not null default 'member',
     status     text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
     is_active  boolean not null default true,
     created_at timestamptz not null default now(),
     unique (team_id, user_id)
 );
 create index if not exists team_members_user_idx on team_members (user_id, status);
+
+-- Roles: admin (manages the team), member (adds and edits data), viewer (read only).
+alter table team_members drop constraint if exists team_members_role_check;
+alter table team_members add constraint team_members_role_check check (role in ('admin', 'member', 'viewer'));
 
 create or replace function app_is_member(p_team_id uuid, p_user_id uuid)
 returns boolean language sql stable as $$
@@ -66,6 +75,16 @@ returns boolean language sql stable as $$
         select 1 from team_members tm
         where tm.team_id = p_team_id and tm.user_id = p_user_id
           and tm.status = 'approved' and tm.role = 'admin' and coalesce(tm.is_active, true)
+    );
+$$;
+
+-- Can add and change the team's data (admins and members, not viewers).
+create or replace function app_can_edit(p_team_id uuid, p_user_id uuid)
+returns boolean language sql stable as $$
+    select exists (
+        select 1 from team_members tm
+        where tm.team_id = p_team_id and tm.user_id = p_user_id
+          and tm.status = 'approved' and tm.role in ('admin', 'member') and coalesce(tm.is_active, true)
     );
 $$;
 

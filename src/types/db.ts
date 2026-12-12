@@ -54,7 +54,7 @@ export interface Database {
                     id: string
                     team_id: string
                     user_id: string
-                    role: 'admin' | 'member'
+                    role: 'admin' | 'member' | 'viewer'
                     status: 'pending' | 'approved' | 'rejected'
                     is_active: boolean
                     created_at: string
@@ -63,7 +63,7 @@ export interface Database {
                     id?: string
                     team_id: string
                     user_id: string
-                    role: 'admin' | 'member'
+                    role: 'admin' | 'member' | 'viewer'
                     status: 'pending' | 'approved' | 'rejected'
                     is_active?: boolean
                     created_at?: string
@@ -72,7 +72,7 @@ export interface Database {
                     id?: string
                     team_id?: string
                     user_id?: string
-                    role?: 'admin' | 'member'
+                    role?: 'admin' | 'member' | 'viewer'
                     status?: 'pending' | 'approved' | 'rejected'
                     is_active?: boolean
                     created_at?: string

@@ -28,19 +28,24 @@ export interface TableDef {
 
 const member = (teamExpr: string) => `app_is_member(${teamExpr}, U)`;
 const admin = (teamExpr: string) => `app_is_admin(${teamExpr}, U)`;
+// Admins and members write team data; viewers only read it.
+const editor = (teamExpr: string) => `app_can_edit(${teamExpr}, U)`;
 
-const teamScoped = member('a.team_id');
-const viaMatch = `exists (select 1 from matches m where m.match_id = a.match_id and ${member('m.team_id')})`;
-const viaSet = `exists (select 1 from sets s join matches m on m.match_id = s.match_id where s.set_id = a.set_id and ${member('m.team_id')})`;
-const viaTournament = `exists (select 1 from tournaments t where t.id = a.tournament_id and ${member('t.team_id')})`;
+type TeamCheck = (teamExpr: string) => string;
+const teamScopedBy = (f: TeamCheck) => f('a.team_id');
+const viaMatchBy = (f: TeamCheck) => `exists (select 1 from matches m where m.match_id = a.match_id and ${f('m.team_id')})`;
+const viaSetBy = (f: TeamCheck) =>
+    `exists (select 1 from sets s join matches m on m.match_id = s.match_id where s.set_id = a.set_id and ${f('m.team_id')})`;
+const viaTournamentBy = (f: TeamCheck) => `exists (select 1 from tournaments t where t.id = a.tournament_id and ${f('t.team_id')})`;
+
+/** read for every approved member, insert/modify only for editors */
+const rules = (by: (f: TeamCheck) => string) => ({ read: by(member), insert: by(editor), modify: by(editor) });
+const teamScoped = rules(teamScopedBy);
+const viaMatch = rules(viaMatchBy);
+const viaSet = rules(viaSetBy);
+const viaTournament = rules(viaTournamentBy);
 
 const statsRelations = {};
-
-// Admin of the row's team through ANOTHER membership row. A team_members row
-// must never grant rights to itself (e.g. inserting yourself as admin).
-const adminElsewhere = `exists (select 1 from team_members x
-    where x.team_id = a.team_id and x.user_id = U and x.id <> a.id
-      and x.status = 'approved' and x.role = 'admin' and coalesce(x.is_active, true))`;
 
 export const TABLES: Record<string, TableDef> = {
     teams: {
@@ -60,13 +65,16 @@ export const TABLES: Record<string, TableDef> = {
     team_members: {
         pk: 'id',
         read: `a.user_id = U or ${member('a.team_id')}`,
+        // Users only create their own rows here: a join request, or the first admin
+        // row of a team they just created. Admins manage members through the
+        // /api/teams/:teamId/members routes (server/src/team.ts), never by raw writes,
+        // so an admin cannot attach someone else's account or change user_id.
         insert: `(a.user_id = U and a.role = 'member' and a.status = 'pending')
             or (a.user_id = U and a.role = 'admin' and a.status = 'approved'
                 and exists (select 1 from teams t where t.id = a.team_id and t.created_by = U)
-                and not exists (select 1 from team_members o where o.team_id = a.team_id and o.id <> a.id))
-            or ${adminElsewhere}`,
-        // Admins manage their team; a user may only cancel (delete) their own pending request.
-        modify: `${adminElsewhere} or (a.user_id = U and a.status = 'pending' and a.role = 'member')`,
+                and not exists (select 1 from team_members o where o.team_id = a.team_id and o.id <> a.id))`,
+        // A user may only cancel (delete) their own pending request.
+        modify: `a.user_id = U and a.status = 'pending' and a.role = 'member'`,
         relations: {
             teams: { target: 'teams', kind: 'one', parentCol: 'team_id', targetCol: 'id' },
             profiles: { target: 'profiles', kind: 'one', parentCol: 'user_id', targetCol: 'id' },
@@ -74,16 +82,12 @@ export const TABLES: Record<string, TableDef> = {
     },
     players: {
         pk: 'player_id',
-        read: teamScoped,
-        insert: teamScoped,
-        modify: teamScoped,
+        ...teamScoped,
         relations: {},
     },
     matches: {
         pk: 'match_id',
-        read: teamScoped,
-        insert: teamScoped,
-        modify: teamScoped,
+        ...teamScoped,
         relations: {
             match_players: { target: 'match_players', kind: 'many', parentCol: 'match_id', targetCol: 'match_id' },
             sets: { target: 'sets', kind: 'many', parentCol: 'match_id', targetCol: 'match_id' },
@@ -91,32 +95,26 @@ export const TABLES: Record<string, TableDef> = {
     },
     match_players: {
         pk: 'match_player_id',
-        read: viaMatch,
-        insert: viaMatch,
-        modify: viaMatch,
+        ...viaMatch,
         relations: {
             players: { target: 'players', kind: 'one', parentCol: 'player_id', targetCol: 'player_id' },
         },
     },
     sets: {
         pk: 'set_id',
-        read: viaMatch,
-        insert: viaMatch,
-        modify: viaMatch,
+        ...viaMatch,
         relations: {
             set_player_tech_stats: { target: 'set_player_tech_stats', kind: 'many', parentCol: 'set_id', targetCol: 'set_id' },
             set_player_tactical_stats: { target: 'set_player_tactical_stats', kind: 'many', parentCol: 'set_id', targetCol: 'set_id' },
             set_player_physical_mental_stats: { target: 'set_player_physical_mental_stats', kind: 'many', parentCol: 'set_id', targetCol: 'set_id' },
         },
     },
-    set_player_tech_stats: { pk: 'set_player_tech_id', read: viaSet, insert: viaSet, modify: viaSet, relations: statsRelations },
-    set_player_tactical_stats: { pk: 'set_player_tactical_id', read: viaSet, insert: viaSet, modify: viaSet, relations: statsRelations },
-    set_player_physical_mental_stats: { pk: 'set_player_pm_id', read: viaSet, insert: viaSet, modify: viaSet, relations: statsRelations },
+    set_player_tech_stats: { pk: 'set_player_tech_id', ...viaSet, relations: statsRelations },
+    set_player_tactical_stats: { pk: 'set_player_tactical_id', ...viaSet, relations: statsRelations },
+    set_player_physical_mental_stats: { pk: 'set_player_pm_id', ...viaSet, relations: statsRelations },
     tournaments: {
         pk: 'id',
-        read: teamScoped,
-        insert: teamScoped,
-        modify: teamScoped,
+        ...teamScoped,
         relations: {
             tournament_pairs: { target: 'tournament_pairs', kind: 'many', parentCol: 'id', targetCol: 'tournament_id' },
             matches: { target: 'matches', kind: 'many', parentCol: 'id', targetCol: 'tournament_id' },
@@ -124,23 +122,19 @@ export const TABLES: Record<string, TableDef> = {
     },
     tournament_pairs: {
         pk: 'id',
-        read: viaTournament,
-        insert: viaTournament,
-        modify: viaTournament,
+        ...viaTournament,
         relations: {},
     },
     team_elo_settings: {
         pk: 'team_id',
-        read: teamScoped,
+        read: teamScoped.read,
         insert: admin('a.team_id'),
         modify: admin('a.team_id'),
         relations: {},
     },
     rating_history: {
         pk: 'id',
-        read: teamScoped,
-        insert: teamScoped,
-        modify: teamScoped,
+        ...teamScoped,
         relations: {},
     },
 };

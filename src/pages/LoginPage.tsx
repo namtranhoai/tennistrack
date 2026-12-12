@@ -13,6 +13,11 @@ export default function LoginPage() {
     // Redirect if already logged in
     useEffect(() => {
         if (!authLoading && user) {
+            // A temporary password from a team admin must be replaced first
+            if (user.must_change_password) {
+                navigate('/change-password', { replace: true });
+                return;
+            }
             // If user has approved team membership, go to dashboard
             if (teamMembership?.status === 'approved') {
                 navigate('/dashboard', { replace: true });
@@ -108,6 +113,10 @@ export default function LoginPage() {
                             {loading ? 'Signing In...' : 'Sign In'}
                         </button>
                     </form>
+
+                    <p className="mt-4 text-center text-sm text-gray-500">
+                        Forgot your password? Ask your team admin to reset it.
+                    </p>
 
                     <div className="mt-6 text-center">
                         <p className="text-gray-600">

@@ -4,8 +4,10 @@ import { useLiveMatches } from '../hooks/useLiveMatches';
 import { useStartMatch } from '../hooks/useMatches';
 import { formatMatchName } from '../lib/spInputHelpers';
 import { LiveMatch } from '../types/live';
+import { useTeamRole } from '@/hooks/useTeamRole';
 
 export default function LiveMatchesPage() {
+    const { canEdit } = useTeamRole();
     const navigate = useNavigate();
     const { data: matches, isLoading, error } = useLiveMatches();
     const startMatch = useStartMatch();
@@ -66,7 +68,7 @@ export default function LiveMatchesPage() {
                     </div>
                 </div>
 
-                <div className="flex gap-3">
+                {canEdit && <div className="flex gap-3">
                     {isScheduled && (
                         <button
                             onClick={() => handleStartMatch(match.match_id)}
@@ -84,7 +86,7 @@ export default function LiveMatchesPage() {
                             Continue Live Tracking
                         </button>
                     )}
-                </div>
+                </div>}
             </div>
         );
     };
@@ -133,12 +135,12 @@ export default function LiveMatchesPage() {
                         <p className="text-gray-600 mb-6">
                             There are no scheduled or in-progress matches. Create a new match to get started.
                         </p>
-                        <button
+                        {canEdit && <button
                             onClick={() => navigate('/dashboard/matches/new')}
                             className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 font-medium transition-colors"
                         >
                             Create New Match
-                        </button>
+                        </button>}
                     </div>
                 </div>
             )}

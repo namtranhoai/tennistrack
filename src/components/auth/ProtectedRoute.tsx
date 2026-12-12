@@ -66,6 +66,11 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
         return <Navigate to="/login" replace />;
     }
 
+    // Temporary password from an admin: pick a new one before anything else
+    if (user.must_change_password) {
+        return <Navigate to="/change-password" replace />;
+    }
+
     // Authenticated but no team membership - redirect to choose team
     if (!teamMembership || teamMembership.status !== 'approved') {
         return <Navigate to="/choose-team" replace />;

@@ -1,16 +1,10 @@
-import { db, NOT_SINGLE_ROW } from '../lib/db';
+import { api, db, NOT_SINGLE_ROW } from '../lib/db';
 import type { Tables, TablesInsert } from '../types/db';
 
 type Team = Tables<'teams'>;
 type TeamInsert = TablesInsert<'teams'>;
 type TeamMember = Tables<'team_members'>;
 type TeamMemberInsert = TablesInsert<'team_members'>;
-
-export interface TeamMemberWithProfile extends TeamMember {
-    profiles: {
-        full_name: string | null;
-    } | null;
-}
 
 /**
  * Create a new team and set the creator as admin
@@ -181,114 +175,6 @@ export async function getUserPendingMembership(userId: string): Promise<TeamMemb
 }
 
 /**
- * Get pending join requests for a team (admin only)
- */
-export async function getPendingRequests(teamId: string): Promise<TeamMemberWithProfile[]> {
-    const { data, error } = await db
-        .from('team_members')
-        .select(`
-            *,
-            profiles (
-                full_name
-            )
-        `)
-        .eq('team_id', teamId)
-        .eq('status', 'pending')
-        .order('created_at', { ascending: true });
-
-    if (error) {
-        throw error;
-    }
-
-    return data as TeamMemberWithProfile[] || [];
-}
-
-/**
- * Approve a pending membership request
- */
-export async function approveMember(membershipId: string): Promise<TeamMember> {
-
-    // First, verify the membership exists and is pending
-    const { data: existingMembership, error: fetchError } = await db
-        .from('team_members')
-        .select('*')
-        .eq('id', membershipId)
-        .single();
-
-    if (fetchError) {
-        console.error('[teamService] Error fetching membership:', fetchError);
-        throw new Error(`Failed to fetch membership: ${fetchError.message}`);
-    }
-
-    if (!existingMembership) {
-        throw new Error('Membership not found');
-    }
-
-    if (existingMembership.status !== 'pending') {
-        throw new Error(`Membership is not pending (current status: ${existingMembership.status})`);
-    }
-
-
-    // Check if user already has an approved membership for a different team
-    const { data: otherMemberships, error: checkError } = await db
-        .from('team_members')
-        .select('*')
-        .eq('user_id', existingMembership.user_id)
-        .eq('status', 'approved')
-        .neq('id', membershipId);
-
-    if (checkError) {
-        console.error('[teamService] Error checking other memberships:', checkError);
-    }
-
-    if (otherMemberships && otherMemberships.length > 0) {
-        console.warn('[teamService] User already has approved membership(s):', otherMemberships);
-        throw new Error('User already has an approved team membership. Each user can only belong to one team.');
-    }
-
-    // Now attempt to approve
-    const { data, error } = await db
-        .from('team_members')
-        .update({ status: 'approved' })
-        .eq('id', membershipId)
-        .eq('status', 'pending') // Only approve if currently pending
-        .select()
-        .single();
-
-    if (error) {
-        console.error('[teamService] Error approving member:', {
-            code: error.code,
-            message: error.message,
-            details: error.details,
-            fullError: error
-        });
-        throw error;
-    }
-
-    return data;
-}
-
-
-/**
- * Reject a pending membership request
- */
-export async function rejectMember(membershipId: string): Promise<TeamMember> {
-    const { data, error } = await db
-        .from('team_members')
-        .update({ status: 'rejected' })
-        .eq('id', membershipId)
-        .eq('status', 'pending') // Only reject if currently pending
-        .select()
-        .single();
-
-    if (error) {
-        throw error;
-    }
-
-    return data;
-}
-
-/**
  * Get team details by ID
  */
 export async function getTeamById(teamId: string): Promise<Team | null> {
@@ -323,67 +209,88 @@ export async function cancelMembershipRequest(membershipId: string): Promise<voi
     }
 }
 
-/**
- * Get all team members (approved only)
- */
-export async function getTeamMembers(teamId: string): Promise<TeamMemberWithProfile[]> {
-    const { data, error } = await db
-        .from('team_members')
-        .select(`
-            *,
-            profiles (
-                full_name
-            )
-        `)
-        .eq('team_id', teamId)
-        .eq('status', 'approved')
-        .order('created_at', { ascending: true });
+// ---------------------------------------------------------------------
+// Member management for team admins (server/src/team.ts)
+// ---------------------------------------------------------------------
 
-    if (error) {
-        throw error;
-    }
+export type TeamRole = 'admin' | 'member' | 'viewer';
 
-    return data as TeamMemberWithProfile[] || [];
+export const ROLE_LABELS: Record<TeamRole, string> = {
+    admin: 'Admin',
+    member: 'Member',
+    viewer: 'Viewer',
+};
+
+export const ROLE_DESCRIPTIONS: Record<TeamRole, string> = {
+    admin: 'Manages members, roles and passwords; adds and edits all data',
+    member: 'Adds and edits players, matches and tournaments',
+    viewer: 'Can only view the team\'s data',
+};
+
+export interface ManagedMember {
+    id: string;
+    team_id: string;
+    user_id: string;
+    role: TeamRole;
+    status: 'pending' | 'approved';
+    is_active: boolean;
+    created_at: string;
+    email: string;
+    full_name: string | null;
+    last_sign_in_at: string | null;
+    must_change_password: boolean;
 }
 
-/**
- * Deactivate a team member
- */
-export async function deactivateMember(membershipId: string): Promise<TeamMember> {
+export interface AddMemberResult {
+    member: ManagedMember;
+    /** Shown once: only set when a new account was created. */
+    temp_password: string | null;
+    created_account: boolean;
+}
 
-    const { data, error } = await db
-        .from('team_members')
-        .update({ is_active: false })
-        .eq('id', membershipId)
-        .eq('status', 'approved') // Only deactivate approved members
-        .select()
-        .single();
+const base = (teamId: string) => `/api/teams/${encodeURIComponent(teamId)}/members`;
 
-    if (error) {
-        console.error('[teamService] Error deactivating member:', error);
-        throw error;
-    }
-
+async function unwrap<T>(p: Promise<{ data: T; error: Error | null }>): Promise<T> {
+    const { data, error } = await p;
+    if (error) throw error;
     return data;
 }
 
+/** Approved members and pending requests, with emails (admins only). */
+export function listMembers(teamId: string): Promise<ManagedMember[]> {
+    return unwrap(api.get<ManagedMember[]>(base(teamId))).then(rows => rows ?? []);
+}
+
 /**
- * Activate a team member
+ * Add someone by email. A new email gets an account with a temporary password;
+ * an existing account must have requested to join this team first.
  */
-export async function activateMember(membershipId: string): Promise<TeamMember> {
+export function addMember(teamId: string, input: { email: string; full_name?: string; role: TeamRole }): Promise<AddMemberResult> {
+    return unwrap(api.post<AddMemberResult>(base(teamId), input));
+}
 
-    const { data, error } = await db
-        .from('team_members')
-        .update({ is_active: true })
-        .eq('id', membershipId)
-        .eq('status', 'approved') // Only activate approved members
-        .select()
-        .single();
+export function updateMember(
+    teamId: string,
+    membershipId: string,
+    changes: { role?: TeamRole; is_active?: boolean; status?: 'approved' | 'rejected' }
+): Promise<ManagedMember> {
+    return unwrap(api.patch<ManagedMember>(`${base(teamId)}/${membershipId}`, changes));
+}
 
-    if (error) {
-        console.error('[teamService] Error activating member:', error);
-        throw error;
-    }
+export const approveMember = (teamId: string, membershipId: string, role: TeamRole = 'member') =>
+    updateMember(teamId, membershipId, { status: 'approved', role });
+export const rejectMember = (teamId: string, membershipId: string) => updateMember(teamId, membershipId, { status: 'rejected' });
+export const setMemberActive = (teamId: string, membershipId: string, isActive: boolean) =>
+    updateMember(teamId, membershipId, { is_active: isActive });
+export const setMemberRole = (teamId: string, membershipId: string, role: TeamRole) => updateMember(teamId, membershipId, { role });
 
-    return data;
+/** Removes the membership; the account itself stays. */
+export async function removeMember(teamId: string, membershipId: string): Promise<void> {
+    await unwrap(api.delete(`${base(teamId)}/${membershipId}`));
+}
+
+/** Gives the member a new temporary password (returned once) and signs them out everywhere. */
+export async function resetMemberPassword(teamId: string, membershipId: string): Promise<string> {
+    const data = await unwrap(api.post<{ temp_password: string }>(`${base(teamId)}/${membershipId}/reset-password`));
+    return data.temp_password;
 }

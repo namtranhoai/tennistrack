@@ -8,6 +8,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pool } from './db.js';
 import { registerAuthRoutes, requireUser } from './auth.js';
+import { registerTeamRoutes } from './team.js';
 import { ApiError, executeQuery, loadColumns, type QueryRequest } from './query.js';
 
 const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || './uploads');
@@ -55,6 +56,7 @@ app.get('/api/health', async () => {
 });
 
 await registerAuthRoutes(app);
+await registerTeamRoutes(app);
 
 app.post('/api/query', async request => {
     const userId = await requireUser(request);
@@ -76,8 +78,8 @@ app.post('/api/rpc/:name', async request => {
     if (name === 'replace_team_rating_history') {
         const userId = await requireUser(request);
         const teamId = String(args.p_team_id ?? '');
-        const { rows: ok } = await pool.query('select app_is_member($1::uuid, $2::uuid) as ok', [teamId, userId]);
-        if (!ok[0]?.ok) throw new ApiError(403, 'Not a member of this team', '42501');
+        const { rows: ok } = await pool.query('select app_can_edit($1::uuid, $2::uuid) as ok', [teamId, userId]);
+        if (!ok[0]?.ok) throw new ApiError(403, 'You cannot change this team\'s data', '42501');
         const { rows } = await pool.query('select replace_team_rating_history($1::uuid, $2::jsonb) as data', [
             teamId,
             JSON.stringify(args.p_rows ?? []),

@@ -44,6 +44,17 @@ export async function signIn(email: string, password: string) {
 }
 
 /**
+ * Change the signed-in user's password (also replaces a temporary password)
+ */
+export async function changePassword(currentPassword: string, newPassword: string) {
+    const { data, error } = await db.auth.changePassword(currentPassword, newPassword);
+    if (error) {
+        throw error;
+    }
+    return data;
+}
+
+/**
  * Sign out the current user
  */
 export async function signOut() {

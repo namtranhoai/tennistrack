@@ -5,8 +5,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useTournaments } from '@/hooks/useTournaments';
 import { formatEventDate, STATUS_LABEL } from '@/components/tournaments/TournamentViews';
 import { cn } from '@/lib/utils';
+import { useTeamRole } from '@/hooks/useTeamRole';
 
 export default function TournamentsListPage() {
+    const { canEdit } = useTeamRole();
     const { data: tournaments, isLoading, error } = useTournaments();
 
     return (
@@ -18,9 +20,9 @@ export default function TournamentsListPage() {
                     </h2>
                     <p className="text-sm text-muted-foreground">Round robins with fixed pairs, schedule, scores and standings.</p>
                 </div>
-                <Link to="/dashboard/tournaments/new" className="w-full sm:w-auto">
+                {canEdit && <Link to="/dashboard/tournaments/new" className="w-full sm:w-auto">
                     <Button className="w-full sm:w-auto"><Plus className="h-4 w-4 mr-2" /> New tournament</Button>
-                </Link>
+                </Link>}
             </div>
 
             {isLoading && <p className="text-muted-foreground">Loading…</p>}
@@ -36,7 +38,7 @@ export default function TournamentsListPage() {
                 <Card>
                     <CardContent className="py-12 text-center space-y-3">
                         <p className="text-muted-foreground">No tournaments yet.</p>
-                        <Link to="/dashboard/tournaments/new"><Button variant="outline">Create the first one</Button></Link>
+                        {canEdit && <Link to="/dashboard/tournaments/new"><Button variant="outline">Create the first one</Button></Link>}
                     </CardContent>
                 </Card>
             )}

@@ -6,11 +6,13 @@ import { Input } from '@/components/ui/input';
 import { Plus, Filter, Search, ArrowUpDown, Zap } from 'lucide-react';
 import { MatchList } from '@/components/matches/MatchList';
 import { Pagination } from '@/components/ui/Pagination';
+import { useTeamRole } from '@/hooks/useTeamRole';
 
 type SortField = 'date' | 'result' | 'surface';
 type SortOrder = 'asc' | 'desc';
 
 export default function MatchesListPage() {
+    const { canEdit } = useTeamRole();
     const { data: matches, isLoading } = useMatches();
     const [searchTerm, setSearchTerm] = useState('');
     const [filterSurface, setFilterSurface] = useState<string>('all');
@@ -105,7 +107,7 @@ export default function MatchesListPage() {
         <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Matches</h2>
-                <div className="flex gap-2">
+                {canEdit && <div className="flex gap-2">
                     <Link to="/dashboard/matches/quick">
                         <Button>
                             <Zap className="mr-2 h-4 w-4" /> Quick Result
@@ -116,7 +118,7 @@ export default function MatchesListPage() {
                             <Plus className="mr-2 h-4 w-4" /> <span className="hidden sm:inline">New Match</span><span className="sm:hidden">Track</span>
                         </Button>
                     </Link>
-                </div>
+                </div>}
             </div>
 
             {/* Filters and Search */}

@@ -133,6 +133,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setTeamMembership(null);
     };
 
+    const changePassword = async (currentPassword: string, newPassword: string) => {
+        const { user: updated } = await authService.changePassword(currentPassword, newPassword);
+        if (updated) setUser(updated);
+    };
+
     const refreshMembership = async () => {
         if (user) {
             const membership = await teamService.getUserTeamMembership(user.id);
@@ -148,6 +153,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         signUp,
         signIn,
         signOut,
+        changePassword,
         refreshMembership,
     };
 

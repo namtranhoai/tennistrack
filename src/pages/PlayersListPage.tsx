@@ -7,11 +7,13 @@ import { PlayerTable } from '@/components/players/PlayerTable';
 import { PlayerForm } from '@/components/players/PlayerForm';
 import { Pagination } from '@/components/ui/Pagination';
 import { useTeamStandings } from '@/hooks/useRatings';
+import { useTeamRole } from '@/hooks/useTeamRole';
 
 type SortField = 'name' | 'elo' | 'date';
 type SortOrder = 'asc' | 'desc';
 
 export default function PlayersListPage() {
+    const { canEdit } = useTeamRole();
     const { data: players, isLoading } = usePlayers();
     const { standings } = useTeamStandings();
     const [searchTerm, setSearchTerm] = useState('');
@@ -97,9 +99,9 @@ export default function PlayersListPage() {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Players</h2>
-                <Button onClick={handleAdd}>
+                {canEdit && <Button onClick={handleAdd}>
                     <Plus className="mr-2 h-4 w-4" /> Add Player
-                </Button>
+                </Button>}
             </div>
 
             {/* Search and Sort */}
@@ -139,7 +141,7 @@ export default function PlayersListPage() {
             <PlayerTable
                 players={paginatedPlayers}
                 isLoading={isLoading}
-                onEdit={handleEdit}
+                onEdit={canEdit ? handleEdit : undefined}
                 standings={standings}
             />
 
