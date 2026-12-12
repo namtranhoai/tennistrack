@@ -34,6 +34,9 @@ services:
       HOST: 0.0.0.0
       PORT: 3001
       UPLOAD_DIR: /data/uploads
+      # Activity log: emails that can see ALL activity (comma-separated); team admins always see their own team.
+      SYSTEM_ADMIN_EMAILS: ${SYSTEM_ADMIN_EMAILS:-}
+      ACTIVITY_RETENTION_DAYS: ${ACTIVITY_RETENTION_DAYS:-180}
     volumes:
       - uploads:/data/uploads
     networks:

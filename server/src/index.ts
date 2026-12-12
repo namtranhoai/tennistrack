@@ -62,7 +62,10 @@ await registerPasswordResetRoutes(app);
 
 app.post('/api/query', async request => {
     const userId = await requireUser(request);
-    const data = await executeQuery(userId, request.body as QueryRequest);
+    const req = request.body as QueryRequest;
+    const info: WriteInfo = { ids: [] };
+    const data = await executeQuery(userId, req, info);
+    if (req?.action && req.action !== 'select') logWrite(request, userId, req, info.ids);
     return { data };
 });
 
@@ -86,6 +89,7 @@ app.post('/api/rpc/:name', async request => {
             teamId,
             JSON.stringify(args.p_rows ?? []),
         ]);
+        void logActivity(request, { userId, action: 'rating.recalculate', entity: 'teams', entityId: teamId, teamId, details: { count: rows[0].data } });
         return { data: rows[0].data };
     }
 

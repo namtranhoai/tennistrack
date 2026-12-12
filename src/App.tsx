@@ -8,6 +8,7 @@ import MainLayout from './components/layout/MainLayout';
 import HomePage from './pages/HomePage';
 import SignUpPage from './pages/SignUpPage';
 import LoginPage from './pages/LoginPage';
+import ActivityTracker from './components/activity/ActivityTracker';
 
 // Pages behind sign-in are split into their own chunks and loaded on first visit.
 const ChooseTeamPage = lazy(() => import('./pages/ChooseTeamPage'));
@@ -32,12 +33,14 @@ const QuickResultPage = lazy(() => import('./pages/QuickResultPage'));
 const TournamentsListPage = lazy(() => import('./pages/TournamentsListPage'));
 const TournamentNewPage = lazy(() => import('./pages/TournamentNewPage'));
 const TournamentDetailPage = lazy(() => import('./pages/TournamentDetailPage'));
+const ActivityPage = lazy(() => import('./pages/ActivityPage'));
 const PublicTournamentPage = lazy(() => import('./pages/PublicTournamentPage'));
 
 function App() {
     return (
         <AuthProvider>
             <Router>
+                <ActivityTracker />
                 <Suspense fallback={<PageLoader fullScreen />}>
                     <Routes>
                         {/* Public routes */}
@@ -70,6 +73,7 @@ function App() {
                             <Route path="live" element={<LiveMatchesPage />} />
                             <Route path="live/:matchId" element={<EditorRoute><LiveMatchControlPage /></EditorRoute>} />
                             <Route path="team/admin" element={<TeamAdminPage />} />
+                            <Route path="activity" element={<ActivityPage />} />
                         </Route>
 
                         {/* Redirect unknown routes to home */}

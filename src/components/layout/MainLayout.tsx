@@ -60,9 +60,11 @@ export default function MainLayout() {
         navigate('/login');
     };
 
-    const navItems = isAdmin
-        ? [...navigation, { name: 'Team Admin', href: '/dashboard/team/admin', icon: Settings }]
-        : navigation;
+    const navItems = [
+        ...navigation,
+        ...(isAdmin ? [{ name: 'Team Admin', href: '/dashboard/team/admin', icon: Settings }] : []),
+        ...(activityAccess.data?.allowed ? [{ name: 'Activity', href: '/dashboard/activity', icon: Activity }] : []),
+    ];
 
     return (
         <div className="min-h-screen bg-gray-50 flex">

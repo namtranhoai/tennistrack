@@ -55,6 +55,8 @@ chmod 600 .env
 5. Thử: bấm "Forgot your password?" ở trang đăng nhập. Nếu không nhận được mail, xem `docker logs tennistrack-api` (lỗi từ Resend như key sai hay domain chưa xác minh được ghi ở đó).
 
 Link đặt lại mật khẩu dùng được 1 lần và hết hạn sau 60 phút (`RESET_TOKEN_MINUTES`). Mỗi tài khoản nhận tối đa 1 email mỗi 2 phút.
+| `SYSTEM_ADMIN_EMAILS` | (tuỳ chọn) email được xem **toàn bộ** nhật ký hoạt động, cách nhau bằng dấu phẩy. Admin của team luôn xem được hoạt động của team mình. |
+| `ACTIVITY_RETENTION_DAYS` | (tuỳ chọn) số ngày giữ nhật ký hoạt động, mặc định `180` |
 
 ## 3. Tạo bảng
 
