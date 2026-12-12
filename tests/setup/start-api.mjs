@@ -45,6 +45,8 @@ const child = spawn(process.execPath, [path.join(SERVER, 'node_modules', 'tsx', 
         COOKIE_SECURE: 'false',
         UPLOAD_DIR: uploads,
         LOG_LEVEL: process.env.E2E_API_LOG_LEVEL || 'warn',
+        // The system admin used by tests/system-admin.spec.ts
+        SYSTEM_ADMIN_EMAILS: 'e2e-system@tennistrack.test',
     },
     stdio: 'inherit',
 });

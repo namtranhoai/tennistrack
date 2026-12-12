@@ -26,6 +26,8 @@ create table if not exists app_users (
 alter table app_users add column if not exists must_change_password boolean not null default false;
 -- Bumped on every password change; sessions signed with an older value stop working.
 alter table app_users add column if not exists session_version integer not null default 0;
+-- Set when a system admin locks the account: it cannot sign in until unlocked.
+alter table app_users add column if not exists locked_at timestamptz;
 
 -- "Forgot password" links. Only a SHA-256 of the token is kept; a token works
 -- once and expires (see server/src/passwordReset.ts).

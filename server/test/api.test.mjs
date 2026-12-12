@@ -42,7 +42,7 @@ async function main() {
     await new Promise(r => fakeResend.listen(3902, '127.0.0.1', r));
     server = spawn(process.execPath, [`${SERVER}/node_modules/tsx/dist/cli.mjs`, `${SERVER}/src/index.ts`], {
         env: { ...process.env, DATABASE_URL: url, JWT_SECRET: 'x'.repeat(40), PORT: '3901', COOKIE_SECURE: 'false', UPLOAD_DIR: path.join(SERVER, 'test', '.uploads'), LOG_LEVEL: 'warn',
-            RESEND_API_KEY: 're_test_key', MAIL_FROM: 'TennisTrack <no-reply@x.test>', APP_URL: 'http://app.test', RESEND_API_URL: 'http://127.0.0.1:3902' },
+            RESEND_API_KEY: 're_test_key', MAIL_FROM: 'TennisTrack <no-reply@x.test>', APP_URL: 'http://app.test', SYSTEM_ADMIN_EMAILS: 'old@x.test', RESEND_API_URL: 'http://127.0.0.1:3902' },
         stdio: ['ignore', 'inherit', 'inherit'],
     });
     for (let i = 0; i < 60; i++) {
@@ -57,7 +57,7 @@ function session() {
     const call = async (method, path, body) => {
         const res = await fetch(API + path, {
             method,
-            headers: body ? { 'content-type': 'application/json', cookie } : { cookie },
+            headers: { ...(body ? { 'content-type': 'application/json' } : {}), cookie: cookieHeader() },
             body: body ? JSON.stringify(body) : undefined,
         });
         for (const set of res.headers.getSetCookie()) {
@@ -82,7 +82,7 @@ async function check(name, fn) {
 
 async function run() {
     const A = session(), B = session(), anon = session();
-    let teamId, p1, p2, matchId, setId, mpA, tid, token, bMembership, newSession;
+    let teamId, p1, p2, matchId, setId, mpA, tid, token, bMembership, newSession, sys;
 
     await check('signup + me', async () => {
         const r = await A.call('POST', '/api/auth/signup', { email: 'a@x.test', password: 'secret1', full_name: 'Alice' });
@@ -427,7 +427,7 @@ async function run() {
         assert.equal(guestView.path, '/t/:token'); assert.equal(guestView.entity_id, String(tid));
         assert.ok(guestView.ip === null || /\.0$|::$/.test(guestView.ip), `ip shortened: ${guestView.ip}`);
         assert.ok(!ev.some(e => e.path === '/'), 'home-page guest (no team) is not shown to a team admin');
-        const playerCreate = ev.find(e => e.action === 'create' && e.entity === 'players');
+        const playerCreate = ev.find(e => e.action === 'create' && e.entity === 'players' && e.user_name === 'Alice');
         assert.equal(playerCreate.actor_type, 'admin'); assert.equal(playerCreate.user_name, 'Alice');
         assert.ok(ev.some(e => e.action === 'update' && e.entity === 'players' && e.details.columns.includes('level')));
         assert.ok(ev.some(e => e.action === 'delete' && e.entity === 'matches' && e.entity_id === String(matchId)));
@@ -466,6 +466,89 @@ async function run() {
         assert.ok(all.json.data.events.some(e => e.user_email === 'a@x.test'));
         const none = await O.call('GET', '/api/activity?team=none');
         assert.ok(none.json.data.events.every(e => e.team_id === null));
+        sys = O;
+    });
+    await check('system admin: sees every team and account, others cannot', async () => {
+        assert.equal((await sys.call('GET', '/api/system/access')).json.data.system, true);
+        assert.equal((await A.call('GET', '/api/system/access')).json.data.system, false);
+        assert.equal((await A.call('GET', '/api/system/teams')).status, 403, 'team admin is not a system admin');
+        assert.equal((await A.call('GET', '/api/system/users')).status, 403);
+        assert.equal((await session().call('GET', '/api/system/teams')).status, 401);
+        const D = session();
+        await D.call('POST', '/api/auth/signup', { email: 'd@x.test', password: 'secret4', full_name: 'Dan' });
+        await D.q({ table: 'teams', action: 'insert', values: { name: 'Other Club', created_by: (await D.call('GET', '/api/auth/me')).json.user.id } });
+        const teams = await sys.call('GET', '/api/system/teams');
+        assert.equal(teams.status, 200, JSON.stringify(teams.json));
+        const mine = teams.json.data.find(t => t.id === teamId);
+        assert.ok(mine && mine.members >= 2 && mine.admins === 1 && mine.players >= 1, JSON.stringify(mine));
+        assert.ok(teams.json.data.some(t => t.name === 'Other Club'));
+        const users = await sys.call('GET', '/api/system/users?q=NEW@');
+        assert.equal(users.json.data.users.length, 1);
+        assert.equal(users.json.data.users[0].team_id, teamId);
+        assert.equal(users.json.data.users[0].role, 'viewer');
+        const noTeam = (await sys.call('GET', '/api/system/users?filter=no_team')).json.data.users.map(u => u.email);
+        assert.ok(noTeam.includes('c@x.test') && noTeam.includes('old@x.test') && !noTeam.includes('a@x.test'), noTeam.join());
+        assert.equal((await sys.call('GET', '/api/system/users?q=old')).json.data.users[0].is_system_admin, true);
+    });
+    await check('system admin: manages any team through the team routes', async () => {
+        const list = await sys.call('GET', `/api/teams/${teamId}/members`);
+        assert.equal(list.status, 200, JSON.stringify(list.json));
+        const neo = list.json.data.find(m => m.email === 'new@x.test');
+        const r = await sys.call('PATCH', `/api/teams/${teamId}/members/${neo.id}`, { role: 'member' });
+        assert.equal(r.status, 200, JSON.stringify(r.json));
+        assert.equal(r.json.data.role, 'member');
+        assert.equal((await sys.call('GET', '/api/teams/00000000-0000-0000-0000-000000000000/members')).status, 404);
+    });
+    await check('system admin: reset password and lock accounts, logged', async () => {
+        const all = (await sys.call('GET', '/api/system/users?limit=500')).json.data.users;
+        const id = email => all.find(u => u.email === email).id;
+        // Accounts without a team (no team admin can help them)
+        const r = await sys.call('POST', `/api/system/users/${id('c@x.test')}/reset-password`);
+        assert.equal(r.status, 200, JSON.stringify(r.json));
+        assert.ok(r.json.data.temp_password.length >= 8);
+        assert.equal((await sys.call('GET', '/api/system/users?q=c@x.test')).json.data.users[0].must_change_password, true);
+        assert.equal((await A.call('POST', `/api/system/users/${id('c@x.test')}/reset-password`)).status, 403);
+        assert.equal((await sys.call('POST', `/api/system/users/${id('old@x.test')}/reset-password`)).status, 400, 'not yourself');
+        // Lock: sessions end, sign-in refused; unlock lifts it
+        const neoId = id('new@x.test');
+        const N = session();
+        const c = new pgPkg.Client({ connectionString: url });
+        await c.connect();
+        await c.query("update app_users set password_hash = $1, must_change_password = false where email = 'new@x.test'", [(await import('bcryptjs')).default.hashSync('pw-neo-1', 10)]);
+        await c.end();
+        const lk = await sys.call('POST', `/api/system/users/${neoId}/lock`, { locked: true, reason: 'left the club' });
+        assert.equal(lk.status, 200, JSON.stringify(lk.json));
+        assert.ok(lk.json.data.locked_at);
+        const l = await N.call('POST', '/api/auth/login', { email: 'new@x.test', password: 'pw-neo-1' });
+        assert.equal(l.status, 403); assert.equal(l.json.code, 'account_locked');
+        const mailsBefore = sentMail.length;
+        const pc = new pgPkg.Client({ connectionString: url });
+        await pc.connect();
+        await pc.query("update password_reset_tokens set created_at = now() - interval '1 hour'");
+        await pc.end();
+        await session().call('POST', '/api/auth/forgot-password', { email: 'new@x.test' });
+        await sleep(400);
+        assert.equal(sentMail.length, mailsBefore, 'no reset email for a locked account');
+        const team = (await A.call('GET', `/api/teams/${teamId}/members`)).json.data.find(m => m.email === 'new@x.test');
+        assert.equal(team.locked, true, 'team admin sees the lock');
+        const ul = await sys.call('POST', `/api/system/users/${neoId}/lock`, { locked: false });
+        assert.equal(ul.json.data.locked_at, null);
+        assert.equal((await sys.call('POST', `/api/system/users/${neoId}/lock`, {})).status, 400);
+        await new Promise(r => setTimeout(r, 300));
+        const ev = (await sys.call('GET', '/api/activity?kind=admin&limit=200')).json.data.events;
+        const actions = ev.map(e => e.action);
+        for (const a of ['system.password_reset', 'system.account_lock', 'system.account_unlock', 'team.member_role', 'team.password_reset', 'team.member_add']) {
+            assert.ok(actions.includes(a), `${a} logged: ${actions.join()}`);
+        }
+        const lock = ev.find(e => e.action === 'system.account_lock');
+        assert.equal(lock.details.reason, 'left the club'); assert.equal(lock.details.as_system_admin, true);
+        assert.equal(lock.team_id, teamId, 'filed under the account\'s team');
+        assert.equal(lock.user_email, 'old@x.test');
+        const role = ev.find(e => e.action === 'team.member_role');
+        assert.equal(role.details.as_system_admin, true); assert.deepEqual(role.details.role, { from: 'viewer', to: 'member' });
+        const teamLog = (await A.call('GET', '/api/activity?kind=admin&limit=200')).json.data.events;
+        assert.ok(teamLog.some(e => e.action === 'system.account_lock'), 'team admin sees support actions on their team');
+        assert.ok(teamLog.every(e => e.team_id === teamId));
     });
     await check('logout', async () => {
         await A.call('POST', '/api/auth/logout');

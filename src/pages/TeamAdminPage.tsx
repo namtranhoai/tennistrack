@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Copy, KeyRound, UserPlus, X } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft, Copy, KeyRound, UserPlus, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { listTeams } from '../services/systemService';
 import * as teamService from '../services/teamService';
 import type { ManagedMember, TeamRole } from '../services/teamService';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '../services/teamService';
@@ -79,8 +82,13 @@ function RoleSelect({ value, onChange, disabled, label }: { value: TeamRole; onC
 
 export default function TeamAdminPage() {
     const { teamMembership, user } = useAuth();
-    const teamId = teamMembership?.team_id;
-    const isAdmin = teamMembership?.role === 'admin';
+    // /system/teams/:teamId: a system admin managing any team (the server checks it).
+    const { teamId: systemTeamId } = useParams<{ teamId?: string }>();
+    const systemMode = !!systemTeamId;
+    const teamId = systemTeamId ?? teamMembership?.team_id;
+    const isAdmin = systemMode || teamMembership?.role === 'admin';
+    const { data: systemTeams } = useQuery({ queryKey: ['system-teams'], queryFn: listTeams, enabled: systemMode });
+    const teamName = systemMode ? systemTeams?.find(t => t.id === systemTeamId)?.name : null;
 
     const [members, setMembers] = useState<ManagedMember[]>([]);
     const [loading, setLoading] = useState(true);
@@ -183,7 +191,7 @@ export default function TeamAdminPage() {
         }
     };
 
-    if (!teamMembership || !isAdmin) {
+    if (!isAdmin || (!systemMode && !teamMembership)) {
         return (
             <div className="max-w-4xl mx-auto px-4 py-8">
                 <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded-lg">
@@ -227,6 +235,11 @@ export default function TeamAdminPage() {
                                 {displayName(member)}
                                 {isSelf && <span className="px-2 py-0.5 text-xs bg-[#132d24] text-white rounded">You</span>}
                                 {inactive && <span className="px-2 py-0.5 text-xs bg-gray-200 text-gray-600 rounded">Inactive</span>}
+                                {member.locked && (
+                                    <span className="px-2 py-0.5 text-xs bg-red-100 text-red-800 rounded" title="Locked by a system admin: cannot sign in">
+                                        Locked
+                                    </span>
+                                )}
                                 {member.must_change_password && (
                                     <span className="px-2 py-0.5 text-xs bg-amber-100 text-amber-800 rounded" title="Has a temporary password and must choose a new one at next sign-in">
                                         Temporary password
@@ -322,8 +335,19 @@ export default function TeamAdminPage() {
         <div className="max-w-6xl mx-auto px-0 sm:px-4 py-4 sm:py-8">
             <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Team Management</h1>
-                    <p className="text-gray-600">Manage members, roles, passwords and membership requests</p>
+                    {systemMode && (
+                        <Link to="/system" className="mb-2 inline-flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900">
+                            <ArrowLeft className="h-4 w-4" /> All teams
+                        </Link>
+                    )}
+                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
+                        {systemMode ? teamName ?? 'Team' : 'Team Management'}
+                    </h1>
+                    <p className="text-gray-600">
+                        {systemMode
+                            ? 'You are managing this team as system admin. Changes are recorded in the activity log.'
+                            : 'Manage members, roles, passwords and membership requests'}
+                    </p>
                 </div>
                 <button
                     onClick={() => setShowAdd(s => !s)}

@@ -28,6 +28,7 @@ import { randomUUID } from 'node:crypto';
 import { pool } from './db.js';
 import { sessionUserId, requireUser } from './auth.js';
 import { ApiError, type QueryRequest } from './query.js';
+import { isSystemAdmin } from './systemAdmin.js';
 
 const VISITOR_COOKIE = 'tt_vid';
 const VISITOR_MAX_AGE = 60 * 60 * 24 * 365;
@@ -48,15 +49,6 @@ export interface ActivityEvent {
     userId?: string | null;
     /** Overrides the actor type (e.g. a failed sign-in is a guest). */
     actorType?: ActorType;
-}
-
-function systemAdminEmails(): Set<string> {
-    return new Set(
-        (process.env.SYSTEM_ADMIN_EMAILS || '')
-            .split(',')
-            .map(s => s.trim().toLowerCase())
-            .filter(Boolean)
-    );
 }
 
 /** 203.0.113.42 -> 203.0.113.0, 2001:db8:1:2:3::9 -> 2001:db8:1:: */
@@ -203,8 +195,7 @@ async function accessOf(userId: string): Promise<{ all: boolean; teams: { id: st
          order by t.name`,
         [userId]
     );
-    const { rows: u } = await pool.query('select email from app_users where id = $1', [userId]);
-    const all = !!u[0] && systemAdminEmails().has(String(u[0].email).toLowerCase());
+    const all = await isSystemAdmin(userId);
     let teams = rows;
     if (all) teams = (await pool.query('select id, name from teams order by name')).rows;
     return { all, teams };
@@ -309,6 +300,7 @@ export async function registerActivityRoutes(app: FastifyInstance) {
         if (kind === 'auth') where.push(`a.action like 'auth.%'`);
         else if (kind === 'view') where.push(`a.action = 'page.view'`);
         else if (kind === 'change') where.push(`a.action in ('create', 'save', 'update', 'delete')`);
+        else if (kind === 'admin') where.push(`(a.action like 'team.%' or a.action like 'system.%')`);
         else if (kind) where.push(`a.action = ${p(kind)}`);
 
         const person = str(qs.user);
@@ -332,12 +324,16 @@ export async function registerActivityRoutes(app: FastifyInstance) {
         const eventsSql = `
             select a.id, a.occurred_at, a.actor_type, a.user_id, a.visitor_id, a.team_id, t.name as team_name,
                    a.action, a.entity, a.entity_id, a.path, a.ip, a.user_agent, a.details,
-                   coalesce(pr.full_name, u.full_name) as user_name
-                   ${showEmail ? ', u.email::text as user_email' : ''}
+                   coalesce(pr.full_name, u.full_name) as user_name,
+                   coalesce(tp.full_name, tu.full_name, tu.email::text) as target_name
+                   ${showEmail ? ', u.email::text as user_email, tu.email::text as target_email' : ''}
             from activity_log a
             left join app_users u on u.id = a.user_id
             left join profiles pr on pr.id = a.user_id
             left join teams t on t.id = a.team_id
+            -- Member and account admin actions name the person they changed.
+            left join app_users tu on tu.id = nullif(a.details->>'target_user_id', '')::uuid
+            left join profiles tp on tp.id = tu.id
             ${cond}
             order by a.occurred_at desc, a.id desc
             limit ${limit} offset ${offset}`;

@@ -33,7 +33,7 @@ interface UserRow {
     must_change_password?: boolean;
 }
 
-export const USER_COLS = 'id, email, full_name, created_at, must_change_password, session_version';
+export const USER_COLS = 'id, email, full_name, created_at, must_change_password, session_version, locked_at';
 
 export function toPublicUser(row: UserRow): PublicUser {
     return {
@@ -84,7 +84,8 @@ export async function issueSession(reply: FastifyReply, userId: string, sessionV
 
 /**
  * Returns the signed-in user's id, or null. A session stops working once the
- * account's password changes (session_version is bumped) or the account is gone.
+ * account's password changes (session_version is bumped), the account is
+ * locked by a system admin, or the account is gone.
  */
 export async function sessionUserId(request: FastifyRequest): Promise<string | null> {
     const token = request.cookies[COOKIE];
@@ -99,8 +100,8 @@ export async function sessionUserId(request: FastifyRequest): Promise<string | n
     } catch {
         return null;
     }
-    const { rows } = await pool.query('select session_version from app_users where id = $1', [sub]);
-    if (!rows[0] || rows[0].session_version !== sv) return null;
+    const { rows } = await pool.query('select session_version, locked_at from app_users where id = $1', [sub]);
+    if (!rows[0] || rows[0].session_version !== sv || rows[0].locked_at) return null;
     return sub;
 }
 
@@ -144,6 +145,7 @@ export async function registerAuthRoutes(app: FastifyInstance) {
             ]);
             await client.query('commit');
             await issueSession(reply, rows[0].id, rows[0].session_version);
+            void logActivity(request, { action: 'auth.signup', userId: rows[0].id });
             return { user: toPublicUser(rows[0]) };
         } catch (err) {
             await client.query('rollback');
@@ -164,6 +166,10 @@ export async function registerAuthRoutes(app: FastifyInstance) {
         const row = rows[0];
         // Accept both bcrypt prefixes ($2a$/$2b$): accounts imported from the old system use $2a$.
         const ok = row && row.password_hash ? await bcrypt.compare(password, row.password_hash) : false;
+        if (ok && row.locked_at) {
+            void logActivity(request, { action: 'auth.login_locked', userId: row.id, actorType: 'guest' });
+            throw new ApiError(403, 'This account is locked. Contact the administrator.', 'account_locked');
+        }
         if (!ok) {
             // Only failures against a real account are kept (to spot password guessing on it).
             if (row) void logActivity(request, { action: 'auth.login_failed', userId: row.id, actorType: 'guest' });
@@ -171,6 +177,7 @@ export async function registerAuthRoutes(app: FastifyInstance) {
         }
         await pool.query('update app_users set last_sign_in_at = now() where id = $1', [row.id]);
         await issueSession(reply, row.id, row.session_version);
+        void logActivity(request, { action: 'auth.login', userId: row.id });
         return { user: toPublicUser(row) };
     });
 
@@ -191,10 +198,13 @@ export async function registerAuthRoutes(app: FastifyInstance) {
         );
         // Other devices are signed out; this one gets a fresh session.
         await issueSession(reply, userId, updated[0].session_version);
+        void logActivity(request, { action: 'auth.change_password', userId });
         return { user: toPublicUser(updated[0]) };
     });
 
-    app.post('/api/auth/logout', async (_request, reply) => {
+    app.post('/api/auth/logout', async (request, reply) => {
+        const userId = await sessionUserId(request);
+        if (userId) await logActivity(request, { action: 'auth.logout', userId });
         reply.clearCookie(COOKIE, { path: '/' });
         return { ok: true };
     });

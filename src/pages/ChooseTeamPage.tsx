@@ -1,8 +1,9 @@
 import { useState, useEffect, FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import * as teamService from '../services/teamService';
 import type { Tables } from '../types/db';
+import { useSystemAccess } from '../hooks/useSystemAccess';
 
 type Team = Tables<'teams'>;
 
@@ -16,6 +17,7 @@ export default function ChooseTeamPage() {
     const [loadingTeams, setLoadingTeams] = useState(false);
     const { user, teamMembership, refreshMembership, loading: authLoading } = useAuth();
     const navigate = useNavigate();
+    const { isSystemAdmin } = useSystemAccess();
 
     // Redirect logic based on membership status
     useEffect(() => {
@@ -118,6 +120,15 @@ export default function ChooseTeamPage() {
                             <h1 className="text-3xl font-bold text-gray-900 mb-2">Choose Your Team</h1>
                             <p className="text-gray-600">Create a new team or join an existing one</p>
                         </div>
+
+                        {isSystemAdmin && (
+                            <Link
+                                to="/system"
+                                className="mb-6 block rounded-lg border border-[#132d24] bg-[#132d24]/5 px-4 py-3 text-center text-sm font-semibold text-[#132d24] hover:bg-[#132d24]/10"
+                            >
+                                You are a system admin: open the System Admin console
+                            </Link>
+                        )}
 
                         <div className="grid md:grid-cols-2 gap-6">
                             <button

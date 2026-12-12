@@ -42,6 +42,8 @@ chmod 600 .env
 | --- | --- |
 | `DATABASE_URL` | `postgresql://tennistrack:MAT_KHAU_MANH@postgresql:5432/tennistrack` |
 | `JWT_SECRET` | chuỗi ngẫu nhiên: `openssl rand -hex 32` |
+| `SYSTEM_ADMIN_EMAILS` | (tuỳ chọn) email của **super admin**, cách nhau bằng dấu phẩy. Super admin mở được trang `/system`: xem mọi team và mọi tài khoản, quản lý thành viên của bất kỳ team nào, reset mật khẩu, khoá / mở khoá tài khoản, và xem **toàn bộ** nhật ký hoạt động. Mọi thao tác đều được ghi vào nhật ký. Admin của team luôn xem được hoạt động của team mình. |
+| `ACTIVITY_RETENTION_DAYS` | (tuỳ chọn) số ngày giữ nhật ký hoạt động, mặc định `180` |
 | `RESEND_API_KEY` | (tuỳ chọn) API key của Resend, dùng cho email "Quên mật khẩu" |
 | `MAIL_FROM` | (tuỳ chọn) người gửi, ví dụ `TennisTrack <no-reply@namtran.ca>`; domain phải được xác minh trong Resend |
 | `APP_URL` | (tuỳ chọn) địa chỉ công khai của app, ví dụ `https://tennistrack.namtran.ca`; link trong email trỏ về đây |

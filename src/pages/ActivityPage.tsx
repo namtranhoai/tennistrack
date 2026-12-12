@@ -86,6 +86,18 @@ function entityLink(e: ActivityEvent): string | null {
     return null;
 }
 
+function target(e: ActivityEvent, fallback: string): string {
+    return e.target_name || e.target_email || fallback;
+}
+
+function asSys(e: ActivityEvent): string {
+    return e.details?.as_system_admin ? ' (as system admin)' : '';
+}
+
+function roleText(e: ActivityEvent): string {
+    return typeof e.details?.role === 'string' ? ` as ${e.details.role}` : '';
+}
+
 function describe(e: ActivityEvent): string {
     const thing = ENTITY_LABEL[e.entity ?? ''] ?? e.entity ?? 'item';
     const count = e.details?.count ?? 1;
@@ -103,6 +115,35 @@ function describe(e: ActivityEvent): string {
             return 'Signed out';
         case 'auth.signup':
             return 'Created an account';
+        case 'auth.login_locked':
+            return 'Sign-in refused (account locked)';
+        case 'auth.change_password':
+            return 'Changed own password';
+        case 'auth.password_reset_email':
+            return 'Reset own password with an email link';
+        case 'team.member_add':
+            return `Added ${target(e, 'a member')} (new account)${roleText(e)}${asSys(e)}`;
+        case 'team.member_approve':
+            return `Approved ${target(e, 'a member')}${roleText(e)}${asSys(e)}`;
+        case 'team.member_reject':
+            return `Rejected the join request of ${target(e, 'someone')}${asSys(e)}`;
+        case 'team.member_role': {
+            const r = e.details?.role as { from?: string; to?: string } | undefined;
+            return `${r?.to ? `Changed the role of ${target(e, 'a member')}: ${r.from} → ${r.to}` : `Changed ${target(e, 'a member')}`}${asSys(e)}`;
+        }
+        case 'team.member_activate':
+            return `Activated ${target(e, 'a member')}${asSys(e)}`;
+        case 'team.member_deactivate':
+            return `Deactivated ${target(e, 'a member')}${asSys(e)}`;
+        case 'team.member_remove':
+            return `Removed ${target(e, 'a member')} from the team${asSys(e)}`;
+        case 'team.password_reset':
+        case 'system.password_reset':
+            return `Reset the password of ${target(e, 'a member')}${asSys(e)}`;
+        case 'system.account_lock':
+            return `Locked the account of ${target(e, 'someone')}${asSys(e)}${e.details?.reason ? `: ${e.details.reason}` : ''}`;
+        case 'system.account_unlock':
+            return `Unlocked the account of ${target(e, 'someone')}${asSys(e)}`;
         case 'rating.recalculate':
             return 'Recalculated ratings';
         case 'create':
@@ -269,6 +310,7 @@ export default function ActivityPage() {
                     <option value="auth.login_failed">Failed sign-ins</option>
                     <option value="view">Page views</option>
                     <option value="change">Changes (create, edit, delete)</option>
+                    <option value="admin">Member and account admin</option>
                 </select>
                 {showTeamPicker && (
                     <select aria-label="Team" className={selectClass} value={team} onChange={e => setFilter(() => setTeam(e.target.value))}>

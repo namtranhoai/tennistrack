@@ -16,6 +16,7 @@ import { pool } from './db.js';
 import { ApiError } from './query.js';
 import { USER_COLS, checkNewPassword, hashPassword, issueSession, toPublicUser } from './auth.js';
 import { mailEnabled, sendMail } from './mail.js';
+import { logActivity } from './activity.js';
 
 const TOKEN_MINUTES = Number(process.env.RESET_TOKEN_MINUTES || 60);
 /** One email per account per this many seconds, whatever the IP. */
@@ -31,9 +32,10 @@ function escapeHtml(s: string) {
 }
 
 async function createAndSend(email: string, log: FastifyBaseLogger) {
-    const { rows } = await pool.query('select id, full_name from app_users where email = $1', [email]);
+    const { rows } = await pool.query('select id, full_name, locked_at from app_users where email = $1', [email]);
     const user = rows[0];
-    if (!user) return;
+    // Locked accounts (by a system admin) get no link: it could not be used to sign in anyway.
+    if (!user || user.locked_at) return;
     await pool.query('delete from password_reset_tokens where expires_at < now() - interval \'1 day\'');
     const { rowCount: recent } = await pool.query(
         `select 1 from password_reset_tokens where user_id = $1 and created_at > now() - make_interval(secs => $2)`,
@@ -103,12 +105,14 @@ export async function registerPasswordResetRoutes(app: FastifyInstance) {
             const { rows: users } = await client.query(
                 `update app_users set password_hash = $2, must_change_password = false,
                         session_version = session_version + 1, last_sign_in_at = now()
-                 where id = $1 returning ${USER_COLS}`,
+                 where id = $1 and locked_at is null returning ${USER_COLS}`,
                 [rows[0].user_id, await hashPassword(password)]
             );
+            if (!users[0]) throw new ApiError(403, 'This account is locked. Contact the administrator.', 'account_locked');
             await client.query('delete from password_reset_tokens where user_id = $1 and used_at is null', [rows[0].user_id]);
             await client.query('commit');
             await issueSession(reply, users[0].id, users[0].session_version);
+            void logActivity(request, { action: 'auth.password_reset_email', userId: users[0].id });
             return { user: toPublicUser(users[0]) };
         } catch (err) {
             await client.query('rollback');

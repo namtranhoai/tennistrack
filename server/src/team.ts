@@ -1,12 +1,16 @@
 /**
  * Team member management for team admins: list members with their email,
  * add accounts, approve requests, change roles, remove members and reset
- * passwords. Everything here needs the caller to be an active admin of the team.
+ * passwords. Everything here needs the caller to be an active admin of the team,
+ * or a system admin (SYSTEM_ADMIN_EMAILS), who can manage any team.
+ * Every change is written to the activity log (team.* actions).
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { pool } from './db.js';
 import { ApiError } from './query.js';
 import { cleanEmail, generateTempPassword, hashPassword, requireUser } from './auth.js';
+import { logActivity } from './activity.js';
+import { isSystemAdmin } from './systemAdmin.js';
 
 export const ROLES = ['admin', 'member', 'viewer'] as const;
 export type Role = (typeof ROLES)[number];
@@ -25,12 +29,42 @@ function uuidParam(value: unknown, what: string): string {
     return s;
 }
 
-async function requireTeamAdmin(request: FastifyRequest): Promise<{ userId: string; teamId: string }> {
+interface TeamAdmin {
+    userId: string;
+    teamId: string;
+    /** Acting as system admin rather than as an admin of this team. */
+    system: boolean;
+}
+
+async function requireTeamAdmin(request: FastifyRequest): Promise<TeamAdmin> {
     const userId = await requireUser(request);
     const teamId = uuidParam((request.params as Record<string, string>).teamId, 'team id');
     const { rows } = await pool.query('select app_is_admin($1::uuid, $2::uuid) as ok', [teamId, userId]);
-    if (!rows[0]?.ok) throw new ApiError(403, 'Only team admins can manage members', '42501');
-    return { userId, teamId };
+    if (rows[0]?.ok) return { userId, teamId, system: false };
+    if (await isSystemAdmin(userId)) {
+        const { rowCount } = await pool.query('select 1 from teams where id = $1', [teamId]);
+        if (!rowCount) throw new ApiError(404, 'Team not found', 'not_found');
+        return { userId, teamId, system: true };
+    }
+    throw new ApiError(403, 'Only team admins can manage members', '42501');
+}
+
+/** Records a member-management action under the team it changed. */
+function logTeamAction(
+    request: FastifyRequest,
+    who: TeamAdmin,
+    action: string,
+    target: { id: string; user_id: string } | null,
+    details: Record<string, unknown> = {}
+) {
+    void logActivity(request, {
+        userId: who.userId,
+        action,
+        teamId: who.teamId,
+        entity: 'team_members',
+        entityId: target?.id ?? null,
+        details: { ...details, ...(target ? { target_user_id: target.user_id } : {}), ...(who.system ? { as_system_admin: true } : {}) },
+    });
 }
 
 interface MembershipRow {
@@ -63,7 +97,7 @@ async function assertNoOtherTeam(userId: string, teamId: string) {
 const MEMBER_SELECT = `
     select tm.id, tm.team_id, tm.user_id, tm.role, tm.status, tm.is_active, tm.created_at,
            u.email, coalesce(p.full_name, u.full_name) as full_name,
-           u.last_sign_in_at, u.must_change_password
+           u.last_sign_in_at, u.must_change_password, u.locked_at is not null as locked
     from team_members tm
     join app_users u on u.id = tm.user_id
     left join profiles p on p.id = tm.user_id`;
@@ -94,7 +128,8 @@ export async function registerTeamRoutes(app: FastifyInstance) {
     // An existing account must have asked to join this team first: an admin cannot
     // pull in (and then reset the password of) an account that never asked to join.
     app.post('/api/teams/:teamId/members', async (request, reply) => {
-        const { teamId } = await requireTeamAdmin(request);
+        const who = await requireTeamAdmin(request);
+        const { teamId } = who;
         const body = (request.body ?? {}) as Record<string, unknown>;
         const email = cleanEmail(body.email);
         const role = cleanRole(body.role, 'member');
@@ -126,6 +161,7 @@ export async function registerTeamRoutes(app: FastifyInstance) {
                     [own[0].id, role]
                 );
                 await client.query('commit');
+                logTeamAction(request, who, 'team.member_approve', { id: own[0].id, user_id: userId }, { role });
                 return { data: { member: await memberById(own[0].id), temp_password: null, created_account: false } };
             }
 
@@ -146,6 +182,7 @@ export async function registerTeamRoutes(app: FastifyInstance) {
                 [teamId, userId, role]
             );
             await client.query('commit');
+            logTeamAction(request, who, 'team.member_add', { id: m[0].id, user_id: userId }, { role, created_account: true });
             noStore(reply);
             return { data: { member: await memberById(m[0].id), temp_password: tempPassword, created_account: true } };
         } catch (err) {
@@ -158,7 +195,8 @@ export async function registerTeamRoutes(app: FastifyInstance) {
 
     // Change role, approve/reject a request, or (de)activate a member.
     app.patch('/api/teams/:teamId/members/:id', async request => {
-        const { userId, teamId } = await requireTeamAdmin(request);
+        const who = await requireTeamAdmin(request);
+        const { userId, teamId } = who;
         const id = uuidParam((request.params as Record<string, string>).id, 'member id');
         const target = await loadMembership(teamId, id);
         const body = (request.body ?? {}) as Record<string, unknown>;
@@ -190,16 +228,29 @@ export async function registerTeamRoutes(app: FastifyInstance) {
         }
         if (!sets.length) throw new ApiError(400, 'Nothing to change');
         await pool.query(`update team_members set ${sets.join(', ')} where id = $1`, params);
+        const changes: Record<string, unknown> = {};
+        if (body.role !== undefined && body.role !== target.role) changes.role = { from: target.role, to: body.role };
+        if (body.is_active !== undefined) changes.is_active = body.is_active;
+        if (body.status !== undefined) changes.status = body.status;
+        const action =
+            body.status === 'approved' ? 'team.member_approve'
+            : body.status === 'rejected' ? 'team.member_reject'
+            : body.is_active === false ? 'team.member_deactivate'
+            : body.is_active === true ? 'team.member_activate'
+            : 'team.member_role';
+        logTeamAction(request, who, action, target, changes);
         return { data: await memberById(id) };
     });
 
     // Remove someone from the team. Their account stays; they can ask to join again.
     app.delete('/api/teams/:teamId/members/:id', async request => {
-        const { userId, teamId } = await requireTeamAdmin(request);
+        const who = await requireTeamAdmin(request);
+        const { userId, teamId } = who;
         const id = uuidParam((request.params as Record<string, string>).id, 'member id');
         const target = await loadMembership(teamId, id);
         if (target.user_id === userId) throw new ApiError(400, 'You cannot remove yourself from the team', 'self_change');
         await pool.query('delete from team_members where id = $1', [id]);
+        logTeamAction(request, who, 'team.member_remove', target, { role: target.role });
         return { data: { ok: true } };
     });
 
@@ -207,11 +258,15 @@ export async function registerTeamRoutes(app: FastifyInstance) {
     // they must pick their own password at next sign-in. The password is shown
     // once to the admin and never stored or logged in plain text.
     app.post('/api/teams/:teamId/members/:id/reset-password', async (request, reply) => {
-        const { userId, teamId } = await requireTeamAdmin(request);
+        const who = await requireTeamAdmin(request);
+        const { userId, teamId } = who;
         const id = uuidParam((request.params as Record<string, string>).id, 'member id');
         const target = await loadMembership(teamId, id);
         if (target.user_id === userId) {
             throw new ApiError(400, 'Use "Change password" to change your own password', 'self_change');
+        }
+        if (await isSystemAdmin(target.user_id)) {
+            throw new ApiError(403, 'A system admin\'s password can only be changed by themselves', 'system_admin');
         }
         if (target.status !== 'approved') {
             throw new ApiError(400, 'Only approved members can have their password reset', 'not_member');
@@ -222,6 +277,7 @@ export async function registerTeamRoutes(app: FastifyInstance) {
              where id = $1`,
             [target.user_id, await hashPassword(tempPassword)]
         );
+        logTeamAction(request, who, 'team.password_reset', target);
         noStore(reply);
         return { data: { temp_password: tempPassword } };
     });

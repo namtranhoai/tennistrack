@@ -9,8 +9,10 @@ import path from 'node:path';
 import { pool } from './db.js';
 import { registerAuthRoutes, requireUser } from './auth.js';
 import { registerTeamRoutes } from './team.js';
+import { registerSystemRoutes } from './system.js';
+import { ApiError, executeQuery, loadColumns, type QueryRequest, type WriteInfo } from './query.js';
+import { logActivity, logWrite, registerActivityRoutes } from './activity.js';
 import { registerPasswordResetRoutes } from './passwordReset.js';
-import { ApiError, executeQuery, loadColumns, type QueryRequest } from './query.js';
 
 const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || './uploads');
 const MAX_AVATAR_BYTES = 3 * 1024 * 1024;
@@ -58,6 +60,8 @@ app.get('/api/health', async () => {
 
 await registerAuthRoutes(app);
 await registerTeamRoutes(app);
+await registerSystemRoutes(app);
+await registerActivityRoutes(app);
 await registerPasswordResetRoutes(app);
 
 app.post('/api/query', async request => {

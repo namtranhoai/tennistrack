@@ -239,6 +239,8 @@ export interface ManagedMember {
     full_name: string | null;
     last_sign_in_at: string | null;
     must_change_password: boolean;
+    /** Locked by a system admin: cannot sign in. */
+    locked?: boolean;
 }
 
 export interface AddMemberResult {

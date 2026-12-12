@@ -5,6 +5,7 @@ import ProtectedRoute from './components/auth/ProtectedRoute';
 import EditorRoute from './components/auth/EditorRoute';
 import PageLoader from './components/layout/PageLoader';
 import MainLayout from './components/layout/MainLayout';
+import SystemLayout from './components/layout/SystemLayout';
 import HomePage from './pages/HomePage';
 import SignUpPage from './pages/SignUpPage';
 import LoginPage from './pages/LoginPage';
@@ -34,6 +35,8 @@ const TournamentsListPage = lazy(() => import('./pages/TournamentsListPage'));
 const TournamentNewPage = lazy(() => import('./pages/TournamentNewPage'));
 const TournamentDetailPage = lazy(() => import('./pages/TournamentDetailPage'));
 const ActivityPage = lazy(() => import('./pages/ActivityPage'));
+const SystemTeamsPage = lazy(() => import('./pages/SystemTeamsPage'));
+const SystemAccountsPage = lazy(() => import('./pages/SystemAccountsPage'));
 const PublicTournamentPage = lazy(() => import('./pages/PublicTournamentPage'));
 
 function App() {
@@ -74,6 +77,13 @@ function App() {
                             <Route path="live/:matchId" element={<EditorRoute><LiveMatchControlPage /></EditorRoute>} />
                             <Route path="team/admin" element={<TeamAdminPage />} />
                             <Route path="activity" element={<ActivityPage />} />
+                        </Route>
+
+                        {/* System admin console (SYSTEM_ADMIN_EMAILS): works without a team */}
+                        <Route path="/system" element={<ProtectedRoute allowNoTeam><SystemLayout /></ProtectedRoute>}>
+                            <Route index element={<SystemTeamsPage />} />
+                            <Route path="accounts" element={<SystemAccountsPage />} />
+                            <Route path="teams/:teamId" element={<TeamAdminPage />} />
                         </Route>
 
                         {/* Redirect unknown routes to home */}
