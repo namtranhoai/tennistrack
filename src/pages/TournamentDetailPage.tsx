@@ -28,10 +28,12 @@ import {
 import { cn } from '@/lib/utils';
 import MatchEditor from '@/components/tournaments/MatchEditor';
 import PairsEditor from '@/components/tournaments/PairsEditor';
+import { useTeamRole } from '@/hooks/useTeamRole';
 
 type Tab = 'schedule' | 'standings' | 'pairs';
 
 export default function TournamentDetailPage() {
+    const { canEdit } = useTeamRole();
     const { id } = useParams<{ id: string }>();
     const tournamentId = parseInt(id || '0', 10);
     const navigate = useNavigate();
@@ -138,18 +140,18 @@ export default function TournamentDetailPage() {
                             <ExternalLink className="h-4 w-4 mr-1" /> Open
                         </a>
                     </>
-                ) : (
+                ) : canEdit ? (
                     <Button size="sm" variant="outline" className="shrink-0" onClick={togglePublic} disabled={setPublicLink.isPending}>
                         <Link2 className="h-4 w-4 mr-1" /> Create public link
                     </Button>
-                )}
+                ) : null}
                 <Button size="sm" variant="outline" className="shrink-0" onClick={() => copy(tournamentAsText(bundle, standings), 'Schedule copied as text')}>
                     <Copy className="h-4 w-4 mr-1" /> Copy as text
                 </Button>
                 <Button size="sm" variant="outline" className="shrink-0" onClick={() => window.print()}>
                     <Printer className="h-4 w-4 mr-1" /> Print / PDF
                 </Button>
-                {t.public_token && (
+{canEdit && t.public_token && (
                     <Button size="sm" variant="ghost" className="shrink-0" onClick={togglePublic} disabled={setPublicLink.isPending}>
                         <Link2Off className="h-4 w-4 mr-1" /> Turn off link
                     </Button>
@@ -163,8 +165,8 @@ export default function TournamentDetailPage() {
 
             {/* Tabs (stick under the phone header while scrolling) */}
             <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] lg:top-0 z-20 -mx-4 px-4 bg-gray-50/95 backdrop-blur sm:mx-0 sm:px-0 print:hidden">
-                <div className="grid grid-cols-3 gap-1 rounded-lg bg-gray-200/70 p-1 my-2">
-                    {(['schedule', 'standings', 'pairs'] as Tab[]).map(key => (
+                <div className={cn('grid gap-1 rounded-lg bg-gray-200/70 p-1 my-2', canEdit ? 'grid-cols-3' : 'grid-cols-2')}>
+                    {((canEdit ? ['schedule', 'standings', 'pairs'] : ['schedule', 'standings']) as Tab[]).map(key => (
                         <button
                             key={key}
                             onClick={() => setTab(key)}
@@ -196,12 +198,12 @@ export default function TournamentDetailPage() {
                         }}
                     />
                 </div>
-                <p className="mb-3 text-sm text-muted-foreground print:hidden">Tap a match to enter its score or change the time and court.</p>
+                {canEdit && <p className="mb-3 text-sm text-muted-foreground print:hidden">Tap a match to enter its score or change the time and court.</p>}
                 <ScheduleList
                     bundle={bundle}
-                    onMatchClick={m => setOpenMatch(prev => (prev === m.match_id ? null : m.match_id))}
+                    onMatchClick={canEdit ? m => setOpenMatch(prev => (prev === m.match_id ? null : m.match_id)) : undefined}
                     renderBelow={m =>
-                        openMatch === m.match_id ? (
+                        canEdit && openMatch === m.match_id ? (
                             <MatchEditor
                                 key={m.match_id}
                                 bundle={bundle}
@@ -222,7 +224,7 @@ export default function TournamentDetailPage() {
                 )}
             </div>
 
-            {tab === 'pairs' && (
+            {canEdit && tab === 'pairs' && (
                 <div className="print:hidden space-y-6">
                     <PairsEditor bundle={bundle} />
                     <div className="rounded-xl border border-red-200 bg-white p-4 flex flex-wrap items-center gap-3">

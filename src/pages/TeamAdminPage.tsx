@@ -1,99 +1,189 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Copy, KeyRound, UserPlus, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import * as teamService from '../services/teamService';
-import type { TeamMemberWithProfile } from '../services/teamService';
+import type { ManagedMember, TeamRole } from '../services/teamService';
+import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '../services/teamService';
+
+const ROLES: TeamRole[] = ['admin', 'member', 'viewer'];
+
+type Confirm =
+    | { action: 'deactivate' | 'activate' | 'remove' | 'reset'; member: ManagedMember }
+    | null;
+
+/** A password shown once to the admin, to hand over privately. */
+interface Handover {
+    title: string;
+    email: string;
+    password: string;
+}
+
+const CONFIRM_TEXT: Record<NonNullable<Confirm>['action'], { title: string; body: string; button: string; danger: boolean }> = {
+    deactivate: {
+        title: 'Confirm Deactivation',
+        body: 'They keep their account but lose access to the team until you activate them again.',
+        button: 'Deactivate',
+        danger: true,
+    },
+    activate: { title: 'Confirm Activation', body: 'They get access to the team again.', button: 'Activate', danger: false },
+    remove: {
+        title: 'Remove from team',
+        body: 'Their membership is deleted. Their account stays, and they can ask to join again.',
+        button: 'Remove',
+        danger: true,
+    },
+    reset: {
+        title: 'Reset password',
+        body: 'They get a new temporary password, are signed out on every device, and must pick their own password at next sign-in.',
+        button: 'Reset password',
+        danger: true,
+    },
+};
+
+function errorText(err: unknown, fallback: string) {
+    return err instanceof Error && err.message ? err.message : fallback;
+}
+
+function displayName(m: ManagedMember) {
+    return m.full_name || m.email;
+}
+
+function RoleBadge({ role, muted }: { role: TeamRole; muted?: boolean }) {
+    const tone = muted
+        ? 'bg-gray-100 text-gray-600'
+        : role === 'admin'
+          ? 'bg-purple-100 text-purple-800'
+          : role === 'viewer'
+            ? 'bg-gray-100 text-gray-700'
+            : 'bg-blue-100 text-blue-800';
+    return <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${tone}`}>{ROLE_LABELS[role]}</span>;
+}
+
+function RoleSelect({ value, onChange, disabled, label }: { value: TeamRole; onChange: (r: TeamRole) => void; disabled?: boolean; label: string }) {
+    return (
+        <select
+            aria-label={label}
+            value={value}
+            disabled={disabled}
+            onChange={e => onChange(e.target.value as TeamRole)}
+            className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm focus:ring-2 focus:ring-[#a3cf08] disabled:opacity-60"
+        >
+            {ROLES.map(r => (
+                <option key={r} value={r}>
+                    {ROLE_LABELS[r]}
+                </option>
+            ))}
+        </select>
+    );
+}
 
 export default function TeamAdminPage() {
-    const [pendingRequests, setPendingRequests] = useState<TeamMemberWithProfile[]>([]);
-    const [teamMembers, setTeamMembers] = useState<TeamMemberWithProfile[]>([]);
+    const { teamMembership, user } = useAuth();
+    const teamId = teamMembership?.team_id;
+    const isAdmin = teamMembership?.role === 'admin';
+
+    const [members, setMembers] = useState<ManagedMember[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [confirmDialog, setConfirmDialog] = useState<{
-        show: boolean;
-        action: 'activate' | 'deactivate' | null;
-        membershipId: string | null;
-        memberName: string | null;
-    }>({ show: false, action: null, membershipId: null, memberName: null });
-    const { teamMembership } = useAuth();
+    const [notice, setNotice] = useState('');
+    const [busy, setBusy] = useState<string | null>(null);
+    const [confirm, setConfirm] = useState<Confirm>(null);
+    const [handover, setHandover] = useState<Handover | null>(null);
+    const [copied, setCopied] = useState(false);
+    const [requestRoles, setRequestRoles] = useState<Record<string, TeamRole>>({});
 
-    useEffect(() => {
-        loadData();
-    }, [teamMembership]);
+    const [showAdd, setShowAdd] = useState(false);
+    const [addEmail, setAddEmail] = useState('');
+    const [addName, setAddName] = useState('');
+    const [addRole, setAddRole] = useState<TeamRole>('member');
 
-    const loadData = async () => {
-        if (!teamMembership || teamMembership.role !== 'admin') {
+    const loadData = useCallback(async () => {
+        if (!teamId || !isAdmin) {
             setLoading(false);
             return;
         }
-
         try {
-            const [requests, members] = await Promise.all([
-                teamService.getPendingRequests(teamMembership.team_id),
-                teamService.getTeamMembers(teamMembership.team_id)
-            ]);
-            setPendingRequests(requests);
-            setTeamMembers(members);
+            setMembers(await teamService.listMembers(teamId));
         } catch (err) {
-            console.error('Error loading data:', err);
-            setError('Failed to load team data');
+            setError(errorText(err, 'Failed to load team data'));
         } finally {
             setLoading(false);
         }
-    };
+    }, [teamId, isAdmin]);
 
-    const handleApprove = async (membershipId: string) => {
-        try {
-            setError('');
-            await teamService.approveMember(membershipId);
-            await loadData();
-        } catch (err: any) {
-            console.error('Error approving member:', err);
-            const errorMessage = err?.message || 'Failed to approve member';
-            const errorCode = err?.code ? ` (Code: ${err.code})` : '';
-            const errorDetails = err?.details ? `\nDetails: ${err.details}` : '';
-            const errorHint = err?.hint ? `\nHint: ${err.hint}` : '';
-            setError(`${errorMessage}${errorCode}${errorDetails}${errorHint}`);
-        }
-    };
+    useEffect(() => {
+        loadData();
+    }, [loadData]);
 
-    const handleReject = async (membershipId: string) => {
+    /** Runs one change, shows its error, and reloads the list. */
+    const run = async (key: string, fn: () => Promise<unknown>, done?: string) => {
+        setError('');
+        setNotice('');
+        setBusy(key);
         try {
-            await teamService.rejectMember(membershipId);
+            await fn();
+            if (done) setNotice(done);
             await loadData();
+            return true;
         } catch (err) {
-            console.error('Error rejecting member:', err);
-            setError('Failed to reject member');
+            setError(errorText(err, 'Something went wrong'));
+            return false;
+        } finally {
+            setBusy(null);
         }
     };
 
-    const showConfirmDialog = (action: 'activate' | 'deactivate', membershipId: string, memberName: string) => {
-        setConfirmDialog({ show: true, action, membershipId, memberName });
+    const handleAdd = async (e: FormEvent) => {
+        e.preventDefault();
+        if (!teamId) return;
+        let result: teamService.AddMemberResult | null = null;
+        const ok = await run('add', async () => {
+            result = await teamService.addMember(teamId, { email: addEmail.trim(), full_name: addName.trim() || undefined, role: addRole });
+        });
+        if (!ok || !result) return;
+        const r = result as teamService.AddMemberResult;
+        setShowAdd(false);
+        setAddEmail('');
+        setAddName('');
+        setAddRole('member');
+        if (r.temp_password) {
+            setHandover({ title: 'Account created', email: r.member.email, password: r.temp_password });
+        } else {
+            setNotice(`${displayName(r.member)} was added to the team as ${ROLE_LABELS[r.member.role]}.`);
+        }
     };
 
-    const handleConfirmAction = async () => {
-        if (!confirmDialog.membershipId || !confirmDialog.action) return;
+    const handleConfirm = async () => {
+        if (!confirm || !teamId) return;
+        const { action, member } = confirm;
+        setConfirm(null);
+        if (action === 'reset') {
+            let password = '';
+            const ok = await run(member.id, async () => {
+                password = await teamService.resetMemberPassword(teamId, member.id);
+            });
+            if (ok) setHandover({ title: 'Password reset', email: member.email, password });
+            return;
+        }
+        if (action === 'remove') {
+            await run(member.id, () => teamService.removeMember(teamId, member.id), `${displayName(member)} was removed from the team.`);
+            return;
+        }
+        await run(member.id, () => teamService.setMemberActive(teamId, member.id, action === 'activate'));
+    };
 
+    const copyPassword = async () => {
+        if (!handover) return;
         try {
-            setError('');
-            if (confirmDialog.action === 'deactivate') {
-                await teamService.deactivateMember(confirmDialog.membershipId);
-            } else {
-                await teamService.activateMember(confirmDialog.membershipId);
-            }
-            await loadData();
-            setConfirmDialog({ show: false, action: null, membershipId: null, memberName: null });
-        } catch (err) {
-            console.error(`Error ${confirmDialog.action}ing member:`, err);
-            setError(`Failed to ${confirmDialog.action} member`);
-            setConfirmDialog({ show: false, action: null, membershipId: null, memberName: null });
+            await navigator.clipboard.writeText(handover.password);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            /* clipboard blocked: the password is still on screen */
         }
     };
 
-    const cancelConfirmDialog = () => {
-        setConfirmDialog({ show: false, action: null, membershipId: null, memberName: null });
-    };
-
-    if (!teamMembership || teamMembership.role !== 'admin') {
+    if (!teamMembership || !isAdmin) {
         return (
             <div className="max-w-4xl mx-auto px-4 py-8">
                 <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded-lg">
@@ -114,47 +204,235 @@ export default function TeamAdminPage() {
         );
     }
 
-    const activeMembers = teamMembers.filter(m => m.is_active !== false);
-    const inactiveMembers = teamMembers.filter(m => m.is_active === false);
+    const pendingRequests = members.filter(m => m.status === 'pending');
+    const approved = members.filter(m => m.status === 'approved');
+    const activeMembers = approved.filter(m => m.is_active !== false);
+    const inactiveMembers = approved.filter(m => m.is_active === false);
+    const confirmText = confirm ? CONFIRM_TEXT[confirm.action] : null;
+
+    const memberRow = (member: ManagedMember, inactive: boolean) => {
+        const isSelf = member.user_id === user?.id;
+        const rowBusy = busy === member.id;
+        return (
+            <tr key={member.id} data-testid="team-member" className={`hover:bg-gray-50 ${inactive ? 'opacity-60' : ''}`}>
+                <td className="px-4 sm:px-6 py-4">
+                    <div className="flex items-center">
+                        <div className={`flex-shrink-0 h-10 w-10 rounded-full flex items-center justify-center ${inactive ? 'bg-gray-300' : 'bg-[#a3cf08]'}`}>
+                            <span className={inactive ? 'text-gray-600 font-semibold' : 'text-[#132d24] font-semibold'}>
+                                {displayName(member)[0].toUpperCase()}
+                            </span>
+                        </div>
+                        <div className="ml-4 min-w-0">
+                            <div className="text-sm font-medium text-gray-900 flex flex-wrap items-center gap-2">
+                                {displayName(member)}
+                                {isSelf && <span className="px-2 py-0.5 text-xs bg-[#132d24] text-white rounded">You</span>}
+                                {inactive && <span className="px-2 py-0.5 text-xs bg-gray-200 text-gray-600 rounded">Inactive</span>}
+                                {member.must_change_password && (
+                                    <span className="px-2 py-0.5 text-xs bg-amber-100 text-amber-800 rounded" title="Has a temporary password and must choose a new one at next sign-in">
+                                        Temporary password
+                                    </span>
+                                )}
+                            </div>
+                            <div className="text-xs text-gray-500 truncate">{member.email}</div>
+                        </div>
+                    </div>
+                </td>
+                <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
+                    {isSelf || inactive ? (
+                        <RoleBadge role={member.role} muted={inactive} />
+                    ) : (
+                        <RoleSelect
+                            label={`Role of ${displayName(member)}`}
+                            value={member.role}
+                            disabled={rowBusy}
+                            onChange={role =>
+                                teamId &&
+                                run(member.id, () => teamService.setMemberRole(teamId, member.id, role), `${displayName(member)} is now ${ROLE_LABELS[role]}.`)
+                            }
+                        />
+                    )}
+                </td>
+                <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {new Date(member.created_at).toLocaleDateString()}
+                </td>
+                <td className="hidden lg:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {member.last_sign_in_at ? new Date(member.last_sign_in_at).toLocaleDateString() : 'Never'}
+                </td>
+                <td className="px-4 sm:px-6 py-4 text-right text-sm font-medium">
+                    {!isSelf && (
+                        <div className="flex flex-wrap justify-end gap-x-4 gap-y-1">
+                            {!inactive && (
+                                <button
+                                    onClick={() => setConfirm({ action: 'reset', member })}
+                                    disabled={rowBusy}
+                                    className="text-[#132d24] hover:underline font-semibold inline-flex items-center gap-1"
+                                >
+                                    <KeyRound className="h-4 w-4" /> Reset password
+                                </button>
+                            )}
+                            {inactive ? (
+                                <button
+                                    onClick={() => setConfirm({ action: 'activate', member })}
+                                    disabled={rowBusy}
+                                    className="text-[#6d8a05] hover:text-[#4f6404] font-semibold"
+                                >
+                                    Activate
+                                </button>
+                            ) : (
+                                <button
+                                    onClick={() => setConfirm({ action: 'deactivate', member })}
+                                    disabled={rowBusy}
+                                    className="text-red-600 hover:text-red-900 font-semibold"
+                                >
+                                    Deactivate
+                                </button>
+                            )}
+                            <button
+                                onClick={() => setConfirm({ action: 'remove', member })}
+                                disabled={rowBusy}
+                                className="text-gray-500 hover:text-red-700 font-semibold"
+                            >
+                                Remove
+                            </button>
+                        </div>
+                    )}
+                </td>
+            </tr>
+        );
+    };
+
+    const memberTable = (rows: ManagedMember[], inactive: boolean) => (
+        <div className="bg-white rounded-lg shadow overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                    <tr>
+                        <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Member</th>
+                        <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
+                        <th className="hidden md:table-cell px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Joined</th>
+                        <th className="hidden lg:table-cell px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last sign-in</th>
+                        <th className="px-4 sm:px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">{rows.map(m => memberRow(m, inactive))}</tbody>
+            </table>
+        </div>
+    );
 
     return (
-        <div className="max-w-6xl mx-auto px-4 py-8">
-            <div className="mb-8">
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">Team Management</h1>
-                <p className="text-gray-600">Manage team members and membership requests</p>
+        <div className="max-w-6xl mx-auto px-0 sm:px-4 py-4 sm:py-8">
+            <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Team Management</h1>
+                    <p className="text-gray-600">Manage members, roles, passwords and membership requests</p>
+                </div>
+                <button
+                    onClick={() => setShowAdd(s => !s)}
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-[#a3cf08] text-[#132d24] font-semibold rounded-lg hover:bg-[#8fb507] transition-colors"
+                >
+                    <UserPlus className="h-5 w-5" /> Add member
+                </button>
             </div>
 
             {error && (
-                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6 whitespace-pre-wrap">
+                <div role="alert" className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6 whitespace-pre-wrap">
                     {error}
                 </div>
             )}
+            {notice && (
+                <div role="status" className="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg mb-6">
+                    {notice}
+                </div>
+            )}
 
-            {/* Confirmation Dialog */}
-            {confirmDialog.show && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            {showAdd && (
+                <form onSubmit={handleAdd} className="bg-white rounded-lg shadow p-4 sm:p-6 mb-8 space-y-4" aria-label="Add member">
+                    <div className="flex items-start justify-between gap-4">
+                        <div>
+                            <h2 className="text-lg font-semibold text-gray-900">Add a member</h2>
+                            <p className="text-sm text-gray-600">
+                                A new email gets an account with a temporary password that you hand over. Someone who already has an
+                                account should sign in and request to join the team; their request then shows up below.
+                            </p>
+                        </div>
+                        <button type="button" onClick={() => setShowAdd(false)} aria-label="Close" className="p-1 text-gray-400 hover:text-gray-700">
+                            <X className="h-5 w-5" />
+                        </button>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        <label className="block text-sm font-medium text-gray-700">
+                            Email
+                            <input type="email" required value={addEmail} onChange={e => setAddEmail(e.target.value)}
+                                className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#a3cf08] focus:border-transparent"
+                                placeholder="player@example.com" />
+                        </label>
+                        <label className="block text-sm font-medium text-gray-700">
+                            Name
+                            <input type="text" value={addName} onChange={e => setAddName(e.target.value)}
+                                className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#a3cf08] focus:border-transparent"
+                                placeholder="Full name (optional)" />
+                        </label>
+                        <label className="block text-sm font-medium text-gray-700">
+                            Role
+                            <select value={addRole} onChange={e => setAddRole(e.target.value as TeamRole)}
+                                className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-[#a3cf08]">
+                                {ROLES.map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+                            </select>
+                        </label>
+                    </div>
+                    <p className="text-xs text-gray-500">{ROLE_LABELS[addRole]}: {ROLE_DESCRIPTIONS[addRole]}.</p>
+                    <div className="flex justify-end">
+                        <button type="submit" disabled={busy === 'add'}
+                            className="px-4 py-2 bg-[#132d24] text-white font-semibold rounded-lg hover:bg-[#1a3d32] disabled:opacity-50">
+                            {busy === 'add' ? 'Adding…' : 'Add to team'}
+                        </button>
+                    </div>
+                </form>
+            )}
+
+            {/* Confirmation dialog */}
+            {confirm && confirmText && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" role="dialog" aria-modal="true">
                     <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-                        <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                            Confirm {confirmDialog.action === 'deactivate' ? 'Deactivation' : 'Activation'}
-                        </h3>
-                        <p className="text-gray-600 mb-6">
-                            Are you sure you want to {confirmDialog.action} <strong>{confirmDialog.memberName}</strong>?
+                        <h3 className="text-lg font-semibold text-gray-900 mb-2">{confirmText.title}</h3>
+                        <p className="text-gray-600 mb-2">
+                            <strong>{displayName(confirm.member)}</strong> ({confirm.member.email})
                         </p>
+                        <p className="text-gray-600 mb-6">{confirmText.body}</p>
                         <div className="flex gap-3 justify-end">
-                            <button
-                                onClick={cancelConfirmDialog}
-                                className="px-4 py-2 bg-gray-100 text-gray-700 font-semibold rounded-lg hover:bg-gray-200 transition-colors"
-                            >
+                            <button onClick={() => setConfirm(null)}
+                                className="px-4 py-2 bg-gray-100 text-gray-700 font-semibold rounded-lg hover:bg-gray-200 transition-colors">
                                 Cancel
                             </button>
-                            <button
-                                onClick={handleConfirmAction}
-                                className={`px-4 py-2 font-semibold rounded-lg transition-colors ${confirmDialog.action === 'deactivate'
-                                        ? 'bg-red-600 text-white hover:bg-red-700'
-                                        : 'bg-[#a3cf08] text-[#132d24] hover:bg-[#8fb507]'
-                                    }`}
-                            >
-                                {confirmDialog.action === 'deactivate' ? 'Deactivate' : 'Activate'}
+                            <button onClick={handleConfirm}
+                                className={`px-4 py-2 font-semibold rounded-lg transition-colors ${confirmText.danger ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-[#a3cf08] text-[#132d24] hover:bg-[#8fb507]'}`}>
+                                {confirmText.button}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Temporary password, shown once */}
+            {handover && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" role="dialog" aria-modal="true" aria-label={handover.title}>
+                    <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-2">{handover.title}</h3>
+                        <p className="text-gray-600 mb-4">
+                            Give this temporary password to <strong>{handover.email}</strong> privately. It is shown only now. They
+                            must choose their own password when they sign in.
+                        </p>
+                        <div className="flex items-center gap-2 mb-6">
+                            <code data-testid="temp-password" className="flex-1 rounded-lg bg-gray-100 px-4 py-3 text-lg font-mono tracking-wider text-gray-900 select-all">
+                                {handover.password}
+                            </code>
+                            <button onClick={copyPassword} className="inline-flex items-center gap-1 px-3 py-3 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm font-medium">
+                                <Copy className="h-4 w-4" /> {copied ? 'Copied' : 'Copy'}
+                            </button>
+                        </div>
+                        <div className="flex justify-end">
+                            <button onClick={() => setHandover(null)}
+                                className="px-4 py-2 bg-[#132d24] text-white font-semibold rounded-lg hover:bg-[#1a3d32]">
+                                Done
                             </button>
                         </div>
                     </div>
@@ -166,191 +444,84 @@ export default function TeamAdminPage() {
                 <div>
                     <h2 className="text-xl font-semibold text-gray-900 mb-4">Pending Requests</h2>
                     {pendingRequests.length === 0 ? (
-                        <div className="bg-white rounded-lg shadow p-8 text-center">
-                            <svg className="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            <h3 className="text-lg font-medium text-gray-900 mb-1">No Pending Requests</h3>
+                        <div className="bg-white rounded-lg shadow p-6 text-center">
+                            <h3 className="text-base font-medium text-gray-900 mb-1">No Pending Requests</h3>
                             <p className="text-gray-600">There are no membership requests waiting for approval.</p>
                         </div>
                     ) : (
-                        <div className="bg-white rounded-lg shadow overflow-hidden">
-                            <div className="divide-y divide-gray-200">
-                                {pendingRequests.map((request) => (
-                                    <div key={request.id} className="p-6 hover:bg-gray-50 transition-colors">
-                                        <div className="flex items-center justify-between">
-                                            <div className="flex-1">
-                                                <h3 className="text-lg font-semibold text-gray-900">
-                                                    {request.profiles?.full_name || 'Unknown User'}
-                                                </h3>
-                                                <p className="text-sm text-gray-500 mt-1">
-                                                    Requested {new Date(request.created_at).toLocaleDateString()} at{' '}
-                                                    {new Date(request.created_at).toLocaleTimeString()}
-                                                </p>
-                                            </div>
-                                            <div className="flex gap-3 ml-4">
-                                                <button
-                                                    onClick={() => handleApprove(request.id)}
-                                                    className="px-4 py-2 bg-[#a3cf08] text-[#132d24] font-semibold rounded-lg hover:bg-[#8fb507] transition-colors"
-                                                >
-                                                    Approve
-                                                </button>
-                                                <button
-                                                    onClick={() => handleReject(request.id)}
-                                                    className="px-4 py-2 bg-red-100 text-red-700 font-semibold rounded-lg hover:bg-red-200 transition-colors"
-                                                >
-                                                    Reject
-                                                </button>
-                                            </div>
+                        <div className="bg-white rounded-lg shadow overflow-hidden divide-y divide-gray-200">
+                            {pendingRequests.map(request => {
+                                const role = requestRoles[request.id] ?? 'member';
+                                return (
+                                    <div key={request.id} className="p-4 sm:p-6 hover:bg-gray-50 transition-colors flex flex-wrap items-center justify-between gap-4">
+                                        <div className="min-w-0">
+                                            <h3 className="text-lg font-semibold text-gray-900">{displayName(request)}</h3>
+                                            <p className="text-sm text-gray-500">{request.email}</p>
+                                            <p className="text-xs text-gray-500 mt-1">
+                                                Requested {new Date(request.created_at).toLocaleDateString()} at{' '}
+                                                {new Date(request.created_at).toLocaleTimeString()}
+                                            </p>
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-3">
+                                            <RoleSelect
+                                                label={`Role for ${displayName(request)}`}
+                                                value={role}
+                                                onChange={r => setRequestRoles(prev => ({ ...prev, [request.id]: r }))}
+                                            />
+                                            <button
+                                                onClick={() => teamId && run(request.id, () => teamService.approveMember(teamId, request.id, role), `${displayName(request)} joined the team as ${ROLE_LABELS[role]}.`)}
+                                                disabled={busy === request.id}
+                                                className="px-4 py-2 bg-[#a3cf08] text-[#132d24] font-semibold rounded-lg hover:bg-[#8fb507] transition-colors disabled:opacity-50"
+                                            >
+                                                Approve
+                                            </button>
+                                            <button
+                                                onClick={() => teamId && run(request.id, () => teamService.rejectMember(teamId, request.id))}
+                                                disabled={busy === request.id}
+                                                className="px-4 py-2 bg-red-100 text-red-700 font-semibold rounded-lg hover:bg-red-200 transition-colors disabled:opacity-50"
+                                            >
+                                                Reject
+                                            </button>
                                         </div>
                                     </div>
-                                ))}
-                            </div>
+                                );
+                            })}
                         </div>
                     )}
                 </div>
 
                 {/* Active Team Members Section */}
                 <div>
-                    <h2 className="text-xl font-semibold text-gray-900 mb-4">
-                        Active Members ({activeMembers.length})
-                    </h2>
+                    <h2 className="text-xl font-semibold text-gray-900 mb-4">Active Members ({activeMembers.length})</h2>
                     {activeMembers.length === 0 ? (
                         <div className="bg-white rounded-lg shadow p-8 text-center">
                             <p className="text-gray-600">No active team members.</p>
                         </div>
                     ) : (
-                        <div className="bg-white rounded-lg shadow overflow-hidden">
-                            <table className="min-w-full divide-y divide-gray-200">
-                                <thead className="bg-gray-50">
-                                    <tr>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Member
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Role
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Joined
-                                        </th>
-                                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Actions
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="bg-white divide-y divide-gray-200">
-                                    {activeMembers.map((member) => (
-                                        <tr key={member.id} data-testid="team-member" className="hover:bg-gray-50">
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex items-center">
-                                                    <div className="flex-shrink-0 h-10 w-10 bg-[#a3cf08] rounded-full flex items-center justify-center">
-                                                        <span className="text-[#132d24] font-semibold">
-                                                            {(member.profiles?.full_name || 'U')[0].toUpperCase()}
-                                                        </span>
-                                                    </div>
-                                                    <div className="ml-4">
-                                                        <div className="text-sm font-medium text-gray-900">
-                                                            {member.profiles?.full_name || 'Unknown User'}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${member.role === 'admin'
-                                                        ? 'bg-purple-100 text-purple-800'
-                                                        : 'bg-blue-100 text-blue-800'
-                                                    }`}>
-                                                    {member.role}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                                {new Date(member.created_at).toLocaleDateString()}
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                                {member.role !== 'admin' && (
-                                                    <button
-                                                        onClick={() => showConfirmDialog('deactivate', member.id, member.profiles?.full_name || 'Unknown User')}
-                                                        className="text-red-600 hover:text-red-900 font-semibold"
-                                                    >
-                                                        Deactivate
-                                                    </button>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                        memberTable(activeMembers, false)
                     )}
                 </div>
 
                 {/* Inactive Team Members Section */}
                 {inactiveMembers.length > 0 && (
                     <div>
-                        <h2 className="text-xl font-semibold text-gray-900 mb-4">
-                            Inactive Members ({inactiveMembers.length})
-                        </h2>
-                        <div className="bg-white rounded-lg shadow overflow-hidden">
-                            <table className="min-w-full divide-y divide-gray-200">
-                                <thead className="bg-gray-50">
-                                    <tr>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Member
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Role
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Joined
-                                        </th>
-                                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Actions
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="bg-white divide-y divide-gray-200">
-                                    {inactiveMembers.map((member) => (
-                                        <tr key={member.id} data-testid="team-member" className="hover:bg-gray-50 opacity-60">
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex items-center">
-                                                    <div className="flex-shrink-0 h-10 w-10 bg-gray-300 rounded-full flex items-center justify-center">
-                                                        <span className="text-gray-600 font-semibold">
-                                                            {(member.profiles?.full_name || 'U')[0].toUpperCase()}
-                                                        </span>
-                                                    </div>
-                                                    <div className="ml-4">
-                                                        <div className="text-sm font-medium text-gray-900 flex items-center gap-2">
-                                                            {member.profiles?.full_name || 'Unknown User'}
-                                                            <span className="px-2 py-0.5 text-xs bg-gray-200 text-gray-600 rounded">
-                                                                Inactive
-                                                            </span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-600">
-                                                    {member.role}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                                {new Date(member.created_at).toLocaleDateString()}
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                                <button
-                                                    onClick={() => showConfirmDialog('activate', member.id, member.profiles?.full_name || 'Unknown User')}
-                                                    className="text-[#a3cf08] hover:text-[#8fb507] font-semibold"
-                                                >
-                                                    Activate
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                        <h2 className="text-xl font-semibold text-gray-900 mb-4">Inactive Members ({inactiveMembers.length})</h2>
+                        {memberTable(inactiveMembers, true)}
                     </div>
                 )}
+
+                {/* What each role can do */}
+                <div className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
+                    <h2 className="text-base font-semibold text-gray-900 mb-3">Roles</h2>
+                    <ul className="space-y-2 text-sm text-gray-600">
+                        {ROLES.map(r => (
+                            <li key={r} className="flex items-start gap-3">
+                                <RoleBadge role={r} />
+                                <span>{ROLE_DESCRIPTIONS[r]}.</span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             </div>
         </div>
     );

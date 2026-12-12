@@ -1,10 +1,10 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Trophy, Menu, X, GitCompare, LogOut, Settings, Radio, Medal, Swords, Plus, Activity } from 'lucide-react';
+import { LayoutDashboard, Users, Trophy, Menu, X, GitCompare, LogOut, Settings, KeyRound, Radio, Medal, Swords, Plus } from 'lucide-react';
 import { Suspense, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import PageLoader from './PageLoader';
-import { useActivityAccess } from '@/hooks/useActivityAccess';
+import { useTeamRole } from '@/hooks/useTeamRole';
 
 const navigation = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -37,8 +37,9 @@ export default function MainLayout() {
     const location = useLocation();
     const navigate = useNavigate();
     const { user, profile, teamMembership, signOut } = useAuth();
-    const isAdmin = teamMembership?.role === 'admin';
-    const activityAccess = useActivityAccess();
+    const { isAdmin, canEdit, role } = useTeamRole();
+    // Viewers only read: no "enter a result" shortcuts for them.
+    const tabs = canEdit ? bottomTabs : bottomTabs.filter(t => !t.primary);
 
     // Close the drawer after navigating and scroll the new page to the top
     useEffect(() => {
@@ -95,12 +96,12 @@ export default function MainLayout() {
                     </button>
                 </div>
                 <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-                    <Link
+                    {canEdit && <Link
                         to="/dashboard/matches/quick"
                         className="mb-3 flex items-center justify-center gap-2 rounded-lg bg-[#a3cf08] px-4 py-3 text-sm font-semibold text-[#132d24] hover:bg-[#b5e01a] transition-colors"
                     >
                         <Plus className="h-5 w-5" /> Enter a result
-                    </Link>
+                    </Link>}
                     {navItems.map(item => {
                         const isActive = isActivePath(location.pathname, item.href);
                         return (
@@ -136,10 +137,22 @@ export default function MainLayout() {
                                         Admin
                                     </span>
                                 )}
+                                {role === 'viewer' && (
+                                    <span className="ml-2 align-middle px-1.5 py-0.5 text-[10px] font-semibold bg-gray-200 text-gray-700 rounded">
+                                        Viewer
+                                    </span>
+                                )}
                             </p>
                             <p className="text-xs text-gray-500 truncate">{teamMembership?.teams?.name || 'No Team'}</p>
                         </div>
                     </div>
+                    <Link
+                        to="/change-password"
+                        className="mb-2 w-full flex items-center justify-center px-4 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"
+                    >
+                        <KeyRound className="w-4 h-4 mr-2" />
+                        Change password
+                    </Link>
                     <button
                         onClick={handleSignOut}
                         className="w-full flex items-center justify-center px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
@@ -183,8 +196,8 @@ export default function MainLayout() {
                 aria-label="Main"
                 className="print:hidden fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 backdrop-blur lg:hidden pb-[env(safe-area-inset-bottom)]"
             >
-                <div className="mx-auto grid max-w-lg grid-cols-5">
-                    {bottomTabs.map(tab => {
+                <div className={cn('mx-auto grid max-w-lg', tabs.length === 4 ? 'grid-cols-5' : 'grid-cols-4')}>
+                    {tabs.map(tab => {
                         const active = isActivePath(location.pathname, tab.href);
                         if (tab.primary) {
                             return (

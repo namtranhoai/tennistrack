@@ -7,8 +7,10 @@ import { ArrowLeft, Calendar, MapPin, Trophy, Edit, Plus, Trash2, BarChart3, Use
 import { useState, useEffect } from 'react';
 import SetStatsEditor from '@/components/matches/SetStatsEditor';
 import SetStatsSummary from '@/components/matches/SetStatsSummary';
+import { useTeamRole } from '@/hooks/useTeamRole';
 
 export default function MatchDetailPage() {
+    const { canEdit } = useTeamRole();
     const { id } = useParams<{ id: string }>();
     const matchId = parseInt(id || '0');
     const { data: match, isLoading } = useMatch(matchId);
@@ -87,14 +89,14 @@ export default function MatchDetailPage() {
                     <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Match Details</h2>
                 </div>
                 <div className="flex gap-2">
-                    <Link to={`/dashboard/matches/${matchId}/edit`}>
+                    {canEdit && <Link to={`/dashboard/matches/${matchId}/edit`}>
                         <Button variant="outline" className="gap-2">
                             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                             </svg>
                             Edit Match
                         </Button>
-                    </Link>
+                    </Link>}
                     <Link to={`/dashboard/matches/${matchId}/compare`}>
                         <Button variant="outline" className="gap-2">
                             <BarChart3 className="h-4 w-4" />
@@ -253,7 +255,7 @@ export default function MatchDetailPage() {
                                 </button>
                             ))}
                         </div>
-                        <Button
+                        {canEdit && <Button
                             onClick={handleAddSet}
                             size="sm"
                             className="ml-4"
@@ -261,11 +263,11 @@ export default function MatchDetailPage() {
                         >
                             <Plus className="h-4 w-4 mr-1" />
                             Add Set
-                        </Button>
+                        </Button>}
                     </div>
 
                     {/* Edit Mode */}
-                    {editingSetId === currentSet?.set_id && selectedPlayerId !== null ? (
+                    {canEdit && editingSetId === currentSet?.set_id && selectedPlayerId !== null ? (
                         <SetStatsEditor
                             set={currentSet}
                             matchPlayerId={selectedPlayerId}
@@ -276,7 +278,7 @@ export default function MatchDetailPage() {
                     ) : (
                         <>
                             {/* Action Buttons */}
-                            <div className="flex justify-end space-x-2">
+                            {canEdit && <div className="flex justify-end space-x-2">
                                 <Button
                                     onClick={() => setEditingSetId(currentSet?.set_id)}
                                     variant="outline"
@@ -296,7 +298,7 @@ export default function MatchDetailPage() {
                                     <Trash2 className="h-4 w-4 mr-1" />
                                     Delete Set
                                 </Button>
-                            </div>
+                            </div>}
 
                             <SetStatsSummary techStats={techStats} tacticalStats={tacticalStats} pmStats={pmStats} />
                         </>
@@ -307,10 +309,10 @@ export default function MatchDetailPage() {
             {sets.length === 0 && (
                 <div className="text-center py-12 bg-white rounded-xl border">
                     <p className="text-muted-foreground mb-4">No sets recorded for this match yet.</p>
-                    <Button onClick={handleAddSet} disabled={createSetMutation.isPending}>
+                    {canEdit && <Button onClick={handleAddSet} disabled={createSetMutation.isPending}>
                         <Plus className="h-4 w-4 mr-1" />
                         Add First Set
-                    </Button>
+                    </Button>}
                 </div>
             )}
         </div>

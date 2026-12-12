@@ -1,6 +1,7 @@
 import { useState, FormEvent, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import * as authService from '../services/authService';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
@@ -9,10 +10,20 @@ export default function LoginPage() {
     const [loading, setLoading] = useState(false);
     const { signIn, user, teamMembership, loading: authLoading } = useAuth();
     const navigate = useNavigate();
+    const [resetByEmail, setResetByEmail] = useState(false);
+
+    useEffect(() => {
+        authService.getAuthConfig().then(c => setResetByEmail(c.password_reset_email));
+    }, []);
 
     // Redirect if already logged in
     useEffect(() => {
         if (!authLoading && user) {
+            // A temporary password from a team admin must be replaced first
+            if (user.must_change_password) {
+                navigate('/change-password', { replace: true });
+                return;
+            }
             // If user has approved team membership, go to dashboard
             if (teamMembership?.status === 'approved') {
                 navigate('/dashboard', { replace: true });
@@ -108,6 +119,16 @@ export default function LoginPage() {
                             {loading ? 'Signing In...' : 'Sign In'}
                         </button>
                     </form>
+
+                    <p className="mt-4 text-center text-sm text-gray-500">
+                        {resetByEmail ? (
+                            <Link to="/forgot-password" className="font-semibold text-[#6d8a05] hover:text-[#4f6404]">
+                                Forgot your password?
+                            </Link>
+                        ) : (
+                            'Forgot your password? Ask your team admin to reset it.'
+                        )}
+                    </p>
 
                     <div className="mt-6 text-center">
                         <p className="text-gray-600">

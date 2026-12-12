@@ -6,10 +6,12 @@ import { usePlayers } from '@/hooks/usePlayers';
 import { useTeamStandings } from '@/hooks/useRatings';
 import { PlayerAvatar } from '@/components/players/PlayerAvatar';
 import { TierBadge, RatingDelta, formatRating } from '@/components/rankings/RatingBits';
+import { useTeamRole } from '@/hooks/useTeamRole';
 
 const rankStyle = ['bg-yellow-400', 'bg-slate-300', 'bg-orange-300'];
 
 export function EloLeaderboardCard({ limit = 5 }: { limit?: number }) {
+    const { canEdit } = useTeamRole();
     const { data: players } = usePlayers();
     const { standings, isLoading, error } = useTeamStandings();
 
@@ -46,7 +48,7 @@ export function EloLeaderboardCard({ limit = 5 }: { limit?: number }) {
                     <p className="text-sm text-muted-foreground text-center py-6">Loading…</p>
                 ) : error || rows.length === 0 ? (
                     <p className="text-sm text-muted-foreground text-center py-6">
-                        No rated matches yet. <Link to="/dashboard/matches/quick" className="text-primary hover:underline">Record a quick result</Link>
+                        No rated matches yet.{canEdit && <> <Link to="/dashboard/matches/quick" className="text-primary hover:underline">Record a quick result</Link></>}
                     </p>
                 ) : (
                     <div className="grid gap-6 lg:grid-cols-3">

@@ -42,6 +42,19 @@ chmod 600 .env
 | --- | --- |
 | `DATABASE_URL` | `postgresql://tennistrack:MAT_KHAU_MANH@postgresql:5432/tennistrack` |
 | `JWT_SECRET` | chuỗi ngẫu nhiên: `openssl rand -hex 32` |
+| `RESEND_API_KEY` | (tuỳ chọn) API key của Resend, dùng cho email "Quên mật khẩu" |
+| `MAIL_FROM` | (tuỳ chọn) người gửi, ví dụ `TennisTrack <no-reply@namtran.ca>`; domain phải được xác minh trong Resend |
+| `APP_URL` | (tuỳ chọn) địa chỉ công khai của app, ví dụ `https://tennistrack.namtran.ca`; link trong email trỏ về đây |
+
+**Email "Quên mật khẩu" (Resend).** Chỉ bật khi có đủ cả 3 biến trên; thiếu thì trang đăng nhập ghi "hãy nhờ admin của team reset mật khẩu".
+
+1. Tạo tài khoản ở resend.com.
+2. **Domains → Add Domain**: thêm `namtran.ca` (hoặc subdomain như `mail.namtran.ca`), rồi thêm các bản ghi DNS (SPF/DKIM) Resend đưa ra vào DNS của domain. Chờ trạng thái **Verified**.
+3. **API Keys → Create API Key**, quyền **Sending access** (có thể giới hạn cho domain trên). Dán vào `RESEND_API_KEY` trong `.env` (không commit file này).
+4. Đặt `MAIL_FROM` dùng địa chỉ trên domain đã xác minh, `APP_URL` là domain của app, rồi `docker compose up -d`.
+5. Thử: bấm "Forgot your password?" ở trang đăng nhập. Nếu không nhận được mail, xem `docker logs tennistrack-api` (lỗi từ Resend như key sai hay domain chưa xác minh được ghi ở đó).
+
+Link đặt lại mật khẩu dùng được 1 lần và hết hạn sau 60 phút (`RESET_TOKEN_MINUTES`). Mỗi tài khoản nhận tối đa 1 email mỗi 2 phút.
 | `SYSTEM_ADMIN_EMAILS` | (tuỳ chọn) email được xem **toàn bộ** nhật ký hoạt động, cách nhau bằng dấu phẩy. Admin của team luôn xem được hoạt động của team mình. |
 | `ACTIVITY_RETENTION_DAYS` | (tuỳ chọn) số ngày giữ nhật ký hoạt động, mặc định `180` |
 

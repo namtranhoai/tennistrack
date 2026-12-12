@@ -13,6 +13,7 @@ export interface AuthContextType {
     signUp: (email: string, password: string, fullName: string) => Promise<void>;
     signIn: (email: string, password: string) => Promise<void>;
     signOut: () => Promise<void>;
+    changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
     refreshMembership: () => Promise<void>;
 }
 

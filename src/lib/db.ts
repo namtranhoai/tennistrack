@@ -28,13 +28,16 @@ export interface DbResult<T = any> {
     error: DbError | null;
 }
 
-async function post<T>(path: string, body: unknown): Promise<DbResult<T>> {
+type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+
+async function request<T>(method: Method, path: string, body?: unknown): Promise<DbResult<T>> {
     try {
+        const hasBody = method === 'POST' || method === 'PATCH';
         const res = await fetch(`${API_BASE}${path}`, {
-            method: 'POST',
+            method,
             credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body ?? {}),
+            headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
+            body: hasBody ? JSON.stringify(body ?? {}) : undefined,
         });
         const json = await res.json().catch(() => null);
         if (!res.ok) {
@@ -48,6 +51,18 @@ async function post<T>(path: string, body: unknown): Promise<DbResult<T>> {
         return { data: null as T, error: new DbError((err as Error).message || 'Network error') };
     }
 }
+
+function post<T>(path: string, body: unknown): Promise<DbResult<T>> {
+    return request<T>('POST', path, body);
+}
+
+/** Plain JSON calls to API routes that are not table queries (e.g. team members). */
+export const api = {
+    get: <T = unknown>(path: string) => request<T>('GET', path),
+    post: <T = unknown>(path: string, body?: unknown) => request<T>('POST', path, body),
+    patch: <T = unknown>(path: string, body?: unknown) => request<T>('PATCH', path, body),
+    delete: <T = unknown>(path: string) => request<T>('DELETE', path),
+};
 
 type Op = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'is';
 
@@ -150,6 +165,8 @@ export interface AppUser {
     email: string;
     user_metadata: { full_name?: string | null };
     created_at?: string;
+    /** Set after an admin created the account or reset its password. */
+    must_change_password?: boolean;
 }
 
 type AuthEvent = 'SIGNED_IN' | 'SIGNED_OUT';
@@ -204,6 +221,24 @@ const auth = {
         currentUser = user;
         notify('SIGNED_IN');
         return { data: { user, session: user ? { user } : null }, error: null };
+    },
+    async changePassword(currentPassword: string, newPassword: string) {
+        const { user, error } = await authCall('/api/auth/change-password', {
+            current_password: currentPassword,
+            new_password: newPassword,
+        });
+        if (error) return { data: { user: null }, error };
+        currentUser = user;
+        notify('SIGNED_IN');
+        return { data: { user }, error: null };
+    },
+    /** Uses a "forgot password" link: sets the new password and signs in. */
+    async resetPassword(token: string, newPassword: string) {
+        const { user, error } = await authCall('/api/auth/reset-password', { token, new_password: newPassword });
+        if (error) return { data: { user: null }, error };
+        currentUser = user;
+        notify('SIGNED_IN');
+        return { data: { user }, error: null };
     },
     async signOut() {
         const { error } = await authCall('/api/auth/logout', {});

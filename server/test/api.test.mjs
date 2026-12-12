@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import pgPkg from 'pg';
+import http from 'node:http';
 
 const SERVER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const url = process.env.TEST_DATABASE_URL;
@@ -13,6 +14,18 @@ if (!url) { console.error('Set TEST_DATABASE_URL to an empty test database'); pr
 const API = 'http://127.0.0.1:3901';
 let server;
 let failures = 0;
+// Stand-in for the Resend API: records the emails the server sends.
+const sentMail = [];
+const fakeResend = http.createServer((req, res) => {
+    let data = '';
+    req.on('data', c => (data += c));
+    req.on('end', () => {
+        sentMail.push({ path: req.url, auth: req.headers.authorization, body: JSON.parse(data || '{}') });
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ id: 'test' }));
+    });
+});
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function main() {
     const c = new pgPkg.Client({ connectionString: url });
@@ -26,8 +39,10 @@ async function main() {
     await c.query(schema); // idempotent
     await c.end();
 
+    await new Promise(r => fakeResend.listen(3902, '127.0.0.1', r));
     server = spawn(process.execPath, [`${SERVER}/node_modules/tsx/dist/cli.mjs`, `${SERVER}/src/index.ts`], {
-        env: { ...process.env, DATABASE_URL: url, JWT_SECRET: 'x'.repeat(40), PORT: '3901', COOKIE_SECURE: 'false', UPLOAD_DIR: path.join(SERVER, 'test', '.uploads'), LOG_LEVEL: 'warn', SYSTEM_ADMIN_EMAILS: 'old@x.test' },
+        env: { ...process.env, DATABASE_URL: url, JWT_SECRET: 'x'.repeat(40), PORT: '3901', COOKIE_SECURE: 'false', UPLOAD_DIR: path.join(SERVER, 'test', '.uploads'), LOG_LEVEL: 'warn',
+            RESEND_API_KEY: 're_test_key', MAIL_FROM: 'TennisTrack <no-reply@x.test>', APP_URL: 'http://app.test', RESEND_API_URL: 'http://127.0.0.1:3902' },
         stdio: ['ignore', 'inherit', 'inherit'],
     });
     for (let i = 0; i < 60; i++) {
@@ -42,7 +57,7 @@ function session() {
     const call = async (method, path, body) => {
         const res = await fetch(API + path, {
             method,
-            headers: { ...(body ? { 'content-type': 'application/json' } : {}), cookie: cookieHeader() },
+            headers: body ? { 'content-type': 'application/json', cookie } : { cookie },
             body: body ? JSON.stringify(body) : undefined,
         });
         for (const set of res.headers.getSetCookie()) {
@@ -67,7 +82,7 @@ async function check(name, fn) {
 
 async function run() {
     const A = session(), B = session(), anon = session();
-    let teamId, p1, p2, matchId, setId, mpA, tid, token;
+    let teamId, p1, p2, matchId, setId, mpA, tid, token, bMembership, newSession;
 
     await check('signup + me', async () => {
         const r = await A.call('POST', '/api/auth/signup', { email: 'a@x.test', password: 'secret1', full_name: 'Alice' });
@@ -210,13 +225,155 @@ async function run() {
         assert.notEqual(selfAdmin.status, 200, 'user must not make self admin');
         const pending = await A.q({ table: 'team_members', action: 'select', select: '*, profiles ( full_name )', filters: [{ column: 'team_id', op: 'eq', value: teamId }, { column: 'status', op: 'eq', value: 'pending' }] });
         assert.equal(pending.json.data[0].profiles.full_name, 'Bob');
-        const ok = await A.q({ table: 'team_members', action: 'update', values: { status: 'approved' }, filters: [{ column: 'id', op: 'eq', value: req.json.data.id }, { column: 'status', op: 'eq', value: 'pending' }], returning: true, single: 'one' });
-        assert.equal(ok.json.data.status, 'approved');
+        // Raw writes to team_members are no longer allowed for admins; the members API is.
+        const raw = await A.q({ table: 'team_members', action: 'update', values: { status: 'approved' }, filters: [{ column: 'id', op: 'eq', value: req.json.data.id }], returning: true });
+        assert.deepEqual(raw.json.data, [], 'raw admin update must not apply');
+        assert.equal((await B.call('PATCH', `/api/teams/${teamId}/members/${req.json.data.id}`, { status: 'approved' })).status, 403, 'non-admin approve');
+        const ok = await A.call('PATCH', `/api/teams/${teamId}/members/${req.json.data.id}`, { status: 'approved' });
+        assert.equal(ok.json.data.status, 'approved', JSON.stringify(ok.json));
+        assert.equal(ok.json.data.email, 'b@x.test');
         const ps = await B.q({ table: 'players', action: 'select' });
         assert.equal(ps.json.data.length, 2);
-        const off = await A.q({ table: 'team_members', action: 'update', values: { is_active: false }, filters: [{ column: 'id', op: 'eq', value: req.json.data.id }] });
+        const off = await A.call('PATCH', `/api/teams/${teamId}/members/${req.json.data.id}`, { is_active: false });
         assert.equal(off.status, 200);
         assert.equal((await B.q({ table: 'players', action: 'select' })).json.data.length, 0);
+        bMembership = req.json.data.id;
+    });
+    await check('viewer role can read but not write', async () => {
+        const r = await A.call('PATCH', `/api/teams/${teamId}/members/${bMembership}`, { is_active: true, role: 'viewer' });
+        assert.equal(r.json.data.role, 'viewer', JSON.stringify(r.json));
+        assert.equal((await B.q({ table: 'players', action: 'select' })).json.data.length, 2);
+        const ins = await B.q({ table: 'players', action: 'insert', values: { full_name: 'Nope', team_id: teamId } });
+        assert.equal(ins.status, 403, 'viewer insert');
+        const upd = await B.q({ table: 'players', action: 'update', values: { full_name: 'Nope' }, filters: [{ column: 'player_id', op: 'eq', value: p1 }], returning: true });
+        assert.deepEqual(upd.json.data, [], 'viewer update');
+        const rpc = await B.call('POST', '/api/rpc/replace_team_rating_history', { p_team_id: teamId, p_rows: [] });
+        assert.equal(rpc.status, 403, 'viewer rpc');
+        assert.equal((await A.call('PATCH', `/api/teams/${teamId}/members/${bMembership}`, { role: 'boss' })).status, 400);
+        assert.equal((await B.call('GET', `/api/teams/${teamId}/members`)).status, 403, 'viewer cannot list emails');
+        const back = await A.call('PATCH', `/api/teams/${teamId}/members/${bMembership}`, { role: 'member' });
+        assert.equal(back.json.data.role, 'member');
+        const ins2 = await B.q({ table: 'players', action: 'insert', values: { full_name: 'Yes', team_id: teamId }, returning: true, single: 'one' });
+        assert.equal(ins2.status, 200, JSON.stringify(ins2.json));
+        await A.q({ table: 'players', action: 'delete', filters: [{ column: 'player_id', op: 'eq', value: ins2.json.data.player_id }] });
+    });
+    await check('admin cannot change or remove self', async () => {
+        const list = await A.call('GET', `/api/teams/${teamId}/members`);
+        const mine = list.json.data.find(m => m.email === 'a@x.test');
+        assert.equal(mine.role, 'admin');
+        assert.equal((await A.call('PATCH', `/api/teams/${teamId}/members/${mine.id}`, { role: 'member' })).status, 400);
+        assert.equal((await A.call('DELETE', `/api/teams/${teamId}/members/${mine.id}`)).status, 400);
+        assert.equal((await A.call('POST', `/api/teams/${teamId}/members/${mine.id}/reset-password`)).status, 400);
+    });
+    await check('admin adds a new account, temp password must be changed', async () => {
+        const add = await A.call('POST', `/api/teams/${teamId}/members`, { email: 'New@x.test', full_name: 'Neo', role: 'viewer' });
+        assert.equal(add.status, 200, JSON.stringify(add.json));
+        assert.equal(add.json.data.created_account, true);
+        assert.equal(add.json.data.member.role, 'viewer');
+        assert.equal(add.json.data.member.email, 'new@x.test');
+        const temp = add.json.data.temp_password;
+        assert.ok(temp && temp.length >= 8);
+        const N = session();
+        const l = await N.call('POST', '/api/auth/login', { email: 'new@x.test', password: temp });
+        assert.equal(l.json.user.must_change_password, true);
+        assert.equal((await N.q({ table: 'players', action: 'select' })).json.data.length, 2);
+        const bad = await N.call('POST', '/api/auth/change-password', { current_password: 'wrong', new_password: 'mynewpass' });
+        assert.equal(bad.status, 400);
+        const ch = await N.call('POST', '/api/auth/change-password', { current_password: temp, new_password: 'mynewpass' });
+        assert.equal(ch.status, 200, JSON.stringify(ch.json));
+        assert.equal(ch.json.user.must_change_password, false);
+        assert.equal((await N.call('GET', '/api/auth/me')).json.user.email, 'new@x.test', 'session kept after own change');
+        const again = await A.call('POST', `/api/teams/${teamId}/members`, { email: 'new@x.test' });
+        assert.equal(again.json.code, 'already_member');
+        newSession = N;
+    });
+    await check('existing account needs a join request before an admin adds it', async () => {
+        const C = session();
+        await C.call('POST', '/api/auth/signup', { email: 'c@x.test', password: 'secret3', full_name: 'Cara' });
+        const add = await A.call('POST', `/api/teams/${teamId}/members`, { email: 'c@x.test' });
+        assert.equal(add.json.code, 'needs_join_request', JSON.stringify(add.json));
+        const cId = (await C.call('GET', '/api/auth/me')).json.user.id;
+        await C.q({ table: 'team_members', action: 'insert', values: { team_id: teamId, user_id: cId, role: 'member', status: 'pending' } });
+        const ok = await A.call('POST', `/api/teams/${teamId}/members`, { email: 'c@x.test', role: 'viewer' });
+        assert.equal(ok.json.data.created_account, false);
+        assert.equal(ok.json.data.temp_password, null);
+        assert.equal(ok.json.data.member.status, 'approved');
+        assert.equal(ok.json.data.member.role, 'viewer');
+        const rm = await A.call('DELETE', `/api/teams/${teamId}/members/${ok.json.data.member.id}`);
+        assert.equal(rm.status, 200);
+        assert.equal((await C.q({ table: 'players', action: 'select' })).json.data.length, 0, 'removed member loses access');
+        assert.equal((await C.call('GET', '/api/auth/me')).json.user.email, 'c@x.test', 'account kept');
+    });
+    await check('admin resets a password: old sessions end, temp must be changed', async () => {
+        const list = await A.call('GET', `/api/teams/${teamId}/members`);
+        const neo = list.json.data.find(m => m.email === 'new@x.test');
+        assert.equal((await B.call('POST', `/api/teams/${teamId}/members/${neo.id}/reset-password`)).status, 403, 'member cannot reset');
+        const r = await A.call('POST', `/api/teams/${teamId}/members/${neo.id}/reset-password`);
+        assert.equal(r.status, 200, JSON.stringify(r.json));
+        const temp = r.json.data.temp_password;
+        assert.equal((await newSession.call('GET', '/api/auth/me')).json.user, null, 'old session ended');
+        assert.equal((await newSession.q({ table: 'players', action: 'select' })).status, 401);
+        const N = session();
+        assert.equal((await N.call('POST', '/api/auth/login', { email: 'new@x.test', password: 'mynewpass' })).status, 400, 'old password gone');
+        const l = await N.call('POST', '/api/auth/login', { email: 'new@x.test', password: temp });
+        assert.equal(l.json.user.must_change_password, true);
+        const c = new pgPkg.Client({ connectionString: url });
+        await c.connect();
+        const { rows } = await c.query("select password_hash from app_users where email = 'new@x.test'");
+        await c.end();
+        assert.ok(rows[0].password_hash.startsWith('$2') && !rows[0].password_hash.includes(temp), 'only a bcrypt hash is stored');
+    });
+    await check('forgot password by email: single-use, expiring link, no account leak', async () => {
+        const anon2 = session();
+        assert.equal((await anon2.call('GET', '/api/auth/config')).json.data.password_reset_email, true);
+        const unknown = await anon2.call('POST', '/api/auth/forgot-password', { email: 'nobody@x.test' });
+        assert.equal(unknown.status, 200);
+        assert.deepEqual(unknown.json, { ok: true });
+        await sleep(400);
+        assert.equal(sentMail.length, 0, 'no mail for unknown email');
+
+        const known = await anon2.call('POST', '/api/auth/forgot-password', { email: 'NEW@x.test' });
+        assert.deepEqual(known.json, unknown.json, 'same answer either way');
+        for (let i = 0; i < 20 && !sentMail.length; i++) await sleep(100);
+        assert.equal(sentMail.length, 1);
+        const m = sentMail[0];
+        assert.equal(m.path, '/emails');
+        assert.equal(m.auth, 'Bearer re_test_key');
+        assert.deepEqual(m.body.to, ['new@x.test']);
+        assert.equal(m.body.from, 'TennisTrack <no-reply@x.test>');
+        const token = decodeURIComponent(m.body.text.match(/http:\/\/app\.test\/reset-password\?token=(\S+)/)[1]);
+
+        await anon2.call('POST', '/api/auth/forgot-password', { email: 'new@x.test' });
+        await sleep(400);
+        assert.equal(sentMail.length, 1, 'cooldown: no second mail right away');
+
+        const c = new pgPkg.Client({ connectionString: url });
+        await c.connect();
+        const stored = (await c.query('select token_hash from password_reset_tokens')).rows;
+        assert.equal(stored.length, 1);
+        assert.notEqual(stored[0].token_hash, token, 'only a hash is stored');
+
+        assert.equal((await anon2.call('POST', '/api/auth/reset-password', { token: 'x'.repeat(43), new_password: 'resetpass1' })).json.code, 'invalid_token');
+        assert.equal((await anon2.call('POST', '/api/auth/reset-password', { token, new_password: '123' })).json.code, 'weak_password');
+        const ok = await anon2.call('POST', '/api/auth/reset-password', { token, new_password: 'resetpass1' });
+        assert.equal(ok.status, 200, JSON.stringify(ok.json));
+        assert.equal(ok.json.user.email, 'new@x.test');
+        assert.equal(ok.json.user.must_change_password, false);
+        assert.equal((await anon2.call('GET', '/api/auth/me')).json.user.email, 'new@x.test', 'signed in after reset');
+        assert.equal((await anon2.call('POST', '/api/auth/reset-password', { token, new_password: 'resetpass2' })).json.code, 'invalid_token', 'single use');
+
+        // Expired links don't work
+        await c.query("update password_reset_tokens set created_at = now() - interval '1 hour'");
+        await anon2.call('POST', '/api/auth/forgot-password', { email: 'new@x.test' });
+        for (let i = 0; i < 20 && sentMail.length < 2; i++) await sleep(100);
+        assert.equal(sentMail.length, 2);
+        const token2 = decodeURIComponent(sentMail[1].body.text.match(/token=(\S+)/)[1]);
+        await c.query("update password_reset_tokens set expires_at = now() - interval '1 second' where used_at is null");
+        await c.end();
+        assert.equal((await anon2.call('POST', '/api/auth/reset-password', { token: token2, new_password: 'resetpass2' })).json.code, 'invalid_token', 'expired');
+
+        const l = await session().call('POST', '/api/auth/login', { email: 'new@x.test', password: 'resetpass1' });
+        assert.equal(l.status, 200);
     });
     await check('delete cascades', async () => {
         const del = await A.q({ table: 'matches', action: 'delete', filters: [{ column: 'match_id', op: 'eq', value: matchId }, { column: 'team_id', op: 'eq', value: teamId }] });
@@ -320,6 +477,7 @@ try { await main(); }
 catch (e) { failures++; console.error(e); }
 finally {
     server?.kill();
+    fakeResend.close();
     console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
     process.exit(failures ? 1 : 0);
 }

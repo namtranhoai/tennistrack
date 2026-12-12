@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthProvider';
 import ProtectedRoute from './components/auth/ProtectedRoute';
+import EditorRoute from './components/auth/EditorRoute';
 import PageLoader from './components/layout/PageLoader';
 import MainLayout from './components/layout/MainLayout';
 import HomePage from './pages/HomePage';
@@ -12,6 +13,9 @@ import ActivityTracker from './components/activity/ActivityTracker';
 // Pages behind sign-in are split into their own chunks and loaded on first visit.
 const ChooseTeamPage = lazy(() => import('./pages/ChooseTeamPage'));
 const WaitingForApprovalPage = lazy(() => import('./pages/WaitingForApprovalPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage'));
 const TeamAdminPage = lazy(() => import('./pages/TeamAdminPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const PlayersListPage = lazy(() => import('./pages/PlayersListPage'));
@@ -44,6 +48,9 @@ function App() {
                         <Route path="/signup" element={<SignUpPage />} />
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/choose-team" element={<ChooseTeamPage />} />
+                        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                        <Route path="/reset-password" element={<ResetPasswordPage />} />
+                        <Route path="/change-password" element={<ChangePasswordPage />} />
                         <Route path="/waiting-for-approval" element={<WaitingForApprovalPage />} />
                         <Route path="/t/:token" element={<PublicTournamentPage />} />
 
@@ -54,17 +61,17 @@ function App() {
                             <Route path="players/:id" element={<PlayerDetailPage />} />
                             <Route path="compare" element={<PlayerComparisonPage />} />
                             <Route path="matches" element={<MatchesListPage />} />
-                            <Route path="matches/new" element={<MatchNewPage />} />
-                            <Route path="matches/quick" element={<QuickResultPage />} />
+                            <Route path="matches/new" element={<EditorRoute><MatchNewPage /></EditorRoute>} />
+                            <Route path="matches/quick" element={<EditorRoute><QuickResultPage /></EditorRoute>} />
                             <Route path="rankings" element={<RankingsPage />} />
                             <Route path="tournaments" element={<TournamentsListPage />} />
-                            <Route path="tournaments/new" element={<TournamentNewPage />} />
+                            <Route path="tournaments/new" element={<EditorRoute><TournamentNewPage /></EditorRoute>} />
                             <Route path="tournaments/:id" element={<TournamentDetailPage />} />
-                            <Route path="matches/:id/edit" element={<MatchEditPage />} />
+                            <Route path="matches/:id/edit" element={<EditorRoute><MatchEditPage /></EditorRoute>} />
                             <Route path="matches/:id" element={<MatchDetailPage />} />
                             <Route path="matches/:id/compare" element={<MatchComparisonPage />} />
                             <Route path="live" element={<LiveMatchesPage />} />
-                            <Route path="live/:matchId" element={<LiveMatchControlPage />} />
+                            <Route path="live/:matchId" element={<EditorRoute><LiveMatchControlPage /></EditorRoute>} />
                             <Route path="team/admin" element={<TeamAdminPage />} />
                             <Route path="activity" element={<ActivityPage />} />
                         </Route>

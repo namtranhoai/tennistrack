@@ -19,7 +19,8 @@ type Player = Tables<'players'>;
 interface PlayerTableProps {
     players: Player[] | undefined;
     isLoading: boolean;
-    onEdit: (player: Player) => void;
+    /** Left out for viewers: no edit buttons. */
+    onEdit?: (player: Player) => void;
     standings?: Map<number, PlayerStanding>;
 }
 
@@ -78,13 +79,13 @@ export function PlayerTable({ players, isLoading, onEdit, standings }: PlayerTab
                                 <TableCell className="hidden lg:table-cell capitalize">{player.dominant_hand || '-'}</TableCell>
                                 <TableCell className="hidden lg:table-cell capitalize">{player.backhand_type || '-'}</TableCell>
                                 <TableCell className="text-right whitespace-nowrap">
-                                    <Button variant="ghost" size="icon" className="sm:hidden" aria-label={`Edit ${player.full_name}`} onClick={() => onEdit(player)}>
+                                    {onEdit && <Button variant="ghost" size="icon" className="sm:hidden" aria-label={`Edit ${player.full_name}`} onClick={() => onEdit(player)}>
                                         <Pencil className="h-4 w-4" />
-                                    </Button>
+                                    </Button>}
                                     <span className="hidden sm:inline-flex gap-2">
-                                        <Button variant="outline" size="sm" onClick={() => onEdit(player)}>
+                                        {onEdit && <Button variant="outline" size="sm" onClick={() => onEdit(player)}>
                                             Edit
-                                        </Button>
+                                        </Button>}
                                         <Link to={`/dashboard/players/${player.player_id}`}>
                                             <Button variant="ghost" size="sm">
                                                 View
