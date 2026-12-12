@@ -125,8 +125,11 @@ export async function registerTeamRoutes(app: FastifyInstance) {
     });
 
     // Add someone by email. A new email gets an account with a temporary password.
-    // An existing account must have asked to join this team first: an admin cannot
+    // An existing account must have asked to join this team first: a team admin cannot
     // pull in (and then reset the password of) an account that never asked to join.
+    // A system admin can: they add an existing account straight into any team
+    // (e.g. people who signed up but never joined a team). Its pending requests
+    // to other teams are withdrawn, since each person belongs to one team.
     app.post('/api/teams/:teamId/members', async (request, reply) => {
         const who = await requireTeamAdmin(request);
         const { teamId } = who;
@@ -148,7 +151,7 @@ export async function registerTeamRoutes(app: FastifyInstance) {
                 if (own[0]?.status === 'approved') {
                     throw new ApiError(400, 'This account is already a member of the team', 'already_member');
                 }
-                if (own[0]?.status !== 'pending') {
+                if (own[0]?.status !== 'pending' && !who.system) {
                     throw new ApiError(
                         400,
                         'This email already has an account. Ask them to sign in and request to join your team, then approve the request here.',
@@ -156,13 +159,39 @@ export async function registerTeamRoutes(app: FastifyInstance) {
                     );
                 }
                 await assertNoOtherTeam(userId, teamId);
-                await client.query(
-                    "update team_members set status = 'approved', role = $2, is_active = true where id = $1",
-                    [own[0].id, role]
-                );
+                let withdrawn = 0;
+                if (who.system) {
+                    const { rowCount } = await client.query(
+                        "delete from team_members where user_id = $1 and team_id <> $2 and status <> 'approved'",
+                        [userId, teamId]
+                    );
+                    withdrawn = rowCount ?? 0;
+                }
+                let membershipId: string;
+                if (own[0]) {
+                    await client.query(
+                        "update team_members set status = 'approved', role = $2, is_active = true where id = $1",
+                        [own[0].id, role]
+                    );
+                    membershipId = own[0].id;
+                } else {
+                    const { rows: m } = await client.query(
+                        `insert into team_members (team_id, user_id, role, status, is_active)
+                         values ($1, $2, $3, 'approved', true) returning id`,
+                        [teamId, userId, role]
+                    );
+                    membershipId = m[0].id;
+                }
                 await client.query('commit');
-                logTeamAction(request, who, 'team.member_approve', { id: own[0].id, user_id: userId }, { role });
-                return { data: { member: await memberById(own[0].id), temp_password: null, created_account: false } };
+                const wasRequest = own[0]?.status === 'pending';
+                logTeamAction(
+                    request,
+                    who,
+                    wasRequest ? 'team.member_approve' : 'team.member_add',
+                    { id: membershipId, user_id: userId },
+                    { role, ...(wasRequest ? {} : { existing_account: true }), ...(withdrawn ? { withdrawn_requests: withdrawn } : {}) }
+                );
+                return { data: { member: await memberById(membershipId), temp_password: null, created_account: false } };
             }
 
             const tempPassword = generateTempPassword();

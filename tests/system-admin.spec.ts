@@ -63,6 +63,33 @@ test.describe('System admin', () => {
         await ctx.close();
     });
 
+    test('adds an account without a team straight into a team', async ({ browser }) => {
+        const loner = `loner-${Date.now()}@tennistrack.test`;
+        const lonerCtx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+        expect((await lonerCtx.request.post('/api/auth/signup', { data: { email: loner, password: TEST_USER.password, full_name: 'E2E Loner' } })).ok()).toBe(true);
+        await lonerCtx.close();
+
+        const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+        const page = await ctx.newPage();
+        const email = 'e2e-system@tennistrack.test';
+        const login = await page.request.post('/api/auth/login', { data: { email, password: TEST_USER.password } });
+        if (!login.ok()) {
+            expect((await page.request.post('/api/auth/signup', { data: { email, password: TEST_USER.password, full_name: 'E2E System' } })).ok()).toBe(true);
+        }
+        await page.goto('/system/accounts?filter=no_team');
+        const row = page.getByTestId('system-account').filter({ hasText: loner });
+        await expect(row).toContainText('No team');
+        await row.getByRole('button', { name: 'Add to team' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Add to team' });
+        await dialog.getByLabel('Team').selectOption({ label: 'E2E Team' });
+        await dialog.getByLabel('Role').selectOption('viewer');
+        await dialog.getByRole('button', { name: 'Add to team' }).click();
+        await expect(page.getByRole('status')).toContainText('was added to E2E Team as Viewer');
+        await page.getByLabel('Show').selectOption('');
+        await expect(page.getByTestId('system-account').filter({ hasText: loner })).toContainText('E2E Team');
+        await ctx.close();
+    });
+
     test('a team admin cannot open the console', async ({ page }) => {
         await page.goto('/system');
         await expect(page.getByText('Only system admins can open this page')).toBeVisible();
