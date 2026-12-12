@@ -27,7 +27,7 @@ async function main() {
     await c.end();
 
     server = spawn(process.execPath, [`${SERVER}/node_modules/tsx/dist/cli.mjs`, `${SERVER}/src/index.ts`], {
-        env: { ...process.env, DATABASE_URL: url, JWT_SECRET: 'x'.repeat(40), PORT: '3901', COOKIE_SECURE: 'false', UPLOAD_DIR: path.join(SERVER, 'test', '.uploads'), LOG_LEVEL: 'warn' },
+        env: { ...process.env, DATABASE_URL: url, JWT_SECRET: 'x'.repeat(40), PORT: '3901', COOKIE_SECURE: 'false', UPLOAD_DIR: path.join(SERVER, 'test', '.uploads'), LOG_LEVEL: 'warn', SYSTEM_ADMIN_EMAILS: 'old@x.test' },
         stdio: ['ignore', 'inherit', 'inherit'],
     });
     for (let i = 0; i < 60; i++) {
@@ -38,20 +38,26 @@ async function main() {
 }
 
 function session() {
-    let cookie = '';
+    const jar = new Map();
     const call = async (method, path, body) => {
         const res = await fetch(API + path, {
             method,
-            headers: body ? { 'content-type': 'application/json', cookie } : { cookie },
+            headers: { ...(body ? { 'content-type': 'application/json' } : {}), cookie: cookieHeader() },
             body: body ? JSON.stringify(body) : undefined,
         });
-        const set = res.headers.get('set-cookie');
-        if (set) cookie = set.split(';')[0];
+        for (const set of res.headers.getSetCookie()) {
+            const [pair, ...attrs] = set.split(';');
+            const i = pair.indexOf('=');
+            const name = pair.slice(0, i).trim(), value = pair.slice(i + 1).trim();
+            if (!value || attrs.some(a => /max-age=0|expires=thu, 01 jan 1970/i.test(a.trim()))) jar.delete(name);
+            else jar.set(name, value);
+        }
         const json = await res.json().catch(() => null);
         return { status: res.status, json };
     };
+    const cookieHeader = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
     const q = body => call('POST', '/api/query', body);
-    return { call, q, get cookie() { return cookie; } };
+    return { call, q, get cookie() { return cookieHeader(); } };
 }
 
 async function check(name, fn) {
@@ -330,8 +336,73 @@ async function run() {
         const l = await anon.call('POST', '/api/auth/login', { email: 'OLD@x.test', password: 'password123' });
         assert.equal(l.status, 200, JSON.stringify(l.json));
     });
+    await check('activity: guest page views, masked share token', async () => {
+        const G = session();
+        const r = await G.call('POST', '/api/activity/view', { path: `/t/${token}?x=1` });
+        assert.equal(r.status, 200, JSON.stringify(r.json));
+        assert.match(G.cookie, /tt_vid=/);
+        await G.call('POST', '/api/activity/view', { path: '/' });
+        assert.equal((await G.call('POST', '/api/activity/view', { path: 'http://evil' })).status, 400);
+        await A.call('POST', '/api/activity/view', { path: `/dashboard/players/${p1}` });
+        assert.equal((await A.call('GET', '/api/auth/me')).json.user.email, 'a@x.test', 'visitor cookie keeps the session');
+    });
+    await check('activity: team admin sees own team, others cannot', async () => {
+        await new Promise(r => setTimeout(r, 300)); // logging is fire-and-forget
+        const acc = await A.call('GET', '/api/activity/access');
+        assert.equal(acc.json.data.allowed, true); assert.equal(acc.json.data.system, false);
+        const r = await A.call('GET', '/api/activity?limit=200');
+        assert.equal(r.status, 200, JSON.stringify(r.json));
+        const ev = r.json.data.events;
+        assert.ok(ev.every(e => e.team_id === teamId), 'only own team');
+        assert.ok(!('user_email' in ev[0]), 'team admins do not get emails');
+        const guestView = ev.find(e => e.actor_type === 'guest' && e.action === 'page.view');
+        assert.ok(guestView, 'guest view of the public tournament is in the team log');
+        assert.equal(guestView.path, '/t/:token'); assert.equal(guestView.entity_id, String(tid));
+        assert.ok(guestView.ip === null || /\.0$|::$/.test(guestView.ip), `ip shortened: ${guestView.ip}`);
+        assert.ok(!ev.some(e => e.path === '/'), 'home-page guest (no team) is not shown to a team admin');
+        const playerCreate = ev.find(e => e.action === 'create' && e.entity === 'players');
+        assert.equal(playerCreate.actor_type, 'admin'); assert.equal(playerCreate.user_name, 'Alice');
+        assert.ok(ev.some(e => e.action === 'update' && e.entity === 'players' && e.details.columns.includes('level')));
+        assert.ok(ev.some(e => e.action === 'delete' && e.entity === 'matches' && e.entity_id === String(matchId)));
+        assert.ok(ev.some(e => e.action === 'page.view' && e.entity === 'players' && e.entity_id === String(p1)));
+        const bobRequest = ev.find(e => e.action === 'create' && e.entity === 'team_members' && e.user_name === 'Bob');
+        assert.equal(bobRequest.actor_type, 'user', 'pending join request is a plain user');
+        assert.ok(ev.some(e => e.actor_type === 'admin' && e.action === 'rating.recalculate'));
+        const s = r.json.data.summary;
+        assert.ok(s.total >= ev.length && s.page_views >= 2 && s.guests >= 1, JSON.stringify(s));
+        const guests = await A.call('GET', '/api/activity?actor=guest&kind=view');
+        assert.ok(guests.json.data.events.length >= 1 && guests.json.data.events.every(e => e.actor_type === 'guest'));
+        assert.equal((await B.call('GET', '/api/activity')).status, 403, 'member (now inactive) is not an admin');
+        assert.equal((await B.call('GET', '/api/activity/access')).json.data.allowed, false);
+        assert.equal((await session().call('GET', '/api/activity')).status, 401);
+        assert.equal((await A.call('GET', '/api/activity?team=none')).status, 403);
+        const c = new pgPkg.Client({ connectionString: url });
+        await c.connect();
+        const leak = await c.query("select count(*)::int n from activity_log where details::text like '%secret%' or coalesce(path, '') like '%' || $1 || '%'", [token]);
+        await c.end();
+        assert.equal(leak.rows[0].n, 0, 'no passwords or share tokens stored');
+    });
+    await check('activity: sign-in, failed sign-in, system admin', async () => {
+        const A2 = session();
+        await A2.call('POST', '/api/auth/login', { email: 'a@x.test', password: 'wrong' });
+        await A2.call('POST', '/api/auth/login', { email: 'a@x.test', password: 'secret1' });
+        await new Promise(r => setTimeout(r, 300));
+        const ev = (await A.call('GET', '/api/activity?kind=auth')).json.data.events;
+        assert.equal(ev[0].action, 'auth.login'); assert.equal(ev[0].actor_type, 'admin');
+        assert.equal(ev[1].action, 'auth.login_failed'); assert.equal(ev[1].actor_type, 'guest');
+        const O = session();
+        assert.equal((await O.call('POST', '/api/auth/login', { email: 'old@x.test', password: 'password123' })).status, 200);
+        const acc = await O.call('GET', '/api/activity/access');
+        assert.equal(acc.json.data.system, true);
+        const all = await O.call('GET', '/api/activity?limit=200');
+        assert.ok(all.json.data.events.some(e => e.path === '/' && e.team_id === null), 'system admin sees guests without a team');
+        assert.ok(all.json.data.events.some(e => e.user_email === 'a@x.test'));
+        const none = await O.call('GET', '/api/activity?team=none');
+        assert.ok(none.json.data.events.every(e => e.team_id === null));
+    });
     await check('logout', async () => {
         await A.call('POST', '/api/auth/logout');
+        assert.equal((await A.call('GET', '/api/auth/me')).json.user, null);
     });
 }
 

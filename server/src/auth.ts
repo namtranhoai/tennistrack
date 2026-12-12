@@ -4,6 +4,7 @@ import { randomInt } from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
 import { pool } from './db.js';
 import { ApiError } from './query.js';
+import { logActivity } from './activity.js';
 
 const COOKIE = 'tt_session';
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
@@ -143,6 +144,7 @@ export async function registerAuthRoutes(app: FastifyInstance) {
             ]);
             await client.query('commit');
             await issueSession(reply, rows[0].id, rows[0].session_version);
+            void logActivity(request, { action: 'auth.signup', userId: rows[0].id });
             return { user: toPublicUser(rows[0]) };
         } catch (err) {
             await client.query('rollback');
@@ -163,9 +165,14 @@ export async function registerAuthRoutes(app: FastifyInstance) {
         const row = rows[0];
         // Accept both bcrypt prefixes ($2a$/$2b$): accounts imported from the old system use $2a$.
         const ok = row && row.password_hash ? await bcrypt.compare(password, row.password_hash) : false;
-        if (!ok) throw new ApiError(400, 'Invalid login credentials', 'invalid_credentials');
+        if (!ok) {
+            // Only failures against a real account are kept (to spot password guessing on it).
+            if (row) void logActivity(request, { action: 'auth.login_failed', userId: row.id, actorType: 'guest' });
+            throw new ApiError(400, 'Invalid login credentials', 'invalid_credentials');
+        }
         await pool.query('update app_users set last_sign_in_at = now() where id = $1', [row.id]);
         await issueSession(reply, row.id, row.session_version);
+        void logActivity(request, { action: 'auth.login', userId: row.id });
         return { user: toPublicUser(row) };
     });
 
@@ -186,10 +193,13 @@ export async function registerAuthRoutes(app: FastifyInstance) {
         );
         // Other devices are signed out; this one gets a fresh session.
         await issueSession(reply, userId, updated[0].session_version);
+        void logActivity(request, { action: 'auth.change_password', userId });
         return { user: toPublicUser(updated[0]) };
     });
 
-    app.post('/api/auth/logout', async (_request, reply) => {
+    app.post('/api/auth/logout', async (request, reply) => {
+        const userId = await sessionUserId(request);
+        if (userId) await logActivity(request, { action: 'auth.logout', userId });
         reply.clearCookie(COOKIE, { path: '/' });
         return { ok: true };
     });

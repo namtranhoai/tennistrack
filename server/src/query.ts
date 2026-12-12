@@ -296,7 +296,12 @@ async function runSelect(client: PoolClient, userId: string, req: QueryRequest):
     return applySingle(rows[0].data as unknown[], req.single);
 }
 
-async function runWrite(client: PoolClient, userId: string, req: QueryRequest): Promise<unknown> {
+/** Filled by a write: the primary keys of the rows it touched (for the activity log). */
+export interface WriteInfo {
+    ids: unknown[];
+}
+
+async function runWrite(client: PoolClient, userId: string, req: QueryRequest, info?: WriteInfo): Promise<unknown> {
     const def = TABLES[req.table];
     const table = q(req.table);
     const pk = q(def.pk);
@@ -348,10 +353,15 @@ async function runWrite(client: PoolClient, userId: string, req: QueryRequest): 
         const conds = [sql.rule(def.modify, alias)];
         for (const f of req.filters ?? []) conds.push(await filterSql(sql, req.table, alias, f));
         if ((req.filters ?? []).length === 0) throw new ApiError(400, 'Delete needs a filter');
-        await client.query(`delete from ${table} ${alias} where ${conds.join(' and ')}`, sql.params);
+        const res = await client.query(
+            `delete from ${table} ${alias} where ${conds.join(' and ')} returning ${alias}.${pk} as id`,
+            sql.params
+        );
+        if (info) info.ids = res.rows.map(r => r.id);
         return null;
     }
 
+    if (info) info.ids = ids;
     if (!req.returning) return null;
     const rows = ids.length
         ? await runSelect(client, userId, {
@@ -378,7 +388,7 @@ async function assertRule(client: PoolClient, userId: string, table: string, rul
     }
 }
 
-export async function executeQuery(userId: string, req: QueryRequest): Promise<unknown> {
+export async function executeQuery(userId: string, req: QueryRequest, info?: WriteInfo): Promise<unknown> {
     if (!req || typeof req.table !== 'string' || !TABLES[req.table]) {
         throw new ApiError(400, `Unknown table: ${req?.table}`);
     }
@@ -390,7 +400,7 @@ export async function executeQuery(userId: string, req: QueryRequest): Promise<u
         }
         await client.query('begin');
         try {
-            const result = await runWrite(client, userId, req);
+            const result = await runWrite(client, userId, req, info);
             await client.query('commit');
             return result;
         } catch (err) {

@@ -1,10 +1,11 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Trophy, Menu, X, GitCompare, LogOut, Settings, KeyRound, Radio, Medal, Swords, Plus } from 'lucide-react';
+import { LayoutDashboard, Users, Trophy, Menu, X, GitCompare, LogOut, Settings, KeyRound, Radio, Medal, Swords, Plus, Activity } from 'lucide-react';
 import { Suspense, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import PageLoader from './PageLoader';
 import { useTeamRole } from '@/hooks/useTeamRole';
+import { useActivityAccess } from '@/hooks/useActivityAccess';
 
 const navigation = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -40,6 +41,7 @@ export default function MainLayout() {
     const { isAdmin, canEdit, role } = useTeamRole();
     // Viewers only read: no "enter a result" shortcuts for them.
     const tabs = canEdit ? bottomTabs : bottomTabs.filter(t => !t.primary);
+    const activityAccess = useActivityAccess();
 
     // Close the drawer after navigating and scroll the new page to the top
     useEffect(() => {
@@ -60,9 +62,11 @@ export default function MainLayout() {
         navigate('/login');
     };
 
-    const navItems = isAdmin
-        ? [...navigation, { name: 'Team Admin', href: '/dashboard/team/admin', icon: Settings }]
-        : navigation;
+    const navItems = [
+        ...navigation,
+        ...(isAdmin ? [{ name: 'Team Admin', href: '/dashboard/team/admin', icon: Settings }] : []),
+        ...(activityAccess.data?.allowed ? [{ name: 'Activity', href: '/dashboard/activity', icon: Activity }] : []),
+    ];
 
     return (
         <div className="min-h-screen bg-gray-50 flex">
