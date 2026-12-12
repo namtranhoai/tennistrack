@@ -119,6 +119,8 @@ function describe(e: ActivityEvent): string {
             return 'Sign-in refused (account locked)';
         case 'auth.change_password':
             return 'Changed own password';
+        case 'auth.password_reset_email':
+            return 'Reset own password with an email link';
         case 'team.member_add':
             return `Added ${target(e, 'a member')} (new account)${roleText(e)}${asSys(e)}`;
         case 'team.member_approve':

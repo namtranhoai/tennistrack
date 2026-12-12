@@ -1,4 +1,4 @@
-import { db, NOT_SINGLE_ROW } from '../lib/db';
+import { api, db, NOT_SINGLE_ROW } from '../lib/db';
 import type { Tables, TablesInsert } from '../types/db';
 
 type Profile = Tables<'profiles'>;
@@ -138,4 +138,17 @@ export async function updateProfile(userId: string, updates: { full_name?: strin
     }
 
     return data;
+}
+
+/** Whether "forgot password" emails are set up on the server. */
+export async function getAuthConfig(): Promise<{ password_reset_email: boolean }> {
+    const { data, error } = await api.get<{ password_reset_email: boolean } | null>('/api/auth/config');
+    if (error || !data) return { password_reset_email: false };
+    return data;
+}
+
+/** Asks for a reset email. The answer is the same whether or not the account exists. */
+export async function requestPasswordReset(email: string): Promise<void> {
+    const { error } = await api.post('/api/auth/forgot-password', { email });
+    if (error) throw error;
 }

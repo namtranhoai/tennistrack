@@ -14,6 +14,8 @@ import ActivityTracker from './components/activity/ActivityTracker';
 // Pages behind sign-in are split into their own chunks and loaded on first visit.
 const ChooseTeamPage = lazy(() => import('./pages/ChooseTeamPage'));
 const WaitingForApprovalPage = lazy(() => import('./pages/WaitingForApprovalPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
 const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage'));
 const TeamAdminPage = lazy(() => import('./pages/TeamAdminPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
@@ -49,6 +51,8 @@ function App() {
                         <Route path="/signup" element={<SignUpPage />} />
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/choose-team" element={<ChooseTeamPage />} />
+                        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                        <Route path="/reset-password" element={<ResetPasswordPage />} />
                         <Route path="/change-password" element={<ChangePasswordPage />} />
                         <Route path="/waiting-for-approval" element={<WaitingForApprovalPage />} />
                         <Route path="/t/:token" element={<PublicTournamentPage />} />

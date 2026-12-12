@@ -33,9 +33,9 @@ interface UserRow {
     must_change_password?: boolean;
 }
 
-const USER_COLS = 'id, email, full_name, created_at, must_change_password, session_version, locked_at';
+export const USER_COLS = 'id, email, full_name, created_at, must_change_password, session_version, locked_at';
 
-function toPublicUser(row: UserRow): PublicUser {
+export function toPublicUser(row: UserRow): PublicUser {
     return {
         id: row.id,
         email: row.email,
@@ -66,7 +66,7 @@ export function generateTempPassword(length = 10): string {
     return out;
 }
 
-async function issueSession(reply: FastifyReply, userId: string, sessionVersion: number) {
+export async function issueSession(reply: FastifyReply, userId: string, sessionVersion: number) {
     const token = await new SignJWT({ sv: sessionVersion })
         .setProtectedHeader({ alg: 'HS256' })
         .setSubject(userId)

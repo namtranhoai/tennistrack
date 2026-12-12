@@ -1,6 +1,7 @@
 import { useState, FormEvent, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import * as authService from '../services/authService';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
@@ -9,6 +10,11 @@ export default function LoginPage() {
     const [loading, setLoading] = useState(false);
     const { signIn, user, teamMembership, loading: authLoading } = useAuth();
     const navigate = useNavigate();
+    const [resetByEmail, setResetByEmail] = useState(false);
+
+    useEffect(() => {
+        authService.getAuthConfig().then(c => setResetByEmail(c.password_reset_email));
+    }, []);
 
     // Redirect if already logged in
     useEffect(() => {
@@ -115,7 +121,13 @@ export default function LoginPage() {
                     </form>
 
                     <p className="mt-4 text-center text-sm text-gray-500">
-                        Forgot your password? Ask your team admin to reset it.
+                        {resetByEmail ? (
+                            <Link to="/forgot-password" className="font-semibold text-[#6d8a05] hover:text-[#4f6404]">
+                                Forgot your password?
+                            </Link>
+                        ) : (
+                            'Forgot your password? Ask your team admin to reset it.'
+                        )}
                     </p>
 
                     <div className="mt-6 text-center">

@@ -29,6 +29,18 @@ alter table app_users add column if not exists session_version integer not null 
 -- Set when a system admin locks the account: it cannot sign in until unlocked.
 alter table app_users add column if not exists locked_at timestamptz;
 
+-- "Forgot password" links. Only a SHA-256 of the token is kept; a token works
+-- once and expires (see server/src/passwordReset.ts).
+create table if not exists password_reset_tokens (
+    id         uuid primary key default gen_random_uuid(),
+    user_id    uuid not null references app_users(id) on delete cascade,
+    token_hash text not null unique,
+    expires_at timestamptz not null,
+    used_at    timestamptz,
+    created_at timestamptz not null default now()
+);
+create index if not exists password_reset_tokens_user_idx on password_reset_tokens (user_id, created_at);
+
 create table if not exists profiles (
     id         uuid primary key references app_users(id) on delete cascade,
     full_name  text,
