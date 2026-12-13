@@ -46,7 +46,7 @@ chmod 600 .env
 | `ACTIVITY_RETENTION_DAYS` | (tuỳ chọn) số ngày giữ nhật ký hoạt động, mặc định `180` |
 | `RESEND_API_KEY` | (tuỳ chọn) API key của Resend, dùng cho email "Quên mật khẩu" |
 | `MAIL_FROM` | (tuỳ chọn) người gửi, ví dụ `TennisTrack <no-reply@namtran.ca>`; domain phải được xác minh trong Resend |
-| `NOTIFY_TIMEZONE` | (tuỳ chọn) múi giờ của CLB cho nhắc giải "ngày mai" và giờ gửi tổng kết, mặc định `Asia/Ho_Chi_Minh` (ở Canada thì ví dụ `America/Toronto`) |
+| `NOTIFY_TIMEZONE` | (tuỳ chọn) múi giờ của CLB cho nhắc giải "ngày mai" và giờ gửi tổng kết, mặc định `America/Regina` (giờ Saskatoon, không đổi giờ mùa hè) |
 | `DIGEST_HOUR` | (tuỳ chọn) giờ địa phương gửi email tổng kết, mặc định `8` |
 | `APP_URL` | (nên đặt) địa chỉ công khai của app, ví dụ `https://tennistrack.namtran.ca`; link trong email và ảnh xem trước khi chia sẻ link giải đấu trỏ về đây |
 

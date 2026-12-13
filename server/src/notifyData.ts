@@ -5,7 +5,7 @@
 import { pool } from './db.js';
 
 /** Time zone for "tomorrow", "Monday 8:00" and dates in emails. */
-export const TIME_ZONE = process.env.NOTIFY_TIMEZONE || 'Asia/Ho_Chi_Minh';
+export const TIME_ZONE = process.env.NOTIFY_TIMEZONE || 'America/Regina';
 
 export interface MatchView {
     match_id: number;
