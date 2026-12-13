@@ -46,7 +46,7 @@ chmod 600 .env
 | `ACTIVITY_RETENTION_DAYS` | (tuỳ chọn) số ngày giữ nhật ký hoạt động, mặc định `180` |
 | `RESEND_API_KEY` | (tuỳ chọn) API key của Resend, dùng cho email "Quên mật khẩu" |
 | `MAIL_FROM` | (tuỳ chọn) người gửi, ví dụ `TennisTrack <no-reply@namtran.ca>`; domain phải được xác minh trong Resend |
-| `APP_URL` | (tuỳ chọn) địa chỉ công khai của app, ví dụ `https://tennistrack.namtran.ca`; link trong email trỏ về đây |
+| `APP_URL` | (nên đặt) địa chỉ công khai của app, ví dụ `https://tennistrack.namtran.ca`; link trong email và ảnh xem trước khi chia sẻ link giải đấu trỏ về đây |
 
 **Email "Quên mật khẩu" (Resend).** Chỉ bật khi có đủ cả 3 biến trên; thiếu thì trang đăng nhập ghi "hãy nhờ admin của team reset mật khẩu".
 
@@ -93,6 +93,13 @@ git pull && docker compose up -d --build
 
 Nếu có thay đổi schema, chạy lại lệnh ở bước 3b (an toàn khi chạy lại).
 
+## Ảnh xem trước khi chia sẻ link (Facebook, Zalo, Messenger, X...)
+
+- **Mọi trang**: `index.html` có sẵn thẻ Open Graph / Twitter và ảnh `public/og-image.png` (1200×630). Địa chỉ tuyệt đối trong các thẻ này lấy lúc build từ `VITE_SITE_URL` (mặc định `https://tennistrack.namtran.ca`); đổi domain thì đặt biến này khi build web.
+- **Link giải đấu công khai `/t/<token>`**: nginx (`deploy/nginx.conf`) chạy `index.html` qua SSI và lấy tên giải, ngày, địa điểm, số trận đã đánh từ API (`/api/share/meta/t/<token>`), kèm ảnh vẽ riêng cho giải (`/api/share/image/t/<token>.png`). API lỗi hoặc link đã tắt thì dùng thẻ mặc định. Các trang này có `noindex` để Google không đưa giải đấu lên kết quả tìm kiếm.
+- Vẽ lại ảnh mặc định sau khi đổi thiết kế: `cd server && npx tsx scripts/render-og.ts` (ghi đè `public/og-image.png`).
+- **Facebook / Messenger / Zalo lưu ảnh cũ** khá lâu. Sau khi deploy, dán link vào [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) và bấm **Scrape Again**; LinkedIn có [Post Inspector](https://www.linkedin.com/post-inspector/). Ảnh của mỗi giải có tham số `?v=` đổi theo kết quả, nên lần chia sẻ sau tự lấy ảnh mới.
+
 ## Sao lưu
 
 ```bash
@@ -107,6 +114,7 @@ docker run --rm -v tennistrack_uploads:/u -v "$PWD":/b alpine tar czf /b/uploads
 - Đăng ký / đăng nhập, tạo hoặc vào team.
 - Tạo cầu thủ, upload avatar, nhập kết quả trận, xem Rankings.
 - Mở thẳng link giải đấu công khai `/t/<token>` trong tab ẩn danh.
+- `curl -s https://tennistrack.namtran.ca/t/<token> | grep og:` ra tên giải (không phải thẻ mặc định).
 - Reload ở `/dashboard/players` không bị 404.
 
 ## Test backend

@@ -17,10 +17,12 @@
     "@fastify/multipart": "^10.1.9",
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/static": "^11.0.0",
+    "@resvg/resvg-js": "^2.6.2",
     "bcryptjs": "^3.0.3",
     "fastify": "^5.12.8",
     "jose": "^6.3.1",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "satori": "^0.64.3"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",

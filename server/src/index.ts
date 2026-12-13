@@ -13,6 +13,7 @@ import { registerSystemRoutes } from './system.js';
 import { ApiError, executeQuery, loadColumns, type QueryRequest, type WriteInfo } from './query.js';
 import { logActivity, logWrite, registerActivityRoutes } from './activity.js';
 import { registerPasswordResetRoutes } from './passwordReset.js';
+import { registerShareRoutes } from './share.js';
 
 const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || './uploads');
 const MAX_AVATAR_BYTES = 3 * 1024 * 1024;
@@ -75,6 +76,7 @@ await registerTeamRoutes(app);
 await registerSystemRoutes(app);
 await registerActivityRoutes(app);
 await registerPasswordResetRoutes(app);
+await registerShareRoutes(app);
 
 app.post('/api/query', async request => {
     const userId = await requireUser(request);
