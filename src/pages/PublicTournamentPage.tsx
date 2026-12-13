@@ -5,13 +5,16 @@ import { usePublicTournament } from '@/hooks/useTournaments';
 import { describeScoring, normalizeScoring } from '@/lib/tournament';
 import { formatEventDate, ScheduleList, StandingsTable, UpNextCard, useStandings } from '@/components/tournaments/TournamentViews';
 import { cn } from '@/lib/utils';
+import { hasInfo, PosterImage, TournamentInfoView } from '@/components/tournaments/TournamentInfo';
+
+type PublicTab = 'schedule' | 'standings' | 'info';
 
 /** Read-only page for anyone with the share link (no login). */
 export default function PublicTournamentPage() {
     const { token } = useParams<{ token: string }>();
     const { data: bundle, isLoading, error, dataUpdatedAt, refetch, isFetching } = usePublicTournament(token);
     const standings = useStandings(bundle);
-    const [chosenTab, setTab] = useState<'schedule' | 'standings' | null>(null);
+    const [chosenTab, setTab] = useState<PublicTab | null>(null);
 
     if (isLoading) return <div className="min-h-screen grid place-items-center text-muted-foreground">Loading…</div>;
     if (error || !bundle) {
@@ -29,13 +32,16 @@ export default function PublicTournamentPage() {
     const done = bundle.matches.filter(m => m.status === 'completed').length;
 
     // Once every match is played, open on the final standings
-    const tab = chosenTab ?? (bundle.matches.length > 0 && done === bundle.matches.length ? 'standings' : 'schedule');
+    const withInfo = hasInfo({ ...t, poster_url: null }); // the poster is already in the header
+    const tabs: PublicTab[] = withInfo ? ['schedule', 'standings', 'info'] : ['schedule', 'standings'];
+    const tab: PublicTab = chosenTab ?? (bundle.matches.length > 0 && done === bundle.matches.length ? 'standings' : 'schedule');
     const pct = bundle.matches.length ? (done / bundle.matches.length) * 100 : 0;
 
     return (
         <div className="min-h-screen bg-gray-50">
             <header className="bg-[#132d24] text-white pt-[env(safe-area-inset-top)]">
                 <div className="max-w-3xl mx-auto px-4 py-5 space-y-2">
+                    {t.poster_url && <PosterImage url={t.poster_url} alt={`Poster: ${t.name}`} className="mb-3 rounded-lg bg-black/20 [&_img]:max-h-[45vh]" />}
                     <h1 className="text-2xl font-bold leading-tight">
                         <Trophy className="inline h-6 w-6 mr-2 -mt-1 text-[#a3cf08]" />{t.name}
                     </h1>
@@ -62,8 +68,8 @@ export default function PublicTournamentPage() {
 
             <div className="sticky top-0 z-10 bg-gray-50/95 backdrop-blur">
                 <div className="max-w-3xl mx-auto px-4 py-2">
-                    <div className="grid grid-cols-2 gap-1 rounded-lg bg-gray-200/70 p-1">
-                        {(['schedule', 'standings'] as const).map(key => (
+                    <div className={cn('grid gap-1 rounded-lg bg-gray-200/70 p-1', tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
+                        {tabs.map(key => (
                             <button
                                 key={key}
                                 onClick={() => setTab(key)}
@@ -85,6 +91,8 @@ export default function PublicTournamentPage() {
                         <UpNextCard bundle={bundle} />
                         <ScheduleList bundle={bundle} />
                     </>
+                ) : tab === 'info' ? (
+                    <TournamentInfoView tournament={t} showPoster={false} />
                 ) : (
                     <StandingsTable bundle={bundle} standings={standings} />
                 )}

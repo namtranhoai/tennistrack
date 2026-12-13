@@ -17,6 +17,17 @@ import { registerPasswordResetRoutes } from './passwordReset.js';
 const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || './uploads');
 const MAX_AVATAR_BYTES = 3 * 1024 * 1024;
 const AVATAR_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png' };
+// Tournament posters: bigger than avatars and shown to anyone with a public link.
+const MAX_POSTER_BYTES = 5 * 1024 * 1024;
+const POSTER_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+/** The file's first bytes must match the image type it claims to be. */
+function looksLikeImage(buf: Buffer, ext: string): boolean {
+    if (ext === 'jpg') return buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    if (ext === 'png') return buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    if (ext === 'webp') return buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP';
+    return false;
+}
 
 const app = Fastify({
     logger: { level: process.env.LOG_LEVEL || 'info' },
@@ -28,6 +39,7 @@ await app.register(cookie);
 await app.register(rateLimit, { global: false });
 await app.register(multipart, { limits: { fileSize: MAX_AVATAR_BYTES, files: 1 } });
 await mkdir(path.join(UPLOAD_DIR, 'avatars'), { recursive: true });
+await mkdir(path.join(UPLOAD_DIR, 'posters'), { recursive: true });
 await app.register(fastifyStatic, {
     root: UPLOAD_DIR,
     prefix: '/uploads/',
@@ -111,6 +123,31 @@ app.post('/api/uploads/avatar', async request => {
     const name = `${randomUUID()}.${ext}`;
     await writeFile(path.join(UPLOAD_DIR, 'avatars', name), buffer);
     return { data: { url: `/uploads/avatars/${name}` } };
+});
+
+// Poster for a tournament of team ?team_id=. Only people who can edit that
+// team may upload; the returned URL is then saved in tournaments.poster_url.
+app.post('/api/uploads/poster', async request => {
+    const userId = await requireUser(request);
+    const teamId = String((request.query as Record<string, unknown>)?.team_id ?? '');
+    if (!/^[0-9a-f-]{36}$/i.test(teamId)) throw new ApiError(400, 'team_id is required');
+    const { rows: ok } = await pool.query('select app_can_edit($1::uuid, $2::uuid) as ok', [teamId, userId]);
+    if (!ok[0]?.ok) throw new ApiError(403, 'You cannot change this team\'s data', '42501');
+    const file = await request.file({ limits: { fileSize: MAX_POSTER_BYTES, files: 1 } });
+    if (!file) throw new ApiError(400, 'No file uploaded');
+    const ext = POSTER_TYPES[file.mimetype];
+    if (!ext) throw new ApiError(400, 'Only JPG, PNG and WebP images are allowed');
+    let buffer: Buffer;
+    try {
+        buffer = await file.toBuffer();
+    } catch {
+        throw new ApiError(400, 'Poster must be 5MB or smaller');
+    }
+    if (file.file.truncated || buffer.length > MAX_POSTER_BYTES) throw new ApiError(400, 'Poster must be 5MB or smaller');
+    if (!looksLikeImage(buffer, ext)) throw new ApiError(400, 'This file is not a valid image');
+    const name = `${randomUUID()}.${ext}`;
+    await writeFile(path.join(UPLOAD_DIR, 'posters', name), buffer);
+    return { data: { url: `/uploads/posters/${name}` } };
 });
 
 await loadColumns();

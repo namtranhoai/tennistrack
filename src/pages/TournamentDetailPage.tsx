@@ -8,6 +8,7 @@ import {
     Link2,
     Link2Off,
     MapPin,
+    Pencil,
     Printer,
     Trash2,
     Trophy,
@@ -29,8 +30,11 @@ import { cn } from '@/lib/utils';
 import MatchEditor from '@/components/tournaments/MatchEditor';
 import PairsEditor from '@/components/tournaments/PairsEditor';
 import { useTeamRole } from '@/hooks/useTeamRole';
+import { hasInfo, TournamentInfoView } from '@/components/tournaments/TournamentInfo';
+import TournamentInfoEditor from '@/components/tournaments/TournamentInfoEditor';
+import { assetUrl } from '@/lib/db';
 
-type Tab = 'schedule' | 'standings' | 'pairs';
+type Tab = 'schedule' | 'standings' | 'info' | 'pairs';
 
 export default function TournamentDetailPage() {
     const { canEdit } = useTeamRole();
@@ -45,6 +49,7 @@ export default function TournamentDetailPage() {
     const [chosenTab, setTab] = useState<Tab | null>(null);
     const [openMatch, setOpenMatch] = useState<number | null>(null);
     const [flash, setFlash] = useState<string | null>(null);
+    const [editingInfo, setEditingInfo] = useState(false);
 
     useEffect(() => {
         if (!flash) return;
@@ -111,6 +116,16 @@ export default function TournamentDetailPage() {
                     </div>
                     {t.notes && <p className="mt-2 rounded-md bg-[#a3cf08]/10 px-3 py-2 text-sm">{t.notes}</p>}
                 </div>
+                {t.poster_url && (
+                    <button
+                        type="button"
+                        onClick={() => setTab('info')}
+                        className="shrink-0 overflow-hidden rounded-lg border bg-[#132d24] print:hidden"
+                        aria-label="Show poster and info"
+                    >
+                        <img src={assetUrl(t.poster_url)!} alt="" className="h-20 w-16 sm:h-28 sm:w-20 object-cover" />
+                    </button>
+                )}
             </div>
 
             {/* Progress */}
@@ -165,8 +180,8 @@ export default function TournamentDetailPage() {
 
             {/* Tabs (stick under the phone header while scrolling) */}
             <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] lg:top-0 z-20 -mx-4 px-4 bg-gray-50/95 backdrop-blur sm:mx-0 sm:px-0 print:hidden">
-                <div className={cn('grid gap-1 rounded-lg bg-gray-200/70 p-1 my-2', canEdit ? 'grid-cols-3' : 'grid-cols-2')}>
-                    {((canEdit ? ['schedule', 'standings', 'pairs'] : ['schedule', 'standings']) as Tab[]).map(key => (
+                <div className={cn('grid gap-1 rounded-lg bg-gray-200/70 p-1 my-2', canEdit ? 'grid-cols-4' : 'grid-cols-3')}>
+                    {((canEdit ? ['schedule', 'standings', 'info', 'pairs'] : ['schedule', 'standings', 'info']) as Tab[]).map(key => (
                         <button
                             key={key}
                             onClick={() => setTab(key)}
@@ -221,6 +236,37 @@ export default function TournamentDetailPage() {
                     <p className="mt-3 text-xs text-muted-foreground print:hidden">
                         Results count for team Elo like any other match. See <Link to="/dashboard/rankings" className="underline">Rankings</Link>.
                     </p>
+                )}
+            </div>
+
+            <div className={cn(tab === 'info' ? 'block' : 'hidden', hasInfo(t) && 'print:block')}>
+                <h3 className="hidden print:block text-lg font-semibold my-2">Info</h3>
+                {editingInfo && canEdit ? (
+                    <TournamentInfoEditor
+                        tournament={t}
+                        onDone={message => {
+                            setEditingInfo(false);
+                            if (message) setFlash(message);
+                        }}
+                    />
+                ) : (
+                    <div className="space-y-4">
+                        {canEdit && (
+                            <div className="flex items-center justify-between gap-3 print:hidden">
+                                <p className="text-sm text-muted-foreground">
+                                    {hasInfo(t) ? 'Shown on the public page too.' : 'Add a poster, rules and prizes. They show on the public page too.'}
+                                </p>
+                                <Button size="sm" variant="outline" className="shrink-0" onClick={() => setEditingInfo(true)}>
+                                    <Pencil className="h-4 w-4 mr-1" /> Edit info
+                                </Button>
+                            </div>
+                        )}
+                        {hasInfo(t) ? (
+                            <TournamentInfoView tournament={t} />
+                        ) : (
+                            !canEdit && <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">No poster or rules yet.</p>
+                        )}
+                    </div>
                 )}
             </div>
 

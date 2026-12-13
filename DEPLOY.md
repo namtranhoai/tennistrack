@@ -100,7 +100,7 @@ docker exec postgresql pg_dump -U postgres tennistrack > tennistrack-$(date +%F)
 docker run --rm -v tennistrack_uploads:/u -v "$PWD":/b alpine tar czf /b/uploads-$(date +%F).tgz -C /u .
 ```
 
-(Ảnh avatar nằm trong volume Docker `tennistrack_uploads`.)
+(Ảnh avatar và poster giải đấu nằm trong volume Docker `tennistrack_uploads`, thư mục `avatars/` và `posters/`.)
 
 ## Kiểm tra sau khi deploy
 
