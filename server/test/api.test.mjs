@@ -287,22 +287,40 @@ async function run() {
         assert.equal(again.json.code, 'already_member');
         newSession = N;
     });
-    await check('existing account needs a join request before an admin adds it', async () => {
+    await check('admin adds an existing account without a team; no password reset until they sign in', async () => {
         const C = session();
         await C.call('POST', '/api/auth/signup', { email: 'c@x.test', password: 'secret3', full_name: 'Cara' });
-        const add = await A.call('POST', `/api/teams/${teamId}/members`, { email: 'c@x.test' });
-        assert.equal(add.json.code, 'needs_join_request', JSON.stringify(add.json));
-        const cId = (await C.call('GET', '/api/auth/me')).json.user.id;
-        await C.q({ table: 'team_members', action: 'insert', values: { team_id: teamId, user_id: cId, role: 'member', status: 'pending' } });
+        const add = await A.call('POST', `/api/teams/${teamId}/members`, { email: 'c@x.test', role: 'member' });
+        assert.equal(add.status, 200, JSON.stringify(add.json));
+        assert.equal(add.json.data.temp_password, null, 'keeps their own password');
+        assert.equal(add.json.data.member.awaiting_sign_in, true);
+        const reset = await A.call('POST', `/api/teams/${teamId}/members/${add.json.data.member.id}/reset-password`);
+        assert.equal(reset.status, 403); assert.equal(reset.json.code, 'awaiting_sign_in');
+        assert.ok((await C.q({ table: 'players', action: 'select' })).json.data.length >= 1, 'can read the team');
+        const pc = new pgPkg.Client({ connectionString: url });
+        await pc.connect();
+        await pc.query("update app_users set last_sign_in_at = now() + interval '1 second' where email = 'c@x.test'"); // = signs in (saves a rate-limited login)
+        await pc.end();
+        const after = (await A.call('GET', `/api/teams/${teamId}/members`)).json.data.find(m => m.email === 'c@x.test');
+        assert.equal(after.awaiting_sign_in, false);
+        assert.equal((await A.call('DELETE', `/api/teams/${teamId}/members/${after.id}`)).status, 200);
+        assert.equal((await C.q({ table: 'players', action: 'select' })).json.data.length, 0, 'removed member loses access');
+        assert.equal((await C.call('GET', '/api/auth/me')).json.user.email, 'c@x.test', 'account kept');
+    });
+    await check('join request is approved through the add form', async () => {
+        const c2 = new pgPkg.Client({ connectionString: url });
+        await c2.connect();
+        const cId = (await c2.query("select id from app_users where email = 'c@x.test'")).rows[0].id;
+        await c2.query("insert into team_members (team_id, user_id, role, status) values ($1, $2, 'member', 'pending')", [teamId, cId]);
+        await c2.end();
         const ok = await A.call('POST', `/api/teams/${teamId}/members`, { email: 'c@x.test', role: 'viewer' });
+        assert.equal(ok.json.data.member.awaiting_sign_in, false, 'they asked: no wait');
         assert.equal(ok.json.data.created_account, false);
         assert.equal(ok.json.data.temp_password, null);
         assert.equal(ok.json.data.member.status, 'approved');
         assert.equal(ok.json.data.member.role, 'viewer');
         const rm = await A.call('DELETE', `/api/teams/${teamId}/members/${ok.json.data.member.id}`);
         assert.equal(rm.status, 200);
-        assert.equal((await C.q({ table: 'players', action: 'select' })).json.data.length, 0, 'removed member loses access');
-        assert.equal((await C.call('GET', '/api/auth/me')).json.user.email, 'c@x.test', 'account kept');
     });
     await check('admin resets a password: old sessions end, temp must be changed', async () => {
         const list = await A.call('GET', `/api/teams/${teamId}/members`);
@@ -552,8 +570,12 @@ async function run() {
     });
     await check('system admin adds an existing account straight into a team', async () => {
         const other = (await sys.call('GET', '/api/system/teams')).json.data.find(t => t.name === 'Other Club');
-        // A team admin still needs a join request
-        assert.equal((await A.call('POST', `/api/teams/${teamId}/members`, { email: 'c@x.test' })).json.code, 'needs_join_request');
+        // A team admin cannot take someone waiting on another team
+        const G = session();
+        await G.call('POST', '/api/auth/signup', { email: 'g@x.test', password: 'secret7', full_name: 'Gus' });
+        const gId = (await G.call('GET', '/api/auth/me')).json.user.id;
+        await G.q({ table: 'team_members', action: 'insert', values: { team_id: other.id, user_id: gId, role: 'member', status: 'pending' } });
+        assert.equal((await A.call('POST', `/api/teams/${teamId}/members`, { email: 'g@x.test' })).json.code, 'pending_elsewhere');
         // Someone with a pending request elsewhere: the request is withdrawn
         const E = session();
         await E.call('POST', '/api/auth/signup', { email: 'e@x.test', password: 'secret5', full_name: 'Eve' });
@@ -568,14 +590,42 @@ async function run() {
         assert.ok((await E.q({ table: 'players', action: 'select' })).json.data.length >= 1, 'can read the team now');
         const acct = (await sys.call('GET', '/api/system/users?q=e@x.test')).json.data.users[0];
         assert.equal(acct.team_id, teamId);
-        assert.equal((await sys.call('GET', `/api/teams/${other.id}/members`)).json.data.length, 0, 'other request withdrawn');
+        assert.ok(!(await sys.call('GET', `/api/teams/${other.id}/members`)).json.data.some(m => m.email === 'e@x.test'), 'other request withdrawn');
         // Already in a team: refused
         assert.equal((await sys.call('POST', `/api/teams/${other.id}/members`, { email: 'e@x.test' })).json.code, 'already_in_team');
         assert.equal((await sys.call('POST', `/api/teams/${teamId}/members`, { email: 'e@x.test' })).json.code, 'already_member');
+        assert.equal((await A.call('POST', `/api/teams/${teamId}/members`, { email: 'd@x.test' })).status, 200, 'team admin adds someone in no team');
         await sleep(300);
         const ev = (await sys.call('GET', '/api/activity?kind=admin&limit=50')).json.data.events.find(e => e.action === 'team.member_add' && e.target_email === 'e@x.test');
         assert.ok(ev, 'logged');
         assert.equal(ev.details.existing_account, true); assert.equal(ev.details.withdrawn_requests, 1); assert.equal(ev.details.as_system_admin, true);
+    });
+    await check('system admin moves someone to another team', async () => {
+        const other = (await sys.call('GET', '/api/system/teams')).json.data.find(t => t.name === 'Other Club');
+        assert.equal((await A.call('POST', `/api/teams/${teamId}/members`, { email: 'e@x.test', move: true })).json.code, 'already_member');
+        const mv = await sys.call('POST', `/api/teams/${other.id}/members`, { email: 'e@x.test', role: 'admin', move: true });
+        assert.equal(mv.status, 200, JSON.stringify(mv.json));
+        assert.equal(mv.json.data.member.team_id, other.id);
+        assert.equal(mv.json.data.member.awaiting_sign_in, false);
+        const acct = (await sys.call('GET', '/api/system/users?q=e@x.test')).json.data.users[0];
+        assert.equal(acct.team_id, other.id); assert.equal(acct.role, 'admin');
+        assert.ok(!(await A.call('GET', `/api/teams/${teamId}/members`)).json.data.some(m => m.email === 'e@x.test'), 'gone from the old team');
+        await sleep(300);
+        const ev = (await sys.call('GET', '/api/activity?kind=admin&limit=50')).json.data.events.find(e => e.action === 'team.member_move');
+        assert.equal(ev.details.from_team_id, teamId); assert.equal(ev.team_id, other.id); assert.equal(ev.details.as_system_admin, true);
+    });
+    await check('system admin who is also admin of the team adds an existing account from their own team page', async () => {
+        // sys (old@x.test) joins Other Club as its admin, then adds a loner from that team's own page
+        const other = (await sys.call('GET', '/api/system/teams')).json.data.find(t => t.name === 'Other Club');
+        const me = (await sys.call('GET', '/api/auth/me')).json.user.id;
+        const join = await sys.call('POST', `/api/teams/${other.id}/members`, { email: 'old@x.test', role: 'admin' });
+        assert.equal(join.status, 200, JSON.stringify(join.json));
+        assert.equal(join.json.data.member.user_id, me);
+        const F = session();
+        await F.call('POST', '/api/auth/signup', { email: 'f@x.test', password: 'secret6', full_name: 'Fay' });
+        const add = await sys.call('POST', `/api/teams/${other.id}/members`, { email: 'f@x.test', role: 'member' });
+        assert.equal(add.status, 200, JSON.stringify(add.json));
+        assert.equal(add.json.data.member.status, 'approved');
     });
     await check('logout', async () => {
         await A.call('POST', '/api/auth/logout');

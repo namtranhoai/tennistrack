@@ -29,6 +29,7 @@ export interface ActivityEvent {
         target_user_id?: string;
         as_system_admin?: boolean;
         existing_account?: boolean;
+        from_team_name?: string;
     } | null;
     user_name: string | null;
     user_email?: string | null;

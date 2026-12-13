@@ -123,6 +123,8 @@ function describe(e: ActivityEvent): string {
             return 'Reset own password with an email link';
         case 'team.member_add':
             return `Added ${target(e, 'a member')} (${e.details?.existing_account ? 'existing' : 'new'} account)${roleText(e)}${asSys(e)}`;
+        case 'team.member_move':
+            return `Moved ${target(e, 'a member')} here from ${e.details?.from_team_name ?? 'another team'}${roleText(e)}${asSys(e)}`;
         case 'team.member_approve':
             return `Approved ${target(e, 'a member')}${roleText(e)}${asSys(e)}`;
         case 'team.member_reject':
