@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Trophy, Menu, X, GitCompare, LogOut, Settings, KeyRound, Radio, Medal, Swords, Plus, Activity, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, Users, Trophy, Menu, X, GitCompare, LogOut, Settings, KeyRound, Radio, Medal, Swords, Plus, Activity, ShieldCheck, Bell } from 'lucide-react';
 import { Suspense, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
@@ -7,6 +7,7 @@ import PageLoader from './PageLoader';
 import { useTeamRole } from '@/hooks/useTeamRole';
 import { useActivityAccess } from '@/hooks/useActivityAccess';
 import { useSystemAccess } from '@/hooks/useSystemAccess';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 
 const navigation = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -92,6 +93,9 @@ export default function MainLayout() {
             >
                 <div className="flex items-center justify-center h-16 px-6 border-b border-gray-200 relative">
                     <Link to="/dashboard"><img src="/logo.png" alt="TennisCoach" className="h-12" /></Link>
+                    <div className="hidden lg:block absolute right-3">
+                        <NotificationBell align="left" />
+                    </div>
                     <button
                         onClick={() => setIsSidebarOpen(false)}
                         aria-label="Close menu"
@@ -152,6 +156,13 @@ export default function MainLayout() {
                         </div>
                     </div>
                     <Link
+                        to="/dashboard/settings/notifications"
+                        className="mb-1 w-full flex items-center justify-center px-4 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"
+                    >
+                        <Bell className="w-4 h-4 mr-2" />
+                        Notifications
+                    </Link>
+                    <Link
                         to="/change-password"
                         className="mb-2 w-full flex items-center justify-center px-4 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"
                     >
@@ -182,7 +193,7 @@ export default function MainLayout() {
                         <Link to="/dashboard" className="min-w-0 px-2 text-center">
                             <p className="truncate text-sm font-semibold">{teamMembership?.teams?.name || 'TennisTrack'}</p>
                         </Link>
-                        <div className="w-10" />
+                        <NotificationBell variant="dark" />
                     </div>
                 </header>
 

@@ -35,6 +35,8 @@ const TournamentsListPage = lazy(() => import('./pages/TournamentsListPage'));
 const TournamentNewPage = lazy(() => import('./pages/TournamentNewPage'));
 const TournamentDetailPage = lazy(() => import('./pages/TournamentDetailPage'));
 const ActivityPage = lazy(() => import('./pages/ActivityPage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const NotificationSettingsPage = lazy(() => import('./pages/NotificationSettingsPage'));
 const SystemTeamsPage = lazy(() => import('./pages/SystemTeamsPage'));
 const SystemAccountsPage = lazy(() => import('./pages/SystemAccountsPage'));
 const PublicTournamentPage = lazy(() => import('./pages/PublicTournamentPage'));
@@ -77,6 +79,8 @@ function App() {
                             <Route path="live/:matchId" element={<EditorRoute><LiveMatchControlPage /></EditorRoute>} />
                             <Route path="team/admin" element={<TeamAdminPage />} />
                             <Route path="activity" element={<ActivityPage />} />
+                            <Route path="notifications" element={<NotificationsPage />} />
+                            <Route path="settings/notifications" element={<NotificationSettingsPage />} />
                         </Route>
 
                         {/* System admin console (SYSTEM_ADMIN_EMAILS): works without a team */}

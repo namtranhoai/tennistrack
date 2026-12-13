@@ -10,6 +10,7 @@ import { pool } from './db.js';
 import { ApiError } from './query.js';
 import { cleanEmail, generateTempPassword, hashPassword, requireUser } from './auth.js';
 import { logActivity } from './activity.js';
+import { notifyTeamJoined } from './notifyEvents.js';
 import { isSystemAdmin } from './systemAdmin.js';
 
 export const ROLES = ['admin', 'member', 'viewer'] as const;
@@ -212,6 +213,7 @@ export async function registerTeamRoutes(app: FastifyInstance) {
                 }
                 await client.query('commit');
                 const action = currentTeam ? 'team.member_move' : wasRequest ? 'team.member_approve' : 'team.member_add';
+                void notifyTeamJoined(userId, teamId, role);
                 logTeamAction(request, who, action, { id: membershipId, user_id: userId }, {
                     role,
                     ...(wasRequest ? {} : { existing_account: true }),
@@ -239,6 +241,7 @@ export async function registerTeamRoutes(app: FastifyInstance) {
             );
             await client.query('commit');
             logTeamAction(request, who, 'team.member_add', { id: m[0].id, user_id: userId }, { role, created_account: true });
+            void notifyTeamJoined(userId, teamId, role);
             noStore(reply);
             return { data: { member: await memberById(m[0].id), temp_password: tempPassword, created_account: true } };
         } catch (err) {
@@ -295,6 +298,7 @@ export async function registerTeamRoutes(app: FastifyInstance) {
             : body.is_active === true ? 'team.member_activate'
             : 'team.member_role';
         logTeamAction(request, who, action, target, changes);
+        if (body.status === 'approved') void notifyTeamJoined(target.user_id, teamId, String(body.role ?? target.role));
         return { data: await memberById(id) };
     });
 
