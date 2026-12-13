@@ -189,6 +189,25 @@ async function run() {
         const bad = await anon.call('POST', '/api/rpc/get_public_tournament', { p_token: crypto.randomUUID() });
         assert.equal(bad.json.data, null);
     });
+    await check('link preview tags + picture for a public tournament', async () => {
+        const meta = await fetch(`${API}/api/share/meta/t/${token}`);
+        assert.equal(meta.status, 200);
+        const html = await meta.text();
+        assert.match(html, /<title>Cup · TennisTrack<\/title>/);
+        assert.match(html, /property="og:url" content="http:\/\/app\.test\/t\//);
+        assert.match(html, new RegExp(`property="og:image" content="http://app\\.test/api/share/image/t/${token}\\.png\\?v=[0-9a-f]+"`));
+        assert.match(html, /2 pairs, 0 of 1 matches played/);
+        const imgUrl = html.match(/property="og:image" content="http:\/\/app\.test([^"]+)"/)[1];
+        const img = await fetch(API + imgUrl);
+        assert.equal(img.status, 200); assert.equal(img.headers.get('content-type'), 'image/png');
+        const png = Buffer.from(await img.arrayBuffer());
+        assert.equal(png.readUInt32BE(16), 1200); assert.equal(png.readUInt32BE(20), 630);
+        // Unknown or malformed token: empty 404, so nginx falls back to the defaults
+        const unknown = await fetch(`${API}/api/share/meta/t/${crypto.randomUUID()}`);
+        assert.equal(unknown.status, 404); assert.equal(await unknown.text(), '');
+        assert.equal((await fetch(`${API}/api/share/meta/t/not-a-token`)).status, 404);
+        assert.equal((await fetch(`${API}/api/share/image/t/${crypto.randomUUID()}.png`)).status, 404);
+    });
     await check('other user cannot see or touch team data', async () => {
         await B.call('POST', '/api/auth/signup', { email: 'b@x.test', password: 'secret2', full_name: 'Bob' });
         const ps = await B.q({ table: 'players', action: 'select' });

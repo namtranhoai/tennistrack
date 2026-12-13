@@ -2,12 +2,42 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/x-icon" href="/tennistrack.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#132d24" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="TennisTrack" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>Tennis Tracking Coach</title>
+    <meta property="og:locale" content="en_US" />
+    <!--
+      Link previews (Facebook, Zalo, Messenger, X, LinkedIn, Slack...). The block below
+      is the site-wide default. On public tournament links (/t/<token>) nginx runs this
+      file through SSI: the block is then only a fallback, and the include fetches tags
+      for that tournament from the API (deploy/nginx.conf, server/src/share.ts).
+      The site address in these tags is filled in at build time (VITE_SITE_URL, vite.config.ts).
+    -->
+    <!--# block name="share_default" -->
+    <title>TennisTrack · Tennis match tracking for your team</title>
+    <meta name="description" content="Track match scores and detailed stats, player ratings and rankings, and run tournaments with a live public page for your tennis team." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="TennisTrack" />
+    <meta property="og:title" content="TennisTrack · Tennis match tracking for your team" />
+    <meta property="og:description" content="Track match scores and detailed stats, player ratings and rankings, and run tournaments with a live public page for your tennis team." />
+    <meta property="og:url" content="%SITE_URL%/" />
+    <meta property="og:image" content="%SITE_URL%/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="TennisTrack: track your tennis journey" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="TennisTrack · Tennis match tracking for your team" />
+    <meta name="twitter:description" content="Track match scores and detailed stats, player ratings and rankings, and run tournaments with a live public page for your tennis team." />
+    <meta name="twitter:image" content="%SITE_URL%/og-image.png" />
+    <!--# endblock -->
+    <!--# include virtual="/api/share/meta/t/${share_token}" stub="share_default" -->
   </head>
   <body>
     <div id="root"></div>

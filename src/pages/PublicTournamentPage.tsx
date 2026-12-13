@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { CalendarDays, MapPin, RefreshCw, Trophy } from 'lucide-react';
 import { usePublicTournament } from '@/hooks/useTournaments';
@@ -12,6 +12,15 @@ export default function PublicTournamentPage() {
     const { data: bundle, isLoading, error, dataUpdatedAt, refetch, isFetching } = usePublicTournament(token);
     const standings = useStandings(bundle);
     const [chosenTab, setTab] = useState<'schedule' | 'standings' | null>(null);
+    const name = bundle?.tournament.name;
+
+    // Browser tab title (link previews get theirs from the server, see deploy/nginx.conf)
+    useEffect(() => {
+        if (!name) return;
+        const before = document.title;
+        document.title = `${name} · TennisTrack`;
+        return () => { document.title = before; };
+    }, [name]);
 
     if (isLoading) return <div className="min-h-screen grid place-items-center text-muted-foreground">Loading…</div>;
     if (error || !bundle) {
