@@ -22,7 +22,21 @@ export interface Tournament {
     status: TournamentStatus;
     public_token: string | null;
     notes: string | null;
+    poster_url?: string | null;
+    rules?: string | null;
+    prizes?: string | null;
+    organizer?: string | null;
+    contact?: string | null;
     created_at?: string;
+}
+
+/** Poster and info fields, edited together on the Info tab. */
+export interface TournamentInfoInput {
+    poster_url: string | null;
+    rules: string | null;
+    prizes: string | null;
+    organizer: string | null;
+    contact: string | null;
 }
 
 export interface TournamentPair {
@@ -88,6 +102,11 @@ export interface NewTournamentInput {
     scoring: TournamentScoring;
     points_for_win: number;
     notes: string | null;
+    poster_url?: string | null;
+    rules?: string | null;
+    prizes?: string | null;
+    organizer?: string | null;
+    contact?: string | null;
 }
 
 const MATCH_COLUMNS =

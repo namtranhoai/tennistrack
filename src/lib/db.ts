@@ -264,6 +264,56 @@ export async function uploadAvatar(file: File): Promise<string> {
     return `${API_BASE}${json.data.url}`;
 }
 
+/** Turns a stored /uploads/... path into a URL the browser can load. */
+export function assetUrl(pathOrUrl: string | null | undefined): string | null {
+    if (!pathOrUrl) return null;
+    return /^https?:\/\//.test(pathOrUrl) ? pathOrUrl : `${API_BASE}${pathOrUrl}`;
+}
+
+const POSTER_MAX_BYTES = 5 * 1024 * 1024;
+const POSTER_MAX_SIDE = 2000;
+
+/** Phone photos are often 4-10MB: scale big images down to a 2000px JPEG before upload. */
+async function shrinkPoster(file: File): Promise<Blob> {
+    if (file.size <= 1.5 * 1024 * 1024 || typeof createImageBitmap !== 'function') return file;
+    try {
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, POSTER_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return file;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+        return blob && blob.size < file.size ? blob : file;
+    } catch {
+        return file;
+    }
+}
+
+/** Uploads a tournament poster for the team; returns the stored path (/uploads/posters/...). */
+export async function uploadPoster(teamId: string, file: File): Promise<string> {
+    if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(file.type)) {
+        throw new Error('Choose a JPG, PNG or WebP image');
+    }
+    const body = await shrinkPoster(file);
+    if (body.size > POSTER_MAX_BYTES) throw new Error('Poster must be 5MB or smaller');
+    const form = new FormData();
+    form.append('file', body, body === file ? file.name : 'poster.jpg');
+    const res = await fetch(`${API_BASE}/api/uploads/poster?team_id=${encodeURIComponent(teamId)}`, {
+        method: 'POST',
+        credentials: 'include',
+        body: form,
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(json?.message || 'Failed to upload poster');
+    return json.data.url as string;
+}
+
 export const db = {
     from<T = any>(table: string) {
         return new QueryBuilder<T>(table);

@@ -207,14 +207,14 @@ async function run() {
         assert.equal(unknown.status, 404); assert.equal(await unknown.text(), '');
         assert.equal((await fetch(`${API}/api/share/meta/t/not-a-token`)).status, 404);
         assert.equal((await fetch(`${API}/api/share/image/t/${crypto.randomUUID()}.png`)).status, 404);
-        // With a poster (column added by the poster feature), that becomes the picture
-        const hasPoster = await A.q({ table: 'tournaments', action: 'update', values: { poster_url: '/uploads/posters/x.jpg' }, filters: [{ column: 'id', op: 'eq', value: tid }] });
-        if (hasPoster.status === 200) {
-            const withPoster = await (await fetch(`${API}/api/share/meta/t/${token}`)).text();
-            assert.match(withPoster, /property="og:image" content="http:\/\/app\.test\/uploads\/posters\/x\.jpg"/);
-            assert.doesNotMatch(withPoster, /og:image:width/);
-            await A.q({ table: 'tournaments', action: 'update', values: { poster_url: null }, filters: [{ column: 'id', op: 'eq', value: tid }] });
-        }
+        // With an uploaded poster, that becomes the picture (no fixed size then)
+        const poster = `/uploads/posters/${crypto.randomUUID()}.jpg`;
+        const set = await A.q({ table: 'tournaments', action: 'update', values: { poster_url: poster }, filters: [{ column: 'id', op: 'eq', value: tid }] });
+        assert.equal(set.status, 200, JSON.stringify(set.json));
+        const withPoster = await (await fetch(`${API}/api/share/meta/t/${token}`)).text();
+        assert.ok(withPoster.includes(`property="og:image" content="http://app.test${poster}"`), withPoster);
+        assert.doesNotMatch(withPoster, /og:image:width/);
+        await A.q({ table: 'tournaments', action: 'update', values: { poster_url: null }, filters: [{ column: 'id', op: 'eq', value: tid }] });
     });
     await check('other user cannot see or touch team data', async () => {
         await B.call('POST', '/api/auth/signup', { email: 'b@x.test', password: 'secret2', full_name: 'Bob' });
@@ -436,6 +436,35 @@ async function run() {
         const bad = new FormData(); bad.append('file', new Blob(['<html>'], { type: 'text/html' }), 'x.html');
         assert.equal((await fetch(API + '/api/uploads/avatar', { method: 'POST', body: bad, headers: { cookie: A.cookie } })).status, 400);
         assert.equal((await fetch(API + '/api/uploads/avatar', { method: 'POST', body: fd })).status, 401);
+    });
+    await check('tournament poster upload + info on public page', async () => {
+        const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32)]);
+        const form = (buf, type, name) => { const f = new FormData(); f.append('file', new Blob([buf], { type }), name); return f; };
+        const up = (query, body, cookie) => fetch(API + '/api/uploads/poster' + query, { method: 'POST', body, headers: cookie ? { cookie } : {} });
+        const r = await up(`?team_id=${teamId}`, form(png, 'image/png', 'p.png'), A.cookie);
+        const j = await r.json();
+        assert.equal(r.status, 200, JSON.stringify(j));
+        assert.match(j.data.url, /^\/uploads\/posters\/[0-9a-f-]{36}\.png$/);
+        assert.equal((await fetch(API + j.data.url)).status, 200);
+        // Wrong type, fake image, too big, no team, no login, other team
+        assert.equal((await up(`?team_id=${teamId}`, form(Buffer.from('<svg/>'), 'image/svg+xml', 'x.svg'), A.cookie)).status, 400);
+        assert.equal((await up(`?team_id=${teamId}`, form(Buffer.from('<html>hello</html>'), 'image/png', 'x.png'), A.cookie)).status, 400);
+        assert.equal((await up(`?team_id=${teamId}`, form(Buffer.concat([png, Buffer.alloc(5 * 1024 * 1024)]), 'image/png', 'big.png'), A.cookie)).status, 400);
+        assert.equal((await up('', form(png, 'image/png', 'p.png'), A.cookie)).status, 400);
+        assert.equal((await up(`?team_id=${teamId}`, form(png, 'image/png', 'p.png'))).status, 401);
+        const C = session();
+        await C.call('POST', '/api/auth/signup', { email: 'poster.only@y.test', password: 'secret3', full_name: 'Cee' });
+        assert.equal((await up(`?team_id=${teamId}`, form(png, 'image/png', 'p.png'), C.cookie)).status, 403);
+        // Save it with the info fields; the public page shows them
+        const upd = await A.q({ table: 'tournaments', action: 'update', values: { poster_url: j.data.url, rules: '- Rule one', prizes: 'Cup', organizer: 'Club', contact: '0909' }, filters: [{ column: 'id', op: 'eq', value: tid }], returning: true });
+        assert.equal(upd.status, 200, JSON.stringify(upd.json));
+        const pub = await anon.call('POST', '/api/rpc/get_public_tournament', { p_token: token });
+        const pt = pub.json.data.tournament;
+        assert.equal(pt.poster_url, j.data.url); assert.equal(pt.rules, '- Rule one'); assert.equal(pt.prizes, 'Cup');
+        assert.equal(pt.organizer, 'Club'); assert.equal(pt.contact, '0909');
+        // Only our own uploads can be the poster, not outside links
+        const ext = await A.q({ table: 'tournaments', action: 'update', values: { poster_url: 'https://evil.test/x.png' }, filters: [{ column: 'id', op: 'eq', value: tid }] });
+        assert.equal(ext.status, 400);
     });
     await check('imported $2a$ bcrypt hash logs in', async () => {
         const c = new pgPkg.Client({ connectionString: url });
