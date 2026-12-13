@@ -171,7 +171,11 @@ export function usePlayerStats(playerId: number, dateRange: DateRange = '6months
             let totalNetApproaches = 0;
 
             matchesData.forEach((match) => {
-                const isWin = match.final_result === 'win';
+                // match_players!inner is filtered to this player's own row: their side
+                // (final_result is written from side A's view) and their own stats.
+                const mine = match.match_players?.find((mp) => mp.player_id === playerId);
+                const onSideB = mine?.side === 'B';
+                const isWin = onSideB ? match.final_result === 'loss' : match.final_result === 'win';
 
                 // Win/Loss
                 if (isWin) {
@@ -224,7 +228,7 @@ export function usePlayerStats(playerId: number, dateRange: DateRange = '6months
 
                 // Technical stats from sets
                 match.sets?.forEach((set) => {
-                    set.set_player_tech_stats?.forEach((techStats) => {
+                    set.set_player_tech_stats?.filter((t) => !mine || t.match_player_id === mine.match_player_id).forEach((techStats) => {
                         if (techStats.first_serve_in !== null && techStats.first_serve_total !== null) {
                             totalFirstServeIn += techStats.first_serve_in;
                             totalFirstServeAttempts += techStats.first_serve_total;

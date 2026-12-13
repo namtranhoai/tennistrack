@@ -97,6 +97,7 @@ Nếu có thay đổi schema, chạy lại lệnh ở bước 3b (an toàn khi c
 
 - **Mọi trang**: `index.html` có sẵn thẻ Open Graph / Twitter và ảnh `public/og-image.png` (1200×630). Địa chỉ tuyệt đối trong các thẻ này lấy lúc build từ `VITE_SITE_URL` (mặc định `https://tennistrack.namtran.ca`); đổi domain thì đặt biến này khi build web.
 - **Link giải đấu công khai `/t/<token>`**: nginx (`deploy/nginx.conf`) chạy `index.html` qua SSI và lấy tên giải, ngày, địa điểm, số trận đã đánh từ API (`/api/share/meta/t/<token>`), kèm ảnh vẽ riêng cho giải (`/api/share/image/t/<token>.png`). API lỗi hoặc link đã tắt thì dùng thẻ mặc định. Các trang này có `noindex` để Google không đưa giải đấu lên kết quả tìm kiếm.
+- **Trang cá nhân công khai `/p/<token>`** (khi người chơi hoặc admin bật "Share public profile"): giống trên, thẻ lấy từ `/api/share/meta/p/<token>`, ảnh `/api/share/image/p/<token>.png` vẽ tên, ảnh đại diện, thành tích, phong độ và Elo. Cần nginx mới (`deploy/nginx.conf`) và chạy lại schema (cột `players.user_id`, `players.public_token`).
 - Vẽ lại ảnh mặc định sau khi đổi thiết kế: `cd server && npx tsx scripts/render-og.ts` (ghi đè `public/og-image.png`).
 - **Facebook / Messenger / Zalo lưu ảnh cũ** khá lâu. Sau khi deploy, dán link vào [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) và bấm **Scrape Again**; LinkedIn có [Post Inspector](https://www.linkedin.com/post-inspector/). Ảnh của mỗi giải có tham số `?v=` đổi theo kết quả, nên lần chia sẻ sau tự lấy ảnh mới.
 

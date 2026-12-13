@@ -11,7 +11,11 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { pool } from './db.js';
 import {
     describeTournament, imageVersion, OG_HEIGHT, OG_WIDTH, renderTournamentImage, SITE_NAME, type ShareTournament,
+    describePlayer, playerImageVersion, renderPlayerImage, type SharePlayer,
 } from './ogImage.js';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { loadPublicPlayer } from './players.js';
 
 const TOKEN_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -33,6 +37,29 @@ export async function loadShareTournament(token: string): Promise<(ShareTourname
         name: r.name, eventDate: r.event_date, location: r.location, format: r.format, status: r.status,
         pairs: r.pairs, played: r.played, total: r.total,
         posterUrl: typeof r.poster_url === 'string' && r.poster_url.startsWith('/uploads/') ? r.poster_url : null,
+    };
+}
+
+/** Public player profile (/p/<token>) for link previews. */
+export async function loadSharePlayer(token: string): Promise<SharePlayer | null> {
+    const profile = await loadPublicPlayer(token);
+    if (!profile) return null;
+    let avatar: string | null = null;
+    const url = profile.player.avatar_url;
+    const m = typeof url === 'string' ? /^\/uploads\/avatars\/([0-9a-f-]{36})\.(jpg|png)$/i.exec(url) : null;
+    if (m) {
+        try {
+            const buf = await readFile(path.join(path.resolve(process.env.UPLOAD_DIR || './uploads'), 'avatars', `${m[1]}.${m[2]}`));
+            avatar = `data:image/${m[2].toLowerCase() === 'png' ? 'png' : 'jpeg'};base64,${buf.toString('base64')}`;
+        } catch {
+            avatar = null;
+        }
+    }
+    const s = profile.summary;
+    return {
+        name: profile.player.full_name, teamName: profile.player.team_name,
+        played: s.played, wins: s.wins, losses: s.losses, winRate: s.winRate, form: s.form,
+        rating: profile.rating?.current ?? null, rank: profile.rating?.rank ?? null, avatar,
     };
 }
 
@@ -97,6 +124,44 @@ export async function registerShareRoutes(app: FastifyInstance) {
             noindex: true,
         });
         return reply.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(html);
+    });
+
+    app.get('/api/share/meta/p/:token', async (request, reply) => {
+        const { token } = request.params as { token: string };
+        const p = await loadSharePlayer(token);
+        if (!p) return reply.status(404).type('text/html; charset=utf-8').send('');
+        const base = siteUrl(request);
+        const html = metaTags({
+            title: `${p.name} · ${SITE_NAME}`,
+            description: describePlayer(p),
+            url: `${base}/p/${token}`,
+            image: `${base}/api/share/image/p/${token}.png?v=${playerImageVersion(p)}`,
+            imageAlt: `${p.name}: tennis record and recent form`,
+            noindex: true,
+        });
+        return reply.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(html);
+    });
+
+    app.get('/api/share/image/p/:file', {
+        config: { rateLimit: { max: 120, timeWindow: '1 minute' } },
+    }, async (request, reply) => {
+        const { file } = request.params as { file: string };
+        const token = file.replace(/\.png$/i, '');
+        const p = await loadSharePlayer(token);
+        if (!p) return reply.status(404).send({ message: 'Not found', code: null });
+        const host = new URL(siteUrl(request)).host;
+        const key = `p:${token}:${playerImageVersion(p)}:${host}`;
+        let png = imageCache.get(key);
+        if (!png) {
+            png = await renderPlayerImage(p, host);
+            if (imageCache.size >= IMAGE_CACHE_MAX) imageCache.delete(imageCache.keys().next().value!);
+            imageCache.set(key, png);
+        }
+        return reply
+            .header('Cache-Control', 'public, max-age=300')
+            .header('X-Content-Type-Options', 'nosniff')
+            .type('image/png')
+            .send(png);
     });
 
     app.get('/api/share/image/t/:file', {
