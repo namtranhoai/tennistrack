@@ -301,6 +301,22 @@ export interface WriteInfo {
     ids: unknown[];
 }
 
+/**
+ * Columns only dedicated routes may write. Raw writes through /api/query
+ * silently drop them, so forms that send back a whole row keep working.
+ */
+const PROTECTED_COLUMNS: Record<string, string[]> = {
+    players: ['user_id', 'public_token'], // server/src/players.ts
+};
+
+function withoutProtected(table: string, row: Record<string, unknown>): Record<string, unknown> {
+    const cols = PROTECTED_COLUMNS[table];
+    if (!cols) return row;
+    const out = { ...row };
+    for (const c of cols) delete out[c];
+    return out;
+}
+
 async function runWrite(client: PoolClient, userId: string, req: QueryRequest, info?: WriteInfo): Promise<unknown> {
     const def = TABLES[req.table];
     const table = q(req.table);
@@ -309,7 +325,8 @@ async function runWrite(client: PoolClient, userId: string, req: QueryRequest, i
     let ids: unknown[] = [];
 
     if (req.action === 'insert' || req.action === 'upsert') {
-        const rows = Array.isArray(req.values) ? req.values : req.values ? [req.values] : [];
+        const rows = (Array.isArray(req.values) ? req.values : req.values ? [req.values] : [])
+            .map(r => withoutProtected(req.table, r as Record<string, unknown>));
         if (rows.length === 0) return req.single ? null : [];
         const keys = new Set<string>();
         for (const r of rows) for (const k of Object.keys(r)) keys.add(k);
@@ -331,7 +348,7 @@ async function runWrite(client: PoolClient, userId: string, req: QueryRequest, i
         ids = res.rows.map(r => r.id);
         await assertRule(client, userId, req.table, def.insert, ids);
     } else if (req.action === 'update') {
-        const values = (Array.isArray(req.values) ? req.values[0] : req.values) ?? {};
+        const values = withoutProtected(req.table, ((Array.isArray(req.values) ? req.values[0] : req.values) ?? {}) as Record<string, unknown>);
         const keys = Object.keys(values);
         if (keys.length === 0) throw new ApiError(400, 'Nothing to update');
         const alias = sql.alias();

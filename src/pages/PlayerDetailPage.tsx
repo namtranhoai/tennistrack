@@ -1,125 +1,167 @@
-import { parseLocalDate } from '@/lib/utils';
+import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { usePlayer } from '@/hooks/usePlayers';
-import { usePlayerMatches } from '@/hooks/useMatches';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft, Check, Copy, Link2, Share2, UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Calendar } from 'lucide-react';
-import { PlayerAvatar } from '@/components/players/PlayerAvatar';
 import { PlayerDashboard } from '@/components/players/PlayerDashboard';
+import { ProfileBody, ProfileHero } from '@/components/profile/ProfileViews';
+import { useClaimPlayer, useLinkPlayer, useMyPlayer, usePlayerProfile, useSharePlayer } from '@/hooks/usePlayerProfile';
+import { listMembers } from '@/services/teamService';
+import { usePlayer } from '@/hooks/usePlayers';
+import type { PlayerProfile } from '@/services/playerProfileService';
+
+function errorText(e: unknown): string | null {
+    return e ? (e as Error).message || 'Something went wrong' : null;
+}
+
+const heroButton = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-60';
+
+/** "This is me", public link and (for admins) which account this player is. */
+function ProfileActions({ profile }: { profile: PlayerProfile }) {
+    const playerId = profile.player.player_id;
+    const { data: mine } = useMyPlayer();
+    const claim = useClaimPlayer();
+    const share = useSharePlayer();
+    const link = useLinkPlayer();
+    const [copied, setCopied] = useState(false);
+    const [editingLink, setEditingLink] = useState(false);
+    const members = useQuery({
+        queryKey: ['team-members', profile.player.team_id],
+        queryFn: () => listMembers(profile.player.team_id),
+        enabled: profile.canManageLink && editingLink,
+    });
+    const publicUrl = profile.publicToken ? `${window.location.origin}/p/${profile.publicToken}` : null;
+    const err = errorText(claim.error || share.error || link.error);
+
+    const copy = async () => {
+        if (!publicUrl) return;
+        try {
+            if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) {
+                await navigator.share({ title: profile.player.full_name, url: publicUrl });
+                return;
+            }
+            await navigator.clipboard.writeText(publicUrl);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch { /* closed the share sheet */ }
+    };
+
+    const canClaim = !profile.link && mine === null;
+    if (!canClaim && !profile.canShare && !profile.canManageLink && !profile.isMe) return null;
+
+    return (
+        <div className="w-full space-y-2">
+            <div className="flex flex-wrap gap-2">
+                {canClaim && (
+                    <button type="button" className={`${heroButton} bg-[#a3cf08] text-[#132d24] hover:bg-[#b5e01a]`}
+                        disabled={claim.isPending} onClick={() => claim.mutate(playerId)}>
+                        <UserCheck className="h-4 w-4" />This is me
+                    </button>
+                )}
+                {profile.canShare && (publicUrl ? (
+                    <>
+                        <button type="button" className={`${heroButton} bg-[#a3cf08] text-[#132d24] hover:bg-[#b5e01a]`} onClick={copy}>
+                            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? 'Link copied' : 'Copy public link'}
+                        </button>
+                        <button type="button" className={`${heroButton} bg-white/10 hover:bg-white/20`} disabled={share.isPending}
+                            onClick={() => share.mutate({ playerId, enabled: false })}>
+                            Stop sharing
+                        </button>
+                    </>
+                ) : (
+                    <button type="button" className={`${heroButton} bg-white/10 hover:bg-white/20`} disabled={share.isPending}
+                        onClick={() => share.mutate({ playerId, enabled: true })}>
+                        <Share2 className="h-4 w-4" />Share public profile
+                    </button>
+                ))}
+                {profile.isMe && !profile.canManageLink && (
+                    <button type="button" className={`${heroButton} bg-white/10 hover:bg-white/20`} disabled={link.isPending}
+                        onClick={() => link.mutate({ playerId, userId: null })}>
+                        This is not me
+                    </button>
+                )}
+                {profile.canManageLink && !editingLink && (
+                    <button type="button" className={`${heroButton} bg-white/10 hover:bg-white/20`} onClick={() => setEditingLink(true)}>
+                        <Link2 className="h-4 w-4" />{profile.link ? 'Change account' : 'Link to account'}
+                    </button>
+                )}
+            </div>
+            {profile.canManageLink && editingLink && (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <label htmlFor="link-account" className="text-white/80">Account:</label>
+                    <select
+                        id="link-account"
+                        className="rounded-md bg-white text-gray-900 px-2 py-1.5 text-sm max-w-[16rem]"
+                        value={profile.link?.user_id ?? ''}
+                        disabled={link.isPending || members.isLoading}
+                        onChange={e => link.mutate({ playerId, userId: e.target.value || null }, { onSuccess: () => setEditingLink(false) })}
+                    >
+                        <option value="">— Not linked —</option>
+                        {(members.data ?? []).filter(m => m.status === 'approved').map(m => (
+                            <option key={m.user_id} value={m.user_id}>{m.full_name || m.email}</option>
+                        ))}
+                    </select>
+                    <button type="button" className="text-white/70 hover:text-white underline" onClick={() => setEditingLink(false)}>Done</button>
+                </div>
+            )}
+            {publicUrl && <p className="text-xs text-white/60">Anyone with the link can see this record, rating and recent matches (no notes or birth date).</p>}
+            {err && <p className="text-sm text-red-200">{err}</p>}
+        </div>
+    );
+}
 
 export default function PlayerDetailPage() {
     const { id } = useParams<{ id: string }>();
-    const playerId = parseInt(id || '0');
-    const { data: player, isLoading: playerLoading } = usePlayer(playerId);
-    const { data: matches, isLoading: matchesLoading } = usePlayerMatches(playerId);
+    return <PlayerProfileView playerId={parseInt(id || '0')} />;
+}
 
-    if (playerLoading) return <div className="p-8">Loading player...</div>;
-    if (!player) return <div className="p-8">Player not found</div>;
+/** The whole profile; also shown at /dashboard/me for the signed-in user's own player. */
+export function PlayerProfileView({ playerId, backLink = true }: { playerId: number; backLink?: boolean }) {
+    const { data: profile, isLoading, error } = usePlayerProfile(playerId);
+    const { data: details } = usePlayer(playerId);
+
+    if (isLoading) return <div className="p-8">Loading player...</div>;
+    if (error || !profile) return <div className="p-8">Player not found</div>;
+    const p = profile.player;
+
+    const badge = profile.isMe
+        ? <span className="rounded-full bg-[#a3cf08] px-2.5 py-0.5 text-xs font-semibold text-[#132d24]">You</span>
+        : profile.link
+            ? <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs text-white/85">{profile.link.name ?? 'Linked account'}</span>
+            : null;
 
     return (
-        <div className="space-y-8">
-            <div className="flex items-center space-x-4">
+        <div className="space-y-6">
+            {backLink && <div className="flex items-center gap-2">
                 <Link to="/dashboard/players">
-                    <Button variant="ghost" size="icon">
-                        <ArrowLeft className="h-4 w-4" />
-                    </Button>
+                    <Button variant="ghost" size="sm" className="gap-1"><ArrowLeft className="h-4 w-4" />Players</Button>
                 </Link>
-                <PlayerAvatar url={player.avatar_url} alt={player.full_name} size="xl" />
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">{player.full_name}</h2>
-            </div>
+            </div>}
 
-            {/* Dashboard Section */}
-            <PlayerDashboard playerId={playerId} />
+            <ProfileHero profile={profile} badge={badge} actions={<ProfileActions profile={profile} />} />
 
-            {/* Profile and Match History */}
+            <ProfileBody profile={profile} linked />
 
-            <div className="grid gap-6 md:grid-cols-2">
-                <div className="rounded-xl border bg-card text-card-foreground shadow-sm p-6 space-y-4">
-                    <h3 className="font-semibold text-lg">Profile</h3>
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                        <div>
-                            <p className="text-muted-foreground">Level</p>
-                            <p className="font-medium">{player.level || '-'}</p>
-                        </div>
-                        <div>
-                            <p className="text-muted-foreground">Gender</p>
-                            <p className="font-medium capitalize">{player.gender || '-'}</p>
-                        </div>
-                        <div>
-                            <p className="text-muted-foreground">Dominant Hand</p>
-                            <p className="font-medium capitalize">{player.dominant_hand || '-'}</p>
-                        </div>
-                        <div>
-                            <p className="text-muted-foreground">Backhand</p>
-                            <p className="font-medium capitalize">{player.backhand_type || '-'}</p>
-                        </div>
-                        <div>
-                            <p className="text-muted-foreground">Birth Date</p>
-                            <p className="font-medium">{player.birth_date || '-'}</p>
-                        </div>
-                    </div>
-                    {player.notes && (
-                        <div className="pt-2">
-                            <p className="text-muted-foreground text-sm">Notes</p>
-                            <p className="text-sm mt-1 whitespace-pre-wrap">{player.notes}</p>
-                        </div>
-                    )}
+            {/* Detailed technical stats (serve, winners, surfaces...) */}
+            <PlayerDashboard playerId={playerId} detailOnly />
+
+            <div className="rounded-xl border bg-card text-card-foreground shadow-sm p-6 space-y-4">
+                <h3 className="font-semibold text-lg">Profile</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
+                    <div><p className="text-muted-foreground">Level</p><p className="font-medium">{p.level || '-'}</p></div>
+                    <div><p className="text-muted-foreground">Gender</p><p className="font-medium capitalize">{p.gender || '-'}</p></div>
+                    <div><p className="text-muted-foreground">Dominant Hand</p><p className="font-medium capitalize">{p.dominant_hand || '-'}</p></div>
+                    <div><p className="text-muted-foreground">Backhand</p><p className="font-medium capitalize">{p.backhand_type || '-'}</p></div>
+                    <div><p className="text-muted-foreground">Birth Date</p><p className="font-medium">{details?.birth_date || '-'}</p></div>
+                    <div><p className="text-muted-foreground">First match</p><p className="font-medium">{profile.summary.firstMatch || '-'}</p></div>
+                    <div><p className="text-muted-foreground">Sets / games</p><p className="font-medium tabular-nums">{profile.summary.setsWon}–{profile.summary.setsLost} / {profile.summary.gamesWon}–{profile.summary.gamesLost}</p></div>
                 </div>
-
-                <div className="rounded-xl border bg-card text-card-foreground shadow-sm p-6">
-                    <h3 className="font-semibold text-lg mb-4">Match History</h3>
-                    <div className="space-y-4">
-                        {matchesLoading ? (
-                            <p>Loading matches...</p>
-                        ) : matches?.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">No matches recorded.</p>
-                        ) : (
-                            matches?.map((match) => {
-                                // Get opponents (side B or non-tracked players)
-                                const opponents = match.match_players?.filter((mp: any) => mp.side === 'B' || !mp.is_tracked) || [];
-                                const opponentNames = opponents.map((opp: any) =>
-                                    opp.players?.full_name || opp.display_name
-                                ).join(' + ');
-
-                                return (
-                                    <Link
-                                        key={match.match_id}
-                                        to={`/dashboard/matches/${match.match_id}`}
-                                        className="block group"
-                                    >
-                                        <div className="flex items-center justify-between border-b pb-3 last:border-0 last:pb-0 group-hover:bg-gray-50 p-2 rounded-md transition-colors">
-                                            <div className="space-y-1">
-                                                <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                                                    <Calendar className="h-3 w-3" />
-                                                    <span>{match.match_date ? parseLocalDate(match.match_date).toLocaleDateString() : 'No Date'}</span>
-                                                    {match.surface && (
-                                                        <>
-                                                            <span>•</span>
-                                                            <span className="capitalize">{match.surface}</span>
-                                                        </>
-                                                    )}
-                                                    {match.format === 'doubles' && (
-                                                        <>
-                                                            <span>•</span>
-                                                            <span className="text-xs bg-blue-100 text-blue-800 px-1.5 rounded-full">Doubles</span>
-                                                        </>
-                                                    )}
-                                                </div>
-                                                <p className="font-medium">vs {opponentNames || 'Unknown'}</p>
-                                            </div>
-                                            <div className="text-right">
-                                                <div className={`font-bold ${match.final_result === 'win' ? 'text-green-600' : 'text-red-600'}`}>
-                                                    {match.final_result?.toUpperCase()}
-                                                </div>
-                                                <p className="text-sm text-muted-foreground">{match.score_line}</p>
-                                            </div>
-                                        </div>
-                                    </Link>
-                                );
-                            })
-                        )}
+                {details?.notes && (
+                    <div className="pt-2">
+                        <p className="text-muted-foreground text-sm">Notes</p>
+                        <p className="text-sm mt-1 whitespace-pre-wrap">{details.notes}</p>
                     </div>
-                </div>
+                )}
             </div>
         </div>
     );
