@@ -34,17 +34,20 @@ interface TeamAdmin {
     teamId: string;
     /** Acting as system admin rather than as an admin of this team. */
     system: boolean;
+    /** Is a system admin (SYSTEM_ADMIN_EMAILS), even when also an admin of this team. */
+    superAdmin: boolean;
 }
 
 async function requireTeamAdmin(request: FastifyRequest): Promise<TeamAdmin> {
     const userId = await requireUser(request);
     const teamId = uuidParam((request.params as Record<string, string>).teamId, 'team id');
     const { rows } = await pool.query('select app_is_admin($1::uuid, $2::uuid) as ok', [teamId, userId]);
-    if (rows[0]?.ok) return { userId, teamId, system: false };
-    if (await isSystemAdmin(userId)) {
+    const superAdmin = await isSystemAdmin(userId);
+    if (rows[0]?.ok) return { userId, teamId, system: false, superAdmin };
+    if (superAdmin) {
         const { rowCount } = await pool.query('select 1 from teams where id = $1', [teamId]);
         if (!rowCount) throw new ApiError(404, 'Team not found', 'not_found');
-        return { userId, teamId, system: true };
+        return { userId, teamId, system: true, superAdmin: true };
     }
     throw new ApiError(403, 'Only team admins can manage members', '42501');
 }
@@ -57,13 +60,15 @@ function logTeamAction(
     target: { id: string; user_id: string } | null,
     details: Record<string, unknown> = {}
 ) {
+    // Moving someone, or adding someone waiting on another team, uses system admin rights even on their own team.
+    const asSystemAdmin = who.system || (who.superAdmin && (action === 'team.member_move' || !!details.withdrawn_requests));
     void logActivity(request, {
         userId: who.userId,
         action,
         teamId: who.teamId,
         entity: 'team_members',
         entityId: target?.id ?? null,
-        details: { ...details, ...(target ? { target_user_id: target.user_id } : {}), ...(who.system ? { as_system_admin: true } : {}) },
+        details: { ...details, ...(target ? { target_user_id: target.user_id } : {}), ...(asSystemAdmin ? { as_system_admin: true } : {}) },
     });
 }
 
@@ -97,7 +102,9 @@ async function assertNoOtherTeam(userId: string, teamId: string) {
 const MEMBER_SELECT = `
     select tm.id, tm.team_id, tm.user_id, tm.role, tm.status, tm.is_active, tm.created_at,
            u.email, coalesce(p.full_name, u.full_name) as full_name,
-           u.last_sign_in_at, u.must_change_password, u.locked_at is not null as locked
+           u.last_sign_in_at, u.must_change_password, u.locked_at is not null as locked,
+           (tm.added_directly_at is not null and (u.last_sign_in_at is null or u.last_sign_in_at < tm.added_directly_at))
+               as awaiting_sign_in
     from team_members tm
     join app_users u on u.id = tm.user_id
     left join profiles p on p.id = tm.user_id`;
@@ -125,11 +132,14 @@ export async function registerTeamRoutes(app: FastifyInstance) {
     });
 
     // Add someone by email. A new email gets an account with a temporary password.
-    // An existing account must have asked to join this team first: a team admin cannot
-    // pull in (and then reset the password of) an account that never asked to join.
-    // A system admin can: they add an existing account straight into any team
-    // (e.g. people who signed up but never joined a team). Its pending requests
-    // to other teams are withdrawn, since each person belongs to one team.
+    // An existing account:
+    //   - asked to join this team: the request is approved;
+    //   - in no team at all: added directly. So that a team admin cannot take
+    //     the account over, they cannot reset its password until the person has
+    //     signed in after being added (added_directly_at);
+    //   - waiting on another team, or in another team: refused for team admins.
+    //     A system admin can add it anyway (other requests are withdrawn) and,
+    //     with move: true, move it out of its current team.
     app.post('/api/teams/:teamId/members', async (request, reply) => {
         const who = await requireTeamAdmin(request);
         const { teamId } = who;
@@ -137,6 +147,7 @@ export async function registerTeamRoutes(app: FastifyInstance) {
         const email = cleanEmail(body.email);
         const role = cleanRole(body.role, 'member');
         const fullName = String(body.full_name ?? '').trim().slice(0, 200) || null;
+        const move = body.move === true;
 
         const client = await pool.connect();
         try {
@@ -151,46 +162,62 @@ export async function registerTeamRoutes(app: FastifyInstance) {
                 if (own[0]?.status === 'approved') {
                     throw new ApiError(400, 'This account is already a member of the team', 'already_member');
                 }
-                if (own[0]?.status !== 'pending' && !who.system) {
+                const { rows: elsewhere } = await client.query(
+                    `select tm.id, tm.team_id, tm.status, t.name as team_name from team_members tm join teams t on t.id = tm.team_id
+                     where tm.user_id = $1 and tm.team_id <> $2 and tm.status <> 'rejected'`,
+                    [userId, teamId]
+                );
+                const currentTeam = elsewhere.find(m => m.status === 'approved');
+                const otherRequests = elsewhere.filter(m => m.status === 'pending');
+                const wasRequest = own[0]?.status === 'pending';
+
+                if (currentTeam && !(who.superAdmin && move)) {
                     throw new ApiError(
                         400,
-                        'This email already has an account. Ask them to sign in and request to join your team, then approve the request here.',
-                        'needs_join_request'
+                        who.superAdmin
+                            ? `This account is in ${currentTeam.team_name}. Use "Move to team" on the Accounts page to move it.`
+                            : 'This account already belongs to another team',
+                        'already_in_team'
                     );
                 }
-                await assertNoOtherTeam(userId, teamId);
+                if (!wasRequest && !who.superAdmin && otherRequests.length) {
+                    throw new ApiError(
+                        400,
+                        'This person has asked to join another team. They can cancel that request and ask to join yours, or a system admin can add them.',
+                        'pending_elsewhere'
+                    );
+                }
                 let withdrawn = 0;
-                if (who.system) {
-                    const { rowCount } = await client.query(
-                        "delete from team_members where user_id = $1 and team_id <> $2 and status <> 'approved'",
-                        [userId, teamId]
-                    );
-                    withdrawn = rowCount ?? 0;
+                if (who.superAdmin && elsewhere.length) {
+                    await client.query('delete from team_members where id = any($1::uuid[])', [elsewhere.map(m => m.id)]);
+                    withdrawn = otherRequests.length;
                 }
+                const direct = !wasRequest && !who.superAdmin;
                 let membershipId: string;
                 if (own[0]) {
                     await client.query(
-                        "update team_members set status = 'approved', role = $2, is_active = true where id = $1",
-                        [own[0].id, role]
+                        `update team_members set status = 'approved', role = $2, is_active = true,
+                                added_directly_at = case when $3 then now() else null end
+                         where id = $1`,
+                        [own[0].id, role, direct]
                     );
                     membershipId = own[0].id;
                 } else {
                     const { rows: m } = await client.query(
-                        `insert into team_members (team_id, user_id, role, status, is_active)
-                         values ($1, $2, $3, 'approved', true) returning id`,
-                        [teamId, userId, role]
+                        `insert into team_members (team_id, user_id, role, status, is_active, added_directly_at)
+                         values ($1, $2, $3, 'approved', true, case when $4 then now() else null end) returning id`,
+                        [teamId, userId, role, direct]
                     );
                     membershipId = m[0].id;
                 }
                 await client.query('commit');
-                const wasRequest = own[0]?.status === 'pending';
-                logTeamAction(
-                    request,
-                    who,
-                    wasRequest ? 'team.member_approve' : 'team.member_add',
-                    { id: membershipId, user_id: userId },
-                    { role, ...(wasRequest ? {} : { existing_account: true }), ...(withdrawn ? { withdrawn_requests: withdrawn } : {}) }
-                );
+                const action = currentTeam ? 'team.member_move' : wasRequest ? 'team.member_approve' : 'team.member_add';
+                logTeamAction(request, who, action, { id: membershipId, user_id: userId }, {
+                    role,
+                    ...(wasRequest ? {} : { existing_account: true }),
+                    ...(withdrawn ? { withdrawn_requests: withdrawn } : {}),
+                    ...(currentTeam ? { from_team_id: currentTeam.team_id, from_team_name: currentTeam.team_name } : {}),
+                });
                 return { data: { member: await memberById(membershipId), temp_password: null, created_account: false } };
             }
 
@@ -299,6 +326,13 @@ export async function registerTeamRoutes(app: FastifyInstance) {
         }
         if (target.status !== 'approved') {
             throw new ApiError(400, 'Only approved members can have their password reset', 'not_member');
+        }
+        if (!who.superAdmin && (await memberById(id))?.awaiting_sign_in) {
+            throw new ApiError(
+                403,
+                'You added this existing account yourself, so you can reset its password only after they have signed in. A system admin can reset it now.',
+                'awaiting_sign_in'
+            );
         }
         const tempPassword = generateTempPassword();
         await pool.query(

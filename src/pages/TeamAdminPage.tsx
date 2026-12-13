@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Copy, KeyRound, UserPlus, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { listTeams } from '../services/systemService';
+import { useSystemAccess } from '../hooks/useSystemAccess';
 import * as teamService from '../services/teamService';
 import type { ManagedMember, TeamRole } from '../services/teamService';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '../services/teamService';
@@ -87,6 +88,7 @@ export default function TeamAdminPage() {
     const systemMode = !!systemTeamId;
     const teamId = systemTeamId ?? teamMembership?.team_id;
     const isAdmin = systemMode || teamMembership?.role === 'admin';
+    const { isSystemAdmin } = useSystemAccess();
     const { data: systemTeams } = useQuery({ queryKey: ['system-teams'], queryFn: listTeams, enabled: systemMode });
     const teamName = systemMode ? systemTeams?.find(t => t.id === systemTeamId)?.name : null;
 
@@ -235,6 +237,11 @@ export default function TeamAdminPage() {
                                 {displayName(member)}
                                 {isSelf && <span className="px-2 py-0.5 text-xs bg-[#132d24] text-white rounded">You</span>}
                                 {inactive && <span className="px-2 py-0.5 text-xs bg-gray-200 text-gray-600 rounded">Inactive</span>}
+                                {member.awaiting_sign_in && (
+                                    <span className="px-2 py-0.5 text-xs bg-sky-100 text-sky-800 rounded" title="Added with their existing account and has not signed in since">
+                                        Not signed in yet
+                                    </span>
+                                )}
                                 {member.locked && (
                                     <span className="px-2 py-0.5 text-xs bg-red-100 text-red-800 rounded" title="Locked by a system admin: cannot sign in">
                                         Locked
@@ -277,8 +284,9 @@ export default function TeamAdminPage() {
                             {!inactive && (
                                 <button
                                     onClick={() => setConfirm({ action: 'reset', member })}
-                                    disabled={rowBusy}
-                                    className="text-[#132d24] hover:underline font-semibold inline-flex items-center gap-1"
+                                    disabled={rowBusy || (member.awaiting_sign_in && !isSystemAdmin)}
+                                    title={member.awaiting_sign_in && !isSystemAdmin ? 'Available after they sign in' : undefined}
+                                    className="text-[#132d24] hover:underline font-semibold inline-flex items-center gap-1 disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed"
                                 >
                                     <KeyRound className="h-4 w-4" /> Reset password
                                 </button>
@@ -374,9 +382,9 @@ export default function TeamAdminPage() {
                         <div>
                             <h2 className="text-lg font-semibold text-gray-900">Add a member</h2>
                             <p className="text-sm text-gray-600">
-                                {systemMode
-                                    ? 'A new email gets an account with a temporary password that you hand over. As system admin you can also add an existing account directly, as long as it is not in another team.'
-                                    : 'A new email gets an account with a temporary password that you hand over. Someone who already has an account should sign in and request to join the team; their request then shows up below.'}
+                                {systemMode || isSystemAdmin
+                                    ? 'A new email gets an account with a temporary password that you hand over. An existing account is added directly (their requests to other teams are withdrawn). To move someone out of another team, use Move to team on the System Admin Accounts page.'
+                                    : 'A new email gets an account with a temporary password that you hand over. An existing account that is not in any team is added directly with its own password; you can reset that password only after they have signed in. Someone in, or waiting on, another team must request to join yours.'}
                             </p>
                         </div>
                         <button type="button" onClick={() => setShowAdd(false)} aria-label="Close" className="p-1 text-gray-400 hover:text-gray-700">

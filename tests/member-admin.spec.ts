@@ -93,3 +93,24 @@ test.describe('Password reset pages', () => {
         await expect(page.getByRole('link', { name: 'Get a new link' })).toBeVisible();
     });
 });
+
+test.describe('Team admin adds an existing account', () => {
+    test.skip(!!EXTERNAL_BASE_URL, 'creates accounts; local test database only');
+
+    test('add an existing account that is in no team', async ({ page, browser }) => {
+        const email = `solo-${Date.now()}@tennistrack.test`;
+        const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+        expect((await ctx.request.post('/api/auth/signup', { data: { email, password: 'solo-pass-1', full_name: 'E2E Solo' } })).ok()).toBe(true);
+        await ctx.close();
+
+        await page.goto('/dashboard/team/admin');
+        await page.getByRole('button', { name: 'Add member' }).click();
+        const form = page.getByRole('form', { name: 'Add member' });
+        await form.getByLabel('Email').fill(email);
+        await form.getByRole('button', { name: 'Add to team' }).click();
+        await expect(page.getByRole('status')).toContainText('was added to the team');
+        const row = page.locator('[data-testid="team-member"]', { hasText: email });
+        await expect(row).toContainText('Not signed in yet');
+        await expect(row.getByRole('button', { name: 'Reset password' })).toBeDisabled();
+    });
+});

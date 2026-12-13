@@ -241,6 +241,8 @@ export interface ManagedMember {
     must_change_password: boolean;
     /** Locked by a system admin: cannot sign in. */
     locked?: boolean;
+    /** Existing account added directly by a team admin, not signed in since: its password can't be reset by team admins yet. */
+    awaiting_sign_in?: boolean;
 }
 
 export interface AddMemberResult {
@@ -267,7 +269,10 @@ export function listMembers(teamId: string): Promise<ManagedMember[]> {
  * Add someone by email. A new email gets an account with a temporary password;
  * an existing account must have requested to join this team first.
  */
-export function addMember(teamId: string, input: { email: string; full_name?: string; role: TeamRole }): Promise<AddMemberResult> {
+export function addMember(
+    teamId: string,
+    input: { email: string; full_name?: string; role: TeamRole; /** System admins: move them out of their current team. */ move?: boolean }
+): Promise<AddMemberResult> {
     return unwrap(api.post<AddMemberResult>(base(teamId), input));
 }
 

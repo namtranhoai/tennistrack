@@ -69,6 +69,9 @@ create table if not exists team_members (
     unique (team_id, user_id)
 );
 create index if not exists team_members_user_idx on team_members (user_id, status);
+-- Set when a team admin adds an existing account that was in no team. Until that
+-- person signs in again, the team admin cannot reset their password.
+alter table team_members add column if not exists added_directly_at timestamptz;
 
 -- Roles: admin (manages the team), member (adds and edits data), viewer (read only).
 alter table team_members drop constraint if exists team_members_role_check;
