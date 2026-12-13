@@ -7,7 +7,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "test": "node test/api.test.mjs"
+    "test": "node test/api.test.mjs && node test/notifications.test.mjs"
   },
   "engines": {
     "node": ">=20"

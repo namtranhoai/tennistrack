@@ -42,7 +42,7 @@ async function main() {
     await new Promise(r => fakeResend.listen(3902, '127.0.0.1', r));
     server = spawn(process.execPath, [`${SERVER}/node_modules/tsx/dist/cli.mjs`, `${SERVER}/src/index.ts`], {
         env: { ...process.env, DATABASE_URL: url, JWT_SECRET: 'x'.repeat(40), PORT: '3901', COOKIE_SECURE: 'false', UPLOAD_DIR: path.join(SERVER, 'test', '.uploads'), LOG_LEVEL: 'warn',
-            RESEND_API_KEY: 're_test_key', MAIL_FROM: 'TennisTrack <no-reply@x.test>', APP_URL: 'http://app.test', SYSTEM_ADMIN_EMAILS: 'old@x.test', RESEND_API_URL: 'http://127.0.0.1:3902' },
+            RESEND_API_KEY: 're_test_key', MAIL_FROM: 'TennisTrack <no-reply@x.test>', APP_URL: 'http://app.test', SYSTEM_ADMIN_EMAILS: 'old@x.test', RESEND_API_URL: 'http://127.0.0.1:3902', NOTIFY_WORKER: 'off' },
         stdio: ['ignore', 'inherit', 'inherit'],
     });
     for (let i = 0; i < 60; i++) {

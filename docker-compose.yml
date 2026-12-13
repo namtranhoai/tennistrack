@@ -31,6 +31,8 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-}
       APP_URL: ${APP_URL:-}
+      NOTIFY_TIMEZONE: ${NOTIFY_TIMEZONE:-America/Regina}
+      DIGEST_HOUR: ${DIGEST_HOUR:-8}
       HOST: 0.0.0.0
       PORT: 3001
       UPLOAD_DIR: /data/uploads
