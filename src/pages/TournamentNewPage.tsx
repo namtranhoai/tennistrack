@@ -18,6 +18,8 @@ import { toISODate } from '@/lib/elo';
 import { emptySlot, PlayerSlot, Slot, slotFilled, slotFromName, slotToPlayer } from '@/components/tournaments/PlayerSlot';
 import { cn } from '@/lib/utils';
 import ScheduleEditor from '@/components/tournaments/ScheduleEditor';
+import { cleanInfo, EMPTY_INFO, TournamentInfoFields } from '@/components/tournaments/TournamentInfo';
+import { useTeamId } from '@/hooks/useTeamId';
 
 type Format = 'singles' | 'doubles';
 
@@ -33,6 +35,7 @@ export default function TournamentNewPage() {
     const navigate = useNavigate();
     const { data: players = [] } = usePlayers();
     const createTournament = useCreateTournament();
+    const teamId = useTeamId();
 
     const [name, setName] = useState('');
     const [date, setDate] = useState(toISODate(new Date()));
@@ -45,6 +48,7 @@ export default function TournamentNewPage() {
     const [scoring, setScoring] = useState<TournamentScoring>(DEFAULT_SCORING);
     const [pointsForWin, setPointsForWin] = useState(1);
     const [notes, setNotes] = useState('');
+    const [info, setInfo] = useState(EMPTY_INFO);
 
     const [pairs, setPairs] = useState<PairDraft[]>([emptyPair(), emptyPair(), emptyPair(), emptyPair()]);
     const [games, setGames] = useState<ScheduledGame[]>([]);
@@ -158,6 +162,7 @@ export default function TournamentNewPage() {
                     scoring,
                     points_for_win: pointsForWin,
                     notes: notes.trim() || null,
+                    ...cleanInfo(info),
                 },
                 pairs: pairRows,
                 games: games.map((g, i) => ({ ...g, matchNo: i + 1 })),
@@ -320,6 +325,18 @@ export default function TournamentNewPage() {
                     </div>
                 </CardContent>
             </Card>
+
+            {/* Poster, rules, prizes */}
+            {teamId && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-lg">Poster &amp; rules <span className="text-sm font-normal text-muted-foreground">(optional, can be added later)</span></CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <TournamentInfoFields teamId={teamId} value={info} onChange={setInfo} />
+                    </CardContent>
+                </Card>
+            )}
 
             {/* Pairs */}
             <Card>
