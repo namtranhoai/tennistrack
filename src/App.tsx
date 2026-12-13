@@ -40,6 +40,8 @@ const NotificationSettingsPage = lazy(() => import('./pages/NotificationSettings
 const SystemTeamsPage = lazy(() => import('./pages/SystemTeamsPage'));
 const SystemAccountsPage = lazy(() => import('./pages/SystemAccountsPage'));
 const PublicTournamentPage = lazy(() => import('./pages/PublicTournamentPage'));
+const PublicPlayerPage = lazy(() => import('./pages/PublicPlayerPage'));
+const MyProfilePage = lazy(() => import('./pages/MyProfilePage'));
 
 function App() {
     return (
@@ -58,12 +60,14 @@ function App() {
                         <Route path="/change-password" element={<ChangePasswordPage />} />
                         <Route path="/waiting-for-approval" element={<WaitingForApprovalPage />} />
                         <Route path="/t/:token" element={<PublicTournamentPage />} />
+                        <Route path="/p/:token" element={<PublicPlayerPage />} />
 
                         {/* Protected routes */}
                         <Route path="/dashboard" element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
                             <Route index element={<DashboardPage />} />
                             <Route path="players" element={<PlayersListPage />} />
                             <Route path="players/:id" element={<PlayerDetailPage />} />
+                            <Route path="me" element={<MyProfilePage />} />
                             <Route path="compare" element={<PlayerComparisonPage />} />
                             <Route path="matches" element={<MatchesListPage />} />
                             <Route path="matches/new" element={<EditorRoute><MatchNewPage /></EditorRoute>} />

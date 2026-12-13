@@ -14,6 +14,7 @@ import { ApiError, executeQuery, loadColumns, type QueryRequest, type WriteInfo 
 import { logActivity, logWrite, registerActivityRoutes } from './activity.js';
 import { registerPasswordResetRoutes } from './passwordReset.js';
 import { registerShareRoutes } from './share.js';
+import { registerPlayerRoutes } from './players.js';
 import { registerNotificationRoutes } from './notify.js';
 import { notifyRankChanges, queueFromWrite, rankSnapshot } from './notifyEvents.js';
 import { registerDigestRoutes, startNotificationWorker } from './notifyWorker.js';
@@ -80,19 +81,13 @@ await registerSystemRoutes(app);
 await registerActivityRoutes(app);
 await registerPasswordResetRoutes(app);
 await registerShareRoutes(app);
+await registerPlayerRoutes(app);
 await registerNotificationRoutes(app);
 await registerDigestRoutes(app);
 
 app.post('/api/query', async request => {
     const userId = await requireUser(request);
     const req = request.body as QueryRequest;
-    // Which account a player is can only be set through its own route (players.user_id).
-    if (req?.table === 'players' && req.action !== 'select' && req.action !== 'delete') {
-        const rows = Array.isArray(req.values) ? req.values : req.values ? [req.values] : [];
-        if (rows.some(v => v && Object.prototype.hasOwnProperty.call(v, 'user_id'))) {
-            throw new ApiError(403, 'A player is linked to an account on the player page', '42501');
-        }
-    }
     const info: WriteInfo = { ids: [] };
     const data = await executeQuery(userId, req, info);
     if (req?.action && req.action !== 'select') {

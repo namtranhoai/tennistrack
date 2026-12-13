@@ -14,9 +14,9 @@
     <meta property="og:locale" content="en_US" />
     <!--
       Link previews (Facebook, Zalo, Messenger, X, LinkedIn, Slack...). The block below
-      is the site-wide default. On public tournament links (/t/<token>) nginx runs this
-      file through SSI: the block is then only a fallback, and the include fetches tags
-      for that tournament from the API (deploy/nginx.conf, server/src/share.ts).
+      is the site-wide default. On public tournament links (/t/<token>) and player profiles
+      (/p/<token>) nginx runs this file through SSI: the block is then only a fallback, and
+      the include fetches tags for that page from the API (deploy/nginx.conf, server/src/share.ts).
       The site address in these tags is filled in at build time (VITE_SITE_URL, vite.config.ts).
     -->
     <!--# block name="share_default" -->
@@ -37,7 +37,7 @@
     <meta name="twitter:description" content="Track match scores and detailed stats, player ratings and rankings, and run tournaments with a live public page for your tennis team." />
     <meta name="twitter:image" content="%SITE_URL%/og-image.png" />
     <!--# endblock -->
-    <!--# include virtual="/api/share/meta/t/${share_token}" stub="share_default" -->
+    <!--# include virtual="/api/share/meta/${share_kind}/${share_token}" stub="share_default" -->
   </head>
   <body>
     <div id="root"></div>

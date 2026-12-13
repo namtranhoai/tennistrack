@@ -102,8 +102,8 @@ export default function NotificationSettingsPage() {
                         <>
                             <p className="font-semibold text-amber-900">Your account isn't linked to a player</p>
                             <p className="text-amber-800">
-                                To hear about your own results, open your page in <Link className="underline" to="/dashboard/players">Players</Link> and
-                                choose “This is me”, or ask a team admin to link you.
+                                To hear about your own results, open <Link className="underline" to="/dashboard/me">My Profile</Link>, find your name
+                                and tap “This is me”, or ask a team admin to link you.
                             </p>
                         </>
                     )}

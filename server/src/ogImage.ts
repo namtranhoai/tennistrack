@@ -194,3 +194,79 @@ export async function renderDefaultImage(host: string): Promise<Buffer> {
         ),
     ));
 }
+
+// ---------------------------------------------------------------------------
+// Player profile picture (/p/<token>)
+
+export interface SharePlayer {
+    name: string;
+    teamName: string | null;
+    played: number;
+    wins: number;
+    losses: number;
+    winRate: number;
+    form: ('W' | 'L')[];
+    rating: number | null;
+    rank: number | null;
+    /** Data URL of the avatar, or null */
+    avatar: string | null;
+}
+
+export function describePlayer(p: SharePlayer): string {
+    const parts: string[] = [];
+    if (p.played) parts.push(`${p.wins} wins, ${p.losses} losses (${p.winRate}% win rate)`);
+    else parts.push('No matches recorded yet');
+    if (p.rating != null) parts.push(`Elo ${Math.round(p.rating)}${p.rank ? `, #${p.rank} in the club` : ''}`);
+    if (p.form.length) parts.push(`Last ${p.form.length}: ${p.form.join(' ')}`);
+    return [p.teamName, ...parts].filter(Boolean).join(' · ');
+}
+
+export function playerImageVersion(p: SharePlayer): string {
+    return createHash('sha1')
+        .update(JSON.stringify([p.name, p.teamName, p.played, p.wins, p.form, p.rating, p.rank, p.avatar?.length ?? 0]))
+        .digest('hex')
+        .slice(0, 10);
+}
+
+export async function renderPlayerImage(p: SharePlayer, host: string): Promise<Buffer> {
+    const initials = p.name.split(/\s+/).filter(Boolean).slice(-2).map(w => w[0]!.toUpperCase()).join('');
+    const stat = (value: string, label: string) => h('div', { flexDirection: 'column', gap: 2 },
+        h('div', { fontSize: 56, fontWeight: 800, color: 'white' }, value),
+        h('div', { fontSize: 22, color: 'rgba(255,255,255,0.7)', letterSpacing: 1 }, label));
+    const pill = (r: 'W' | 'L') => h('div', {
+        width: 52, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', fontSize: 26, fontWeight: 800,
+        backgroundColor: r === 'W' ? LIME : 'rgba(255,255,255,0.16)', color: r === 'W' ? GREEN : 'white',
+    }, r);
+    const nameSize = p.name.length > 28 ? 58 : 72;
+
+    return toPng(frame(
+        h('div', { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'column', padding: '48px 64px' },
+            h('div', { alignItems: 'center', gap: 16 },
+                img(assets().logo, 96, 96),
+                h('div', { gap: 12, marginLeft: 8 }, chip('PLAYER', true), p.teamName ? chip(p.teamName.toUpperCase().slice(0, 32), false) : null),
+            ),
+            h('div', { alignItems: 'center', gap: 40, flexGrow: 1 },
+                h('div', {
+                    width: 200, height: 200, borderRadius: 200, flexShrink: 0, alignItems: 'center', justifyContent: 'center',
+                    backgroundColor: 'rgba(255,255,255,0.14)', border: `6px solid ${LIME}`, overflow: 'hidden',
+                    fontSize: 76, fontWeight: 800,
+                }, p.avatar ? img(p.avatar, 200, 200, { objectFit: 'cover' }) : initials),
+                h('div', { flexDirection: 'column', gap: 18, maxWidth: 780 },
+                    h('div', { fontSize: nameSize, fontWeight: 800, lineHeight: 1.08, display: 'block', lineClamp: 2, overflow: 'hidden' }, p.name),
+                    p.form.length ? h('div', { gap: 10, alignItems: 'center' },
+                        h('div', { fontSize: 22, color: 'rgba(255,255,255,0.7)', marginRight: 6 }, 'RECENT FORM'),
+                        ...p.form.map(pill)) : null,
+                ),
+            ),
+            h('div', { justifyContent: 'space-between', alignItems: 'flex-end' },
+                h('div', { gap: 56 },
+                    stat(String(p.played), 'MATCHES'),
+                    stat(`${p.winRate}%`, 'WIN RATE'),
+                    stat(`${p.wins}-${p.losses}`, 'W-L'),
+                    p.rating != null ? stat(String(Math.round(p.rating)), p.rank ? `ELO · #${p.rank}` : 'ELO') : null,
+                ),
+                h('div', { fontSize: 22, color: LIME, fontWeight: 600 }, host),
+            ),
+        ),
+    ));
+}

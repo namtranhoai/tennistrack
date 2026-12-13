@@ -15,7 +15,22 @@ import { pool } from './db.js';
 import { mailEnabled, sendMail } from './mail.js';
 import { appUrl, prefsFor, unsubscribeUrl, type NotificationType } from './notify.js';
 import { badge, esc, frame, rowsTable, sectionTitle, statCells } from './emailLayout.js';
-import { addDays, isoWeekKey, localParts, playerResults, shortDate, teamStandings, TIME_ZONE, type PlayerResult } from './notifyData.js';
+import { addDays, isoWeekKey, localParts, shortDate, teamStandings, TIME_ZONE, type PlayerResult } from './notifyData.js';
+import { loadPlayerMatches, summarizePlayerMatches, type PlayerMatch } from './playerStats.js';
+
+/** Matches from the player profile's stats module, oldest first, in the summary's shape. */
+function toResults(matches: PlayerMatch[]): PlayerResult[] {
+    return [...matches].reverse().map(m => ({
+        match_id: m.match_id,
+        match_date: m.date,
+        result: m.result,
+        score: m.score ?? '',
+        opponents: m.opponents.map(o => o.name),
+        partners: m.partners.map(p => p.name),
+        tournament_name: m.tournament?.name ?? null,
+        tournament_id: m.tournament?.id ?? null,
+    }));
+}
 
 export type Period = 'week' | 'month' | 'year';
 export const PERIOD_TYPE: Record<Period, NotificationType> = { week: 'digest_weekly', month: 'digest_monthly', year: 'digest_yearly' };
@@ -122,9 +137,12 @@ export async function digestData(userId: string, w: PeriodWindow): Promise<Diges
 
     const standings = await teamStandings(teamId);
     let results: PlayerResult[] = [];
+    let matches: PlayerMatch[] = [];
     let rating: DigestData['rating'] = { start: null, end: null, rank: null, total: standings.length };
     if (player) {
-        results = await playerResults(teamId, player.player_id, w.from, w.to);
+        // (its "to" is exclusive)
+        matches = await loadPlayerMatches(teamId, player.player_id, { from: w.from, to: addDays(w.to, 1) });
+        results = toResults(matches);
         const { rows: r } = await pool.query(
             `select (select rating_after::float8 from rating_history where team_id = $1 and player_id = $2 and event_date < $3::date order by seq desc limit 1) as before,
                     (select rating_before::float8 from rating_history where team_id = $1 and player_id = $2 and event_date >= $3::date order by seq limit 1) as first_in,
@@ -161,19 +179,12 @@ export async function digestData(userId: string, w: PeriodWindow): Promise<Diges
 
     let year: DigestData['year'] = null;
     if (w.period === 'year' && player) {
-        const opp = new Map<string, number>();
-        for (const r of results) for (const o of r.opponents) opp.set(o, (opp.get(o) ?? 0) + 1);
-        const top = [...opp].sort((a, b) => b[1] - a[1])[0];
-        let best = 0;
-        let cur = 0;
-        for (const r of results) {
-            cur = r.result === 'win' ? cur + 1 : 0;
-            best = Math.max(best, cur);
-        }
+        const summary = summarizePlayerMatches(matches);
+        const top = summary.opponents[0];
         year = {
             tournaments: new Set(results.map(r => r.tournament_id).filter(Boolean)).size,
-            topOpponent: top ? { name: top[0], count: top[1] } : null,
-            bestStreak: best,
+            topOpponent: top ? { name: top.name, count: top.played } : null,
+            bestStreak: summary.longestWinStreak,
         };
     }
 
@@ -267,8 +278,8 @@ export function renderDigest(d: DigestData, userId: string): { subject: string; 
             if (d.results.length > list.length) body += `<p style="font-size:13px;color:#6b7280;margin:6px 0 0">and ${d.results.length - list.length} more.</p>`;
         }
     } else {
-        body += `<p style="margin:8px 0;padding:12px;background:#fef9c3;border-radius:10px;font-size:14px">Your account isn't linked to a player yet, so we can't show your own results. Open your player page and tap <strong>“This is me”</strong>, or ask a team admin to link you.</p>`;
-        text.push("Your account isn't linked to a player yet. Open your player page and choose \"This is me\", or ask a team admin.");
+        body += `<p style="margin:8px 0;padding:12px;background:#fef9c3;border-radius:10px;font-size:14px">Your account isn't linked to a player yet, so we can't show your own results. Open <a href="${esc(link('/dashboard/me'))}" style="color:#132d24">My Profile</a>, find your name and tap <strong>“This is me”</strong>, or ask a team admin to link you.</p>`;
+        text.push(`Your account isn't linked to a player yet. Open My Profile (${link('/dashboard/me')}), find your name and choose "This is me", or ask a team admin.`);
     }
 
     if (d.upcoming.length) {

@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Trophy, Menu, X, GitCompare, LogOut, Settings, KeyRound, Radio, Medal, Swords, Plus, Activity, ShieldCheck, Bell } from 'lucide-react';
+import { LayoutDashboard, Users, Trophy, Menu, X, GitCompare, LogOut, Settings, KeyRound, Radio, Medal, Swords, Plus, Activity, ShieldCheck, Bell, UserCircle } from 'lucide-react';
 import { Suspense, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
@@ -11,6 +11,7 @@ import { NotificationBell } from '@/components/notifications/NotificationBell';
 
 const navigation = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+    { name: 'My Profile', href: '/dashboard/me', icon: UserCircle },
     { name: 'Rankings', href: '/dashboard/rankings', icon: Medal },
     { name: 'Tournaments', href: '/dashboard/tournaments', icon: Swords },
     { name: 'Matches', href: '/dashboard/matches', icon: Trophy },

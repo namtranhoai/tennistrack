@@ -41,6 +41,7 @@ test.describe('Notifications', () => {
         await page.goto('/dashboard/settings/notifications');
         await expect(page.getByRole('heading', { name: 'Notification settings' })).toBeVisible();
         await expect(page.getByText("Your account isn't linked to a player")).toBeVisible();
+        await expect(page.getByRole('link', { name: 'My Profile' }).last()).toHaveAttribute('href', '/dashboard/me');
         const rankEmail = page.getByRole('switch', { name: 'Ranking changes by email' });
         await expect(rankEmail).toHaveAttribute('aria-checked', 'false');
         await rankEmail.click();

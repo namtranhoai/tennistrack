@@ -52,12 +52,13 @@ async function main() {
     await run();
 }
 
-function session() {
+// ip: pretend to come from another address (sign-ups and logins are limited per IP)
+function session(ip) {
     const jar = new Map();
     const call = async (method, path, body) => {
         const res = await fetch(API + path, {
             method,
-            headers: { ...(body ? { 'content-type': 'application/json' } : {}), cookie: cookieHeader() },
+            headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(ip ? { 'x-forwarded-for': ip } : {}), cookie: cookieHeader() },
             body: body ? JSON.stringify(body) : undefined,
         });
         for (const set of res.headers.getSetCookie()) {
@@ -682,6 +683,97 @@ async function run() {
         const add = await sys.call('POST', `/api/teams/${other.id}/members`, { email: 'f@x.test', role: 'member' });
         assert.equal(add.status, 200, JSON.stringify(add.json));
         assert.equal(add.json.data.member.status, 'approved');
+    });
+    await check('player profile: record, form, head-to-head, rating, link and public page', async () => {
+        const C = session('203.0.113.7'), D = session('203.0.113.7');
+        const cs = await C.call('POST', '/api/auth/signup', { email: 'cat@x.test', password: 'secret7', full_name: 'Cat' });
+        assert.equal(cs.status, 200, JSON.stringify(cs.json));
+        const cId = (await C.call('GET', '/api/auth/me')).json.user.id;
+        const team = (await C.q({ table: 'teams', action: 'insert', values: { name: 'Profile Club', created_by: cId }, returning: true, single: 'one' })).json.data.id;
+        await C.q({ table: 'team_members', action: 'insert', values: { team_id: team, user_id: cId, role: 'admin', status: 'approved' } });
+        const mk = async name => (await C.q({ table: 'players', action: 'insert', values: { full_name: name, team_id: team, gender: 'female', notes: 'secret note' }, returning: true, single: 'one' })).json.data.player_id;
+        const me = await mk('Me'), rival = await mk('Rival'), partner = await mk('Partner');
+        const match = async (date, values, people, sets) => {
+            const id = (await C.q({ table: 'matches', action: 'insert', values: { match_date: date, team_id: team, surface: 'hard', status: 'completed', ...values }, returning: true, single: 'one' })).json.data.match_id;
+            await C.q({ table: 'match_players', action: 'insert', values: people.map(([pid, name, side]) => ({ match_id: id, player_id: pid, display_name: name, side, role: 'player' })) });
+            if (sets.length) await C.q({ table: 'sets', action: 'insert', values: sets.map(([a, b], i) => ({ match_id: id, set_number: i + 1, games_side_a: a, games_side_b: b })) });
+            return id;
+        };
+        const m1 = await match('2026-11-01', { format: 'singles', final_result: 'win' }, [[me, 'Me', 'A'], [rival, 'Rival', 'B']], [[6, 4], [6, 3]]);
+        await match('2026-11-08', { format: 'singles', final_result: 'win' }, [[rival, 'Rival', 'A'], [me, 'Me', 'B']], [[6, 2], [6, 4]]);
+        await match('2026-11-15', { format: 'doubles' }, [[rival, 'Rival', 'A'], [null, 'Guest Gus', 'A'], [me, 'Me', 'B'], [partner, 'Partner', 'B']], [[3, 6], [4, 6]]);
+        await match('2026-11-20', { format: 'singles', status: 'scheduled' }, [[me, 'Me', 'A'], [rival, 'Rival', 'B']], []);
+        await C.call('POST', '/api/rpc/replace_team_rating_history', { p_team_id: team, p_rows: [
+            { player_id: me, match_id: m1, seq: 1, kind: 'match', event_date: '2026-11-01', result: 'win', format: 'singles', rating_before: 1000, rating_after: 1016, delta: 16 },
+            { player_id: rival, match_id: m1, seq: 2, kind: 'match', event_date: '2026-11-01', result: 'loss', format: 'singles', rating_before: 1000, rating_after: 1030, delta: 30 },
+            { player_id: me, match_id: null, seq: 3, kind: 'match', event_date: '2026-11-15', result: 'win', format: 'doubles', rating_before: 1016, rating_after: 1040, delta: 24 },
+        ] });
+
+        assert.equal((await session().call("GET", `/api/players/${me}/profile`)).status, 401);
+        assert.equal((await A.call('GET', `/api/players/${me}/profile`)).status, 404, 'other team cannot see it');
+        const r = await C.call('GET', `/api/players/${me}/profile`);
+        assert.equal(r.status, 200, JSON.stringify(r.json));
+        const p = r.json.data;
+        assert.equal(p.summary.played, 3); assert.equal(p.summary.wins, 2); assert.equal(p.summary.losses, 1);
+        assert.equal(p.summary.winRate, 67);
+        assert.deepEqual(p.summary.form, ['W', 'L', 'W']);
+        assert.deepEqual(p.summary.currentStreak, { result: 'win', count: 1 });
+        assert.deepEqual(p.summary.doubles, { played: 1, wins: 1, losses: 0, winRate: 100 });
+        assert.equal(p.matches[1].score, '2-6 4-6', 'score from the player side');
+        assert.equal(p.matches[0].score, '6-3 6-4');
+        assert.equal(p.summary.setsWon, 4); assert.equal(p.summary.setsLost, 2);
+        assert.equal(p.summary.opponents[0].name, 'Rival'); assert.equal(p.summary.opponents[0].played, 3); assert.equal(p.summary.opponents[0].wins, 2);
+        assert.ok(p.summary.opponents.some(o => o.name === 'Guest Gus' && o.player_id === null));
+        assert.equal(p.summary.partners[0].name, 'Partner');
+        assert.equal(p.rating.current, 1040); assert.equal(p.rating.rank, 1); assert.equal(p.rating.rankedPlayers, 2); assert.equal(p.rating.history.length, 2);
+        assert.equal(p.canManageLink, true); assert.equal(p.isMe, false); assert.equal(p.link, null);
+
+        // D joins as a member
+        await D.call('POST', '/api/auth/signup', { email: 'dan@x.test', password: 'secret8', full_name: 'Dan' });
+        const dId = (await D.call('GET', '/api/auth/me')).json.user.id;
+        assert.equal((await D.call('GET', `/api/players/${me}/profile`)).status, 404, 'not a member yet');
+        const req = await D.q({ table: 'team_members', action: 'insert', values: { team_id: team, user_id: dId, role: 'member', status: 'pending' }, returning: true, single: 'one' });
+        assert.equal(req.status, 200, JSON.stringify(req.json) + dId);
+        assert.equal((await C.call('PATCH', `/api/teams/${team}/members/${req.json.data.id}`, { status: 'approved' })).status, 200);
+
+        // claim, link, protections
+        assert.equal((await D.call('POST', `/api/players/${rival}/claim`)).status, 200);
+        assert.equal((await D.call('POST', `/api/players/${me}/claim`)).status, 409, 'already linked to Rival');
+        assert.equal((await D.call('GET', `/api/teams/${team}/my-player`)).json.data.player_id, rival);
+        assert.equal((await C.call('POST', `/api/players/${me}/link`, { user_id: dId })).json.code, 'already_linked');
+        assert.equal((await D.call('POST', `/api/players/${partner}/link`, { user_id: dId })).status, 403, 'members cannot link');
+        assert.equal((await C.call('POST', `/api/players/${rival}/claim`)).status, 409, 'taken by D');
+        assert.equal((await C.call('POST', `/api/players/${me}/link`, { user_id: (await A.call('GET', '/api/auth/me')).json.user.id })).json.code, 'not_member');
+        assert.equal((await C.call('POST', `/api/players/${me}/claim`)).status, 200);
+        assert.equal((await C.call('GET', `/api/teams/${team}/my-player`)).json.data.player_id, me);
+        // raw writes cannot change the link or the public token
+        await C.q({ table: 'players', action: 'update', values: { user_id: dId, public_token: crypto.randomUUID(), level: '3.5' }, filters: [{ column: 'player_id', op: 'eq', value: me }] });
+        const raw = (await C.q({ table: 'players', action: 'select', select: 'user_id, public_token, level', filters: [{ column: 'player_id', op: 'eq', value: me }], single: 'one' })).json.data;
+        assert.equal(raw.user_id, cId); assert.equal(raw.public_token, null); assert.equal(raw.level, '3.5');
+        const ins = await D.q({ table: 'players', action: 'insert', values: { full_name: 'Sneaky', team_id: team, user_id: cId }, returning: true, select: 'user_id', single: 'one' });
+        assert.equal(ins.json.data.user_id, null);
+        const dView = (await D.call('GET', `/api/players/${rival}/profile`)).json.data;
+        assert.equal(dView.isMe, true); assert.equal(dView.canShare, true); assert.equal(dView.canManageLink, false);
+        assert.equal((await D.call('POST', `/api/players/${rival}/link`, { user_id: null })).status, 200, 'self unlink');
+        assert.equal((await D.call('GET', `/api/teams/${team}/my-player`)).json.data, null);
+
+        // public page
+        assert.equal((await D.call('POST', `/api/players/${me}/share`, { enabled: true })).status, 403);
+        const tok = (await C.call('POST', `/api/players/${me}/share`, { enabled: true })).json.data.public_token;
+        assert.match(tok, /^[0-9a-f-]{36}$/);
+        assert.equal((await C.call('POST', `/api/players/${me}/share`, { enabled: true })).json.data.public_token, tok, 'same link when shared again');
+        const pub = (await anon.call('GET', `/api/public/players/${tok}`)).json.data;
+        assert.equal(pub.player.full_name, 'Me'); assert.equal(pub.summary.wins, 2); assert.equal(pub.player.team_name, 'Profile Club');
+        assert.equal(pub.player.gender, undefined); assert.equal(pub.player.notes, undefined); assert.equal(pub.link, undefined);
+        const meta = await (await fetch(`${API}/api/share/meta/p/${tok}`)).text();
+        assert.match(meta, /<title>Me · TennisTrack<\/title>/);
+        assert.match(meta, /2 wins, 1 losses \(67% win rate\)/);
+        const img = await fetch(meta.match(/property="og:image" content="http:\/\/app\.test([^"]+)"/)[1].replace(/^/, API));
+        assert.equal(img.status, 200); assert.equal(img.headers.get('content-type'), 'image/png');
+        assert.ok((await img.arrayBuffer()).byteLength > 5000);
+        await C.call('POST', `/api/players/${me}/share`, { enabled: false });
+        assert.equal((await anon.call('GET', `/api/public/players/${tok}`)).json.data, null);
+        assert.equal((await fetch(`${API}/api/share/meta/p/${tok}`)).status, 404);
     });
     await check('logout', async () => {
         await A.call('POST', '/api/auth/logout');

@@ -9,9 +9,11 @@ import { Button } from '@/components/ui/button';
 
 interface PlayerDashboardProps {
     playerId: number;
+    /** Only the detailed stats: the profile page already shows the record and match list. */
+    detailOnly?: boolean;
 }
 
-export function PlayerDashboard({ playerId }: PlayerDashboardProps) {
+export function PlayerDashboard({ playerId, detailOnly = false }: PlayerDashboardProps) {
     const [dateRange, setDateRange] = useState<DateRange>('6months');
     const { data: stats, isLoading, error } = usePlayerStats(playerId, dateRange);
 
@@ -46,14 +48,14 @@ export function PlayerDashboard({ playerId }: PlayerDashboardProps) {
     return (
         <div className="space-y-6">
             {/* Header with Date Range Selector */}
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h3 className="text-2xl font-bold tracking-tight">Performance Dashboard</h3>
+                    <h3 className="text-2xl font-bold tracking-tight">{detailOnly ? 'Detailed stats' : 'Performance Dashboard'}</h3>
                     <p className="text-sm text-muted-foreground mt-1">
-                        Overview of player statistics and trends
+                        {detailOnly ? 'Trends, surfaces and shot stats from tracked matches' : 'Overview of player statistics and trends'}
                     </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                     {dateRangeOptions.map((option) => (
                         <Button
                             key={option.value}
@@ -81,25 +83,26 @@ export function PlayerDashboard({ playerId }: PlayerDashboardProps) {
                 <>
                     {/* First Row: Win/Loss and Performance Trends */}
                     <div className="grid gap-6 md:grid-cols-2">
-                        <WinLossCard
+                        {!detailOnly && <WinLossCard
                             wins={stats.wins}
                             losses={stats.losses}
                             totalMatches={stats.totalMatches}
                             winRate={stats.winRate}
                             singleStats={stats.matchesByType.singles}
                             doublesStats={stats.matchesByType.doubles}
-                        />
+                        />}
                         <PerformanceTrendsChart monthlyTrends={stats.monthlyTrends} />
+                        {detailOnly && <SurfacePerformanceCard matchesBySurface={stats.matchesBySurface} />}
                     </div>
 
                     {/* Second Row: Surface Performance and Technical Stats */}
                     <div className="grid gap-6 md:grid-cols-2">
-                        <SurfacePerformanceCard matchesBySurface={stats.matchesBySurface} />
+                        {!detailOnly && <SurfacePerformanceCard matchesBySurface={stats.matchesBySurface} />}
                         <TechnicalStatsCard technicalStats={stats.technicalStats} />
                     </div>
 
                     {/* Third Row: Recent Matches Timeline */}
-                    <RecentMatchesTimeline recentMatches={stats.recentMatches} />
+                    {!detailOnly && <RecentMatchesTimeline recentMatches={stats.recentMatches} />}
                 </>
             )}
         </div>

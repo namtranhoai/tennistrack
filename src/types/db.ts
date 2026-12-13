@@ -90,6 +90,10 @@ export interface Database {
                     notes: string | null
                     avatar_url: string | null
                     team_id: string | null
+                    /** Account of this player ("my profile"); set via /api/players/:id/link or /claim only */
+                    user_id?: string | null
+                    /** Public profile at /p/<token> when shared; set via /api/players/:id/share only */
+                    public_token?: string | null
                 }
                 Insert: {
                     player_id?: number

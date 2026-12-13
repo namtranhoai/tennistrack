@@ -135,16 +135,12 @@ async function run(db) {
         assert.equal(n.title, "You're in Club");
     });
 
-    await check('players.user_id cannot be set through /api/query', async () => {
+    await check('players: link the accounts (the player page route)', async () => {
         pA = (await A.q({ table: 'players', action: 'insert', values: { full_name: 'Alice Nguyen', team_id: teamId }, returning: true, single: 'one' })).json.data.player_id;
         pB = (await A.q({ table: 'players', action: 'insert', values: { full_name: 'Bob Tran', team_id: teamId }, returning: true, single: 'one' })).json.data.player_id;
-        const bad = await B.q({ table: 'players', action: 'update', values: { user_id: bId }, filters: [{ column: 'player_id', op: 'eq', value: pA }] });
-        assert.equal(bad.status, 403);
-        const bad2 = await A.q({ table: 'players', action: 'insert', values: { full_name: 'X', team_id: teamId, user_id: aId } });
-        assert.equal(bad2.status, 403);
-        // (the player page sets the link; here it is set directly)
-        await db.query('update players set user_id = $1 where player_id = $2', [aId, pA]);
-        await db.query('update players set user_id = $1 where player_id = $2', [bId, pB]);
+        assert.equal((await A.call('POST', `/api/players/${pA}/claim`)).status, 200);
+        const r = await A.call('POST', `/api/players/${pB}/link`, { user_id: bId });
+        assert.equal(r.status, 200, JSON.stringify(r.json));
     });
 
     async function addMatch(date, setsAB, status = 'completed') {

@@ -98,18 +98,6 @@ export function resultFor(m: MatchView, playerId: number): PlayerResult | null {
     };
 }
 
-/** Completed matches of a player between two dates (inclusive), oldest first. */
-export async function playerResults(teamId: string, playerId: number, from: string, to: string): Promise<PlayerResult[]> {
-    const { rows } = await pool.query(
-        `${MATCH_SQL}
-         where m.team_id = $1 and m.status = 'completed' and m.match_date between $3::date and $4::date
-           and exists (select 1 from match_players x where x.match_id = m.match_id and x.player_id = $2)
-         order by m.match_date, m.match_id`,
-        [teamId, playerId, from, to]
-    );
-    return rows.map(toView).map(m => resultFor(m, playerId)).filter((r): r is PlayerResult => r !== null);
-}
-
 export interface Standing {
     player_id: number;
     name: string;
