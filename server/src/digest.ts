@@ -224,7 +224,7 @@ export function renderDigest(d: DigestData, userId: string): { subject: string; 
     const losses = d.results.length - wins;
     const app = appUrl();
     const link = (path: string) => `${app}${path}`;
-    const first = d.userName.split(' ').slice(-1)[0] || d.userName;
+    const first = d.userName;
     const delta = d.rating.start != null && d.rating.end != null ? d.rating.end - d.rating.start : null;
 
     const subject =
@@ -252,7 +252,8 @@ export function renderDigest(d: DigestData, userId: string): { subject: string; 
             text.push('No matches for you in this period.');
         }
         if (d.rating.rank != null) {
-            body += `<p style="margin:10px 0 0">You're <strong>#${d.rating.rank}</strong> of ${d.rating.total} in the ${esc(d.teamName)} ranking${d.rating.end != null ? `, Elo <strong>${d.rating.end.toFixed(0)}</strong>` : ''}.</p>`;
+            const endElo = d.rating.end != null && w.key !== 'preview' ? `Elo <strong>${d.rating.end.toFixed(0)}</strong> at the end of the ${w.period}. ` : '';
+            body += `<p style="margin:10px 0 0">${endElo}Today you're <strong>#${d.rating.rank}</strong> of ${d.rating.total} in the ${esc(d.teamName)} ranking.</p>`;
             text.push(`Ranking: #${d.rating.rank} of ${d.rating.total}.`);
         }
         if (d.year) {

@@ -46,6 +46,8 @@ chmod 600 .env
 | `ACTIVITY_RETENTION_DAYS` | (tuỳ chọn) số ngày giữ nhật ký hoạt động, mặc định `180` |
 | `RESEND_API_KEY` | (tuỳ chọn) API key của Resend, dùng cho email "Quên mật khẩu" |
 | `MAIL_FROM` | (tuỳ chọn) người gửi, ví dụ `TennisTrack <no-reply@namtran.ca>`; domain phải được xác minh trong Resend |
+| `NOTIFY_TIMEZONE` | (tuỳ chọn) múi giờ của CLB cho nhắc giải "ngày mai" và giờ gửi tổng kết, mặc định `Asia/Ho_Chi_Minh` (ở Canada thì ví dụ `America/Toronto`) |
+| `DIGEST_HOUR` | (tuỳ chọn) giờ địa phương gửi email tổng kết, mặc định `8` |
 | `APP_URL` | (nên đặt) địa chỉ công khai của app, ví dụ `https://tennistrack.namtran.ca`; link trong email và ảnh xem trước khi chia sẻ link giải đấu trỏ về đây |
 
 **Email "Quên mật khẩu" (Resend).** Chỉ bật khi có đủ cả 3 biến trên; thiếu thì trang đăng nhập ghi "hãy nhờ admin của team reset mật khẩu".
@@ -92,6 +94,16 @@ git pull && docker compose up -d --build
 ```
 
 Nếu có thay đổi schema, chạy lại lệnh ở bước 3b (an toàn khi chạy lại).
+
+## Thông báo và email tổng kết
+
+- **Trong app**: chuông ở góc trên (thanh bên trên máy tính, thanh xanh trên điện thoại) với số chưa đọc; trang `/dashboard/notifications`; cài đặt ở `/dashboard/settings/notifications`. Hoạt động ngay, không cần cấu hình.
+- **Ai nhận gì**: kết quả trận của mình, thay đổi thứ hạng, giải mới của team, nhắc giải vào ngày hôm trước (từ 8 giờ sáng), được thêm vào team / yêu cầu được duyệt, và (cho admin) có người xin vào team. "Trận của mình" dựa vào người chơi đã liên kết với tài khoản (nút **This is me** ở My Profile, hoặc admin liên kết trên trang người chơi).
+- **Email**: cần `RESEND_API_KEY`, `MAIL_FROM`, `APP_URL` như phần trên. Mỗi email có link hủy đăng ký (không cần đăng nhập) và hỗ trợ "Unsubscribe" một chạm của Gmail/Outlook.
+- **Tổng kết**: hằng tuần (thứ Hai), hằng tháng (ngày 1, mặc định tắt) và tổng kết năm (1/1), lúc `DIGEST_HOUR` theo `NOTIFY_TIMEZONE`. Không gửi email trống. Mỗi người chỉ nhận 1 email cho mỗi kỳ, kể cả khi API khởi động lại (bảng `digest_runs`); email được gửi lần lượt cách nhau 0,6 giây để không vượt giới hạn của Resend.
+- Bộ chạy nền nằm ngay trong container API (30 giây một lần), không cần cron. Chạy 2 container API cùng lúc cũng không gửi trùng.
+- Cần chạy lại `schema.sql` (bảng `notifications`, `notification_prefs`, `notification_jobs`, `digest_runs`). Thông báo cũ hơn 180 ngày tự xoá (`NOTIFICATION_RETENTION_DAYS`).
+- Thử: vào cài đặt thông báo, bấm **Preview** để xem email tổng kết, hoặc **Email me a preview** để gửi thử cho chính mình.
 
 ## Ảnh xem trước khi chia sẻ link (Facebook, Zalo, Messenger, X...)
 
