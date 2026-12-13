@@ -15,10 +15,11 @@ import {
 
 const TOKEN_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function loadShareTournament(token: string): Promise<ShareTournament | null> {
+export async function loadShareTournament(token: string): Promise<(ShareTournament & { posterUrl: string | null }) | null> {
     if (!TOKEN_RE.test(token)) return null;
     const { rows } = await pool.query(
-        `select t.name, to_char(t.event_date, 'YYYY-MM-DD') as event_date, t.location, t.format, t.status,
+        // poster_url read through to_jsonb so this works before and after that column exists
+        `select t.name, to_jsonb(t)->>'poster_url' as poster_url, to_char(t.event_date, 'YYYY-MM-DD') as event_date, t.location, t.format, t.status,
                 (select count(*)::int from tournament_pairs p where p.tournament_id = t.id) as pairs,
                 (select count(*)::int from matches m where m.tournament_id = t.id) as total,
                 (select count(*)::int from matches m where m.tournament_id = t.id and m.status = 'completed') as played
@@ -31,6 +32,7 @@ export async function loadShareTournament(token: string): Promise<ShareTournamen
     return {
         name: r.name, eventDate: r.event_date, location: r.location, format: r.format, status: r.status,
         pairs: r.pairs, played: r.played, total: r.total,
+        posterUrl: typeof r.poster_url === 'string' && r.poster_url.startsWith('/uploads/') ? r.poster_url : null,
     };
 }
 
@@ -45,7 +47,7 @@ function siteUrl(request: FastifyRequest): string {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-export function metaTags(tags: { title: string; description: string; url: string; image: string; imageAlt: string; noindex?: boolean }): string {
+export function metaTags(tags: { title: string; description: string; url: string; image: string; imageAlt: string; imageSize?: { width: number; height: number } | null; noindex?: boolean }): string {
     const t = esc(tags.title);
     const d = esc(tags.description);
     const lines = [
@@ -59,9 +61,11 @@ export function metaTags(tags: { title: string; description: string; url: string
         `<meta property="og:description" content="${d}" />`,
         `<meta property="og:url" content="${esc(tags.url)}" />`,
         `<meta property="og:image" content="${esc(tags.image)}" />`,
-        `<meta property="og:image:type" content="image/png" />`,
-        `<meta property="og:image:width" content="${OG_WIDTH}" />`,
-        `<meta property="og:image:height" content="${OG_HEIGHT}" />`,
+        ...(tags.imageSize === null ? [] : [
+            `<meta property="og:image:type" content="image/png" />`,
+            `<meta property="og:image:width" content="${tags.imageSize?.width ?? OG_WIDTH}" />`,
+            `<meta property="og:image:height" content="${tags.imageSize?.height ?? OG_HEIGHT}" />`,
+        ]),
         `<meta property="og:image:alt" content="${esc(tags.imageAlt)}" />`,
         `<meta name="twitter:card" content="summary_large_image" />`,
         `<meta name="twitter:title" content="${t}" />`,
@@ -86,9 +90,9 @@ export async function registerShareRoutes(app: FastifyInstance) {
             title: `${t.name} · ${SITE_NAME}`,
             description: describeTournament(t),
             url: `${base}/t/${token}`,
-            // Once tournaments can carry an uploaded poster, use it here when present
-            // (absolute URL) and keep the drawn picture as the fallback.
-            image: `${base}/api/share/image/t/${token}.png?v=${imageVersion(t)}`,
+            // The organiser's poster when there is one, otherwise the drawn picture
+            image: t.posterUrl ? `${base}${t.posterUrl}` : `${base}/api/share/image/t/${token}.png?v=${imageVersion(t)}`,
+            imageSize: t.posterUrl ? null : { width: OG_WIDTH, height: OG_HEIGHT },
             imageAlt: `${t.name}: schedule, scores and standings`,
             noindex: true,
         });

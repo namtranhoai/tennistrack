@@ -207,6 +207,14 @@ async function run() {
         assert.equal(unknown.status, 404); assert.equal(await unknown.text(), '');
         assert.equal((await fetch(`${API}/api/share/meta/t/not-a-token`)).status, 404);
         assert.equal((await fetch(`${API}/api/share/image/t/${crypto.randomUUID()}.png`)).status, 404);
+        // With a poster (column added by the poster feature), that becomes the picture
+        const hasPoster = await A.q({ table: 'tournaments', action: 'update', values: { poster_url: '/uploads/posters/x.jpg' }, filters: [{ column: 'id', op: 'eq', value: tid }] });
+        if (hasPoster.status === 200) {
+            const withPoster = await (await fetch(`${API}/api/share/meta/t/${token}`)).text();
+            assert.match(withPoster, /property="og:image" content="http:\/\/app\.test\/uploads\/posters\/x\.jpg"/);
+            assert.doesNotMatch(withPoster, /og:image:width/);
+            await A.q({ table: 'tournaments', action: 'update', values: { poster_url: null }, filters: [{ column: 'id', op: 'eq', value: tid }] });
+        }
     });
     await check('other user cannot see or touch team data', async () => {
         await B.call('POST', '/api/auth/signup', { email: 'b@x.test', password: 'secret2', full_name: 'Bob' });
