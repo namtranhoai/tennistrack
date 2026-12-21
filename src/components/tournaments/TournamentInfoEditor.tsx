@@ -10,6 +10,7 @@ export default function TournamentInfoEditor({ tournament, onDone }: { tournamen
     const update = useUpdateTournament();
     const [name, setName] = useState(tournament.name);
     const [date, setDate] = useState(tournament.event_date);
+    const [endDate, setEndDate] = useState(tournament.end_date ?? '');
     const [location, setLocation] = useState(tournament.location ?? '');
     const [notes, setNotes] = useState(tournament.notes ?? '');
     const [info, setInfo] = useState(infoOf(tournament));
@@ -18,6 +19,8 @@ export default function TournamentInfoEditor({ tournament, onDone }: { tournamen
     const save = () => {
         if (!name.trim()) return setError('Give the tournament a name.');
         if (!date) return setError('Choose a date.');
+        const lastDay = endDate && endDate !== date ? endDate : null;
+        if (lastDay && lastDay < date) return setError('The last day is before the first day.');
         setError(null);
         const patch: Record<string, unknown> = {
             ...cleanInfo(info),
@@ -26,6 +29,7 @@ export default function TournamentInfoEditor({ tournament, onDone }: { tournamen
         // Only send the fields that are copied onto matches when they changed
         if (name.trim() !== tournament.name) patch.name = name.trim();
         if (date !== tournament.event_date) patch.event_date = date;
+        if (lastDay !== (tournament.end_date ?? null)) patch.end_date = lastDay;
         if ((location.trim() || null) !== tournament.location) patch.location = location.trim() || null;
         update.mutate(
             { id: tournament.id, patch },
@@ -48,6 +52,10 @@ export default function TournamentInfoEditor({ tournament, onDone }: { tournamen
                     <Input id="t-date" type="date" value={date} onChange={e => setDate(e.target.value)} />
                 </div>
                 <div className="space-y-1">
+                    <label className="text-sm font-medium" htmlFor="t-end">Last day <span className="font-normal text-muted-foreground">(if more than one)</span></label>
+                    <Input id="t-end" type="date" min={date} value={endDate} onChange={e => setEndDate(e.target.value)} />
+                </div>
+                <div className="space-y-1 md:col-span-2">
                     <label className="text-sm font-medium" htmlFor="t-venue">Venue</label>
                     <Input id="t-venue" placeholder="Club / courts" value={location} onChange={e => setLocation(e.target.value)} />
                 </div>

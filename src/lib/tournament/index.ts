@@ -10,3 +10,4 @@ export * from './importSchedule';
 export * from './draw';
 export * from './planner';
 export * from './results';
+export * from './events';

@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { db } from '../lib/db';
-import { fetchCurrentTeamId, requireTeamId, unwrap } from '../lib/query';
+import { fetchCurrentTeamId, isUndecidedMatch, requireTeamId, unwrap } from '../lib/query';
 import type { TablesInsert, TablesUpdate } from '../types/db';
 import type { MatchWithPlayer, MatchDetails, MatchRow, SetRow } from '../types/extended';
 import { useTeamId } from './useTeamId';
@@ -35,7 +35,7 @@ export function useMatches() {
                 .order('match_date', { ascending: false });
 
             if (error) throw error;
-            return data as unknown as MatchWithPlayer[];
+            return (data as unknown as MatchWithPlayer[]).filter(m => !isUndecidedMatch(m));
         },
         enabled: !!teamId,
     });

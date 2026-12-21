@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { db } from '../lib/db';
+import { isUndecidedMatch } from '../lib/query';
 import { LiveMatch } from '../types/live';
 import { useTeamId } from './useTeamId';
 
@@ -32,7 +33,7 @@ export function useLiveMatches() {
                 .order('match_date', { ascending: false });
 
             if (error) throw error;
-            return data as unknown as LiveMatch[];
+            return (data as unknown as LiveMatch[]).filter(m => !isUndecidedMatch(m));
         },
         enabled: !!teamId,
     });

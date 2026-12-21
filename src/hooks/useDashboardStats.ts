@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { db } from '../lib/db';
+import { isUndecidedMatch } from '../lib/query';
 import { MatchWithPlayer } from '../types/extended';
 import { useTeamId } from './useTeamId';
 
@@ -68,7 +69,7 @@ export function useDashboardStats() {
 
             if (matchesError) throw matchesError;
 
-            const matchesData = (matches || []) as unknown as MatchWithPlayer[];
+            const matchesData = ((matches || []) as unknown as MatchWithPlayer[]).filter(m => !isUndecidedMatch(m));
             const playersData = players || [];
 
             // Calculate new players this month

@@ -33,6 +33,7 @@ const RankingsPage = lazy(() => import('./pages/RankingsPage'));
 const QuickResultPage = lazy(() => import('./pages/QuickResultPage'));
 const TournamentsListPage = lazy(() => import('./pages/TournamentsListPage'));
 const TournamentNewPage = lazy(() => import('./pages/TournamentNewPage'));
+const TournamentQuickPage = lazy(() => import('./pages/TournamentQuickPage'));
 const TournamentDetailPage = lazy(() => import('./pages/TournamentDetailPage'));
 const ActivityPage = lazy(() => import('./pages/ActivityPage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
@@ -40,6 +41,7 @@ const NotificationSettingsPage = lazy(() => import('./pages/NotificationSettings
 const SystemTeamsPage = lazy(() => import('./pages/SystemTeamsPage'));
 const SystemAccountsPage = lazy(() => import('./pages/SystemAccountsPage'));
 const PublicTournamentPage = lazy(() => import('./pages/PublicTournamentPage'));
+const EntryPage = lazy(() => import('./pages/EntryPage'));
 const PublicPlayerPage = lazy(() => import('./pages/PublicPlayerPage'));
 const MyProfilePage = lazy(() => import('./pages/MyProfilePage'));
 
@@ -60,6 +62,7 @@ function App() {
                         <Route path="/change-password" element={<ChangePasswordPage />} />
                         <Route path="/waiting-for-approval" element={<WaitingForApprovalPage />} />
                         <Route path="/t/:token" element={<PublicTournamentPage />} />
+                        <Route path="/entry/:token" element={<EntryPage />} />
                         <Route path="/p/:token" element={<PublicPlayerPage />} />
 
                         {/* Protected routes */}
@@ -75,6 +78,7 @@ function App() {
                             <Route path="rankings" element={<RankingsPage />} />
                             <Route path="tournaments" element={<TournamentsListPage />} />
                             <Route path="tournaments/new" element={<EditorRoute><TournamentNewPage /></EditorRoute>} />
+                            <Route path="tournaments/new/quick" element={<EditorRoute><TournamentQuickPage /></EditorRoute>} />
                             <Route path="tournaments/:id" element={<TournamentDetailPage />} />
                             <Route path="matches/:id/edit" element={<EditorRoute><MatchEditPage /></EditorRoute>} />
                             <Route path="matches/:id" element={<MatchDetailPage />} />

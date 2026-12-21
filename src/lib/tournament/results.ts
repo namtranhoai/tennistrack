@@ -1,6 +1,7 @@
 /** Reading an event's state from its matches: winners, group tables, who goes through, final places. Pure functions only. */
 import type { TournamentEvent, TournamentMatch, TournamentPair } from '../../services/tournamentService';
 import { bracketRoundName, groupName, sourceLabel } from './draw';
+import type { PlanMatch } from './planner';
 import { normalizeScoring } from './scoring';
 import { computeTournamentStandings, StandingRow } from './standings';
 
@@ -119,4 +120,37 @@ export function sideSource(m: TournamentMatch, side: 'A' | 'B', matches: Tournam
     if (w) return `Winner of match ${w.match_no}`;
     const l = matches.find(x => x.loser_next_match_id === m.match_id && x.loser_next_slot === side);
     return l ? `Loser of match ${l.match_no}` : null;
+}
+
+/** The people of an entry, by a key that is the same in every event they play. */
+export function entryPeople(p: TournamentPair | undefined): string[] {
+    if (!p) return [];
+    const key = (id: number | null, name: string | null) => (id ? `#${id}` : name?.trim() ? name.trim().toLowerCase().replace(/\s+/g, ' ') : null);
+    return [key(p.player1_id, p.player1_name), key(p.player2_id, p.player2_name)].filter((k): k is string => k !== null);
+}
+
+/** Matches still to be scheduled, with what the planner needs to know about each. */
+export function matchesToPlan(events: TournamentEvent[], pairs: TournamentPair[], matches: TournamentMatch[]): PlanMatch[] {
+    const pairById = new Map(pairs.map(p => [p.id, p]));
+    const minutes = new Map(events.map(e => [e.id, e.slot_minutes]));
+    const waitsFor = (m: TournamentMatch) => {
+        const groups = [m.source_a, m.source_b].filter(Boolean).map(s => Number(s!.split(':')[0]));
+        return matches.filter(x =>
+            x.next_match_id === m.match_id || x.loser_next_match_id === m.match_id ||
+            (x.event_id === m.event_id && x.stage === 'group' && groups.includes(x.group_no ?? -1))
+        );
+    };
+    return matches.filter(m => m.status === 'scheduled').map(m => ({
+        id: m.match_id,
+        minutes: minutes.get(m.event_id ?? -1) ?? 30,
+        round: m.round_no ?? 1,
+        deps: waitsFor(m).map(x => x.match_id),
+        people: [...entryPeople(pairById.get(m.pair_a_id ?? -1)), ...entryPeople(pairById.get(m.pair_b_id ?? -1))],
+    }));
+}
+
+/** Official places that differ from what the scores say now (a result changed after publishing). */
+export function placesChanged(published: EventPlace[] | null, now: EventPlace[] | null): boolean {
+    const text = (l: EventPlace[] | null) => (l ?? []).map(p => `${p.place}:${p.pair_id}`).sort().join();
+    return text(published) !== text(now);
 }

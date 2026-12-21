@@ -105,6 +105,12 @@ Nếu có thay đổi schema, chạy lại lệnh ở bước 3b (an toàn khi c
 - Cần chạy lại `schema.sql` (bảng `notifications`, `notification_prefs`, `notification_jobs`, `digest_runs`). Thông báo cũ hơn 180 ngày tự xoá (`NOTIFICATION_RETENTION_DAYS`).
 - Thử: vào cài đặt thông báo, bấm **Preview** để xem email tổng kết, hoặc **Email me a preview** để gửi thử cho chính mình.
 
+## Tổ chức giải đấu
+
+- Cần chạy lại `schema.sql` (bảng `tournament_events`, `tournament_entry_contacts`, cột mới của `tournaments`, `tournament_pairs`, `matches`). Giải cũ được chuyển sang cấu trúc mới tự động, giữ nguyên cặp đấu, lịch và kết quả. Sau đó build lại cả web và api.
+- Người ngoài đăng ký qua link công khai `/t/<token>`, không cần tài khoản. Email xác nhận cho người đăng ký dùng chung cấu hình Resend và `APP_URL` ở trên; chưa cấu hình thì đăng ký vẫn chạy, người đăng ký giữ link riêng hiện trên màn hình.
+- Số điện thoại và email của người đăng ký chỉ admin và member của team xem được.
+
 ## Ảnh xem trước khi chia sẻ link (Facebook, Zalo, Messenger, X...)
 
 - **Mọi trang**: `index.html` có sẵn thẻ Open Graph / Twitter và ảnh `public/og-image.png` (1200×630). Địa chỉ tuyệt đối trong các thẻ này lấy lúc build từ `VITE_SITE_URL` (mặc định `https://tennistrack.namtran.ca`); đổi domain thì đặt biến này khi build web.

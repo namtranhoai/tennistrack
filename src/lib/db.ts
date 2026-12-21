@@ -28,11 +28,11 @@ export interface DbResult<T = any> {
     error: DbError | null;
 }
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 async function request<T>(method: Method, path: string, body?: unknown): Promise<DbResult<T>> {
     try {
-        const hasBody = method === 'POST' || method === 'PATCH';
+        const hasBody = method === 'POST' || method === 'PUT' || method === 'PATCH';
         const res = await fetch(`${API_BASE}${path}`, {
             method,
             credentials: 'include',
@@ -60,6 +60,7 @@ function post<T>(path: string, body: unknown): Promise<DbResult<T>> {
 export const api = {
     get: <T = unknown>(path: string) => request<T>('GET', path),
     post: <T = unknown>(path: string, body?: unknown) => request<T>('POST', path, body),
+    put: <T = unknown>(path: string, body?: unknown) => request<T>('PUT', path, body),
     patch: <T = unknown>(path: string, body?: unknown) => request<T>('PATCH', path, body),
     delete: <T = unknown>(path: string) => request<T>('DELETE', path),
 };

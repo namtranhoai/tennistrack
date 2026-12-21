@@ -3,7 +3,7 @@ import { CalendarDays, Globe, MapPin, Plus, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTournaments } from '@/hooks/useTournaments';
-import { formatEventDate, STATUS_LABEL } from '@/components/tournaments/TournamentViews';
+import { formatEventDates, STATUS_LABEL } from '@/components/tournaments/TournamentViews';
 import { cn } from '@/lib/utils';
 import { useTeamRole } from '@/hooks/useTeamRole';
 
@@ -18,7 +18,7 @@ export default function TournamentsListPage() {
                     <h2 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2">
                         <Trophy className="h-7 w-7 text-[#a3cf08]" /> Tournaments
                     </h2>
-                    <p className="text-sm text-muted-foreground">Round robins with fixed pairs, schedule, scores and standings.</p>
+                    <p className="text-sm text-muted-foreground">Registration, draws, schedule, scores and results in one place.</p>
                 </div>
                 {canEdit && <Link to="/dashboard/tournaments/new" className="w-full sm:w-auto">
                     <Button className="w-full sm:w-auto"><Plus className="h-4 w-4 mr-2" /> New tournament</Button>
@@ -52,9 +52,11 @@ export default function TournamentsListPage() {
                                     <div className="flex-1 min-w-0">
                                         <p className="font-semibold leading-snug">{t.name}</p>
                                         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
-                                            <span className="inline-flex items-center gap-1"><CalendarDays className="h-4 w-4" />{formatEventDate(t.event_date)}</span>
+                                            <span className="inline-flex items-center gap-1"><CalendarDays className="h-4 w-4" />{formatEventDates(t)}</span>
                                             {t.location && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{t.location}</span>}
-                                            <span>{t.pair_count} {t.format === 'doubles' ? 'pairs' : 'players'}</span>
+                                            {t.event_count > 1 && <span>{t.event_count} events</span>}
+                                            <span>{t.pair_count} {t.event_count > 1 ? 'entries' : t.format === 'doubles' ? 'pairs' : 'players'}</span>
+                                            {canEdit && t.pending_count > 0 && <span className="font-medium text-yellow-800">{t.pending_count} to approve</span>}
                                             {t.public_token && <span className="inline-flex items-center gap-1"><Globe className="h-4 w-4" />public</span>}
                                         </div>
                                     </div>

@@ -244,6 +244,9 @@ export async function registerActivityRoutes(app: FastifyInstance) {
                         teamId = rows[0].team_id;
                     }
                 }
+            } else if (/^\/entry\//.test(path)) {
+                // The link lets its holder withdraw the entry: never store it.
+                path = '/entry/:token';
             } else {
                 for (const [re, name] of PAGE_ENTITIES) {
                     const m = path.match(re);

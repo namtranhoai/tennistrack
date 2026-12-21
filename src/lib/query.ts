@@ -33,3 +33,11 @@ export async function fetchCurrentTeamId(): Promise<string> {
     if (!membership) throw new Error('No approved team membership found');
     return membership.team_id;
 }
+
+/**
+ * A tournament match whose players are not known yet ("winner of match 7").
+ * It only makes sense on the tournament page, so the general lists leave it out.
+ */
+export function isUndecidedMatch(m: { event_id?: number | null; pair_a_id?: number | null; pair_b_id?: number | null }): boolean {
+    return m.event_id != null && (m.pair_a_id == null || m.pair_b_id == null);
+}

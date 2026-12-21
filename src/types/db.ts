@@ -138,6 +138,10 @@ export interface Database {
                     status: 'scheduled' | 'in_progress' | 'completed'
                     started_at: string | null
                     completed_at: string | null
+                    tournament_id: number | null
+                    event_id: number | null
+                    pair_a_id: number | null
+                    pair_b_id: number | null
                 }
                 Insert: {
                     match_id?: number
