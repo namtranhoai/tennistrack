@@ -122,6 +122,19 @@ docker run --rm -v tennistrack_uploads:/u -v "$PWD":/b alpine tar czf /b/uploads
 
 (Ảnh avatar và poster giải đấu nằm trong volume Docker `tennistrack_uploads`, thư mục `avatars/` và `posters/`.)
 
+## Xóa dữ liệu trận đấu cũ
+
+Script `server/db/maintenance/clear-matches-before.sql` xóa trận và giải trước 2026-12-01 của mọi team (đổi mốc bằng `-v cutoff=YYYY-MM-DD`); giữ nguyên người chơi, tài khoản, team. **Sao lưu trước** (lệnh ở trên), vì không hoàn tác được.
+
+```bash
+# Chạy thử: chỉ in số lượng, không thay đổi gì
+docker exec -i postgresql psql -U postgres -d tennistrack < server/db/maintenance/clear-matches-before.sql
+# Xóa thật
+docker exec -i postgresql psql -U postgres -d tennistrack -v confirm=yes < server/db/maintenance/clear-matches-before.sql
+```
+
+Sau đó mở **Rankings > Recalculate** ở từng team để tính lại Elo.
+
 ## Kiểm tra sau khi deploy
 
 - Đăng ký / đăng nhập, tạo hoặc vào team.
