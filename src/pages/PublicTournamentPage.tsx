@@ -1,20 +1,24 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { CalendarDays, MapPin, RefreshCw, Trophy } from 'lucide-react';
 import { usePublicTournament } from '@/hooks/useTournaments';
 import { describeScoring, normalizeScoring } from '@/lib/tournament';
-import { formatEventDate, ScheduleList, StandingsTable, UpNextCard, useStandings } from '@/components/tournaments/TournamentViews';
+import { registerPublic } from '@/services/tournamentService';
+import { EntryList } from '@/components/tournaments/EntriesTab';
+import RegisterForm, { deadlineLabel, registrationState } from '@/components/tournaments/RegisterForm';
+import { EventChips, EventResults, formatEventDates, Podium, ScheduleList, UpNextCard } from '@/components/tournaments/TournamentViews';
 import { cn } from '@/lib/utils';
 import { hasInfo, PosterImage, TournamentInfoView } from '@/components/tournaments/TournamentInfo';
 
-type PublicTab = 'schedule' | 'standings' | 'info';
+type PublicTab = 'register' | 'schedule' | 'results' | 'entries' | 'info';
 
-/** Read-only page for anyone with the share link (no login). */
+/** For anyone with the share link (no login): sign up, then follow the schedule and results. */
 export default function PublicTournamentPage() {
     const { token } = useParams<{ token: string }>();
     const { data: bundle, isLoading, error, dataUpdatedAt, refetch, isFetching } = usePublicTournament(token);
-    const standings = useStandings(bundle);
-    const [chosenTab, setTab] = useState<PublicTab | null>(null);
+    const [params, setParams] = useSearchParams();
+    const setTab = (tab: PublicTab) => setParams({ tab }, { replace: true });
+    const [chosenEvent, setEvent] = useState<number | null>(null);
     const name = bundle?.tournament.name;
 
     // Browser tab title (link previews get theirs from the server, see deploy/nginx.conf)
@@ -40,10 +44,16 @@ export default function PublicTournamentPage() {
     const t = bundle.tournament;
     const done = bundle.matches.filter(m => m.status === 'completed').length;
 
-    // Once every match is played, open on the final standings
+    const event = bundle.events.find(e => e.id === chosenEvent) ?? bundle.events[0];
+    const canRegister = registrationState(t, bundle.events) === 'open';
+    const drawn = bundle.matches.length > 0;
+    const podium = t.results_published_at ? bundle.events.filter(e => e.results?.length).map(e => ({ name: e.name, places: e.results! })) : [];
+    const chips = bundle.events.length > 1 && event && <EventChips events={bundle.events} value={event.id} onChange={setEvent} />;
+
     const withInfo = hasInfo({ ...t, poster_url: null }); // the poster is already in the header
-    const tabs: PublicTab[] = withInfo ? ['schedule', 'standings', 'info'] : ['schedule', 'standings'];
-    const tab: PublicTab = chosenTab ?? (bundle.matches.length > 0 && done === bundle.matches.length ? 'standings' : 'schedule');
+    const tabs = ([canRegister && 'register', drawn && 'schedule', drawn && 'results', 'entries', withInfo && 'info'] as (PublicTab | false)[]).filter((x): x is PublicTab => !!x);
+    // Without a choice: sign up, then the schedule, then the final results
+    const tab: PublicTab = tabs.find(x => x === params.get('tab')) ?? (!drawn ? tabs[0] : done === bundle.matches.length ? 'results' : 'schedule');
     const pct = bundle.matches.length ? (done / bundle.matches.length) * 100 : 0;
 
     return (
@@ -55,12 +65,13 @@ export default function PublicTournamentPage() {
                         <Trophy className="inline h-6 w-6 mr-2 -mt-1 text-[#a3cf08]" />{t.name}
                     </h1>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/80">
-                        <span className="inline-flex items-center gap-1"><CalendarDays className="h-4 w-4" />{formatEventDate(t.event_date)}</span>
+                        <span className="inline-flex items-center gap-1"><CalendarDays className="h-4 w-4" />{formatEventDates(t)}</span>
                         {t.location && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{t.location}</span>}
-                        <span>{describeScoring(normalizeScoring(t.scoring))}</span>
+                        {bundle.events.length === 1 && <span>{describeScoring(normalizeScoring(bundle.events[0].scoring))}</span>}
                     </div>
                     {t.notes && <p className="rounded-md bg-white/10 px-3 py-2 text-sm text-white/90">{t.notes}</p>}
-                    <div className="pt-1">
+                    {canRegister && t.registration_deadline && <p className="text-sm text-[#a3cf08]">Register by {deadlineLabel(t.registration_deadline)}</p>}
+                    <div className={cn('pt-1', !drawn && 'hidden')}>
                         <div className="flex justify-between text-xs text-white/70">
                             <span>{done} of {bundle.matches.length} matches played</span>
                             <button onClick={() => refetch()} className="inline-flex items-center gap-1" title="Updates every 30 seconds">
@@ -77,13 +88,14 @@ export default function PublicTournamentPage() {
 
             <div className="sticky top-0 z-10 bg-gray-50/95 backdrop-blur">
                 <div className="max-w-3xl mx-auto px-4 py-2">
-                    <div className={cn('grid gap-1 rounded-lg bg-gray-200/70 p-1', tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
+                    <div className={'flex gap-1 overflow-x-auto rounded-lg bg-gray-200/70 p-1 no-scrollbar'}>
                         {tabs.map(key => (
                             <button
                                 key={key}
                                 onClick={() => setTab(key)}
+                                aria-current={tab === key ? 'page' : undefined}
                                 className={cn(
-                                    'rounded-md py-2 text-sm font-medium capitalize transition-colors',
+                                    'flex-1 shrink-0 rounded-md px-1.5 py-2 text-[13px] sm:px-2.5 sm:text-sm font-medium capitalize transition-colors',
                                     tab === key ? 'bg-white text-[#132d24] shadow-sm' : 'text-gray-600'
                                 )}
                             >
@@ -95,7 +107,15 @@ export default function PublicTournamentPage() {
             </div>
 
             <main className="max-w-3xl mx-auto px-4 pb-10 pt-2 space-y-4">
-                {tab === 'schedule' ? (
+                {podium.length > 0 && <Podium events={podium} pairs={bundle.pairs} />}
+                {tab === 'register' ? (
+                    <RegisterForm bundle={bundle} onRegister={async input => { const r = await registerPublic(token!, input); void refetch(); return r; }} />
+                ) : tab === 'entries' ? (
+                    <>
+                        {chips}
+                        <EntryList pairs={event ? bundle.pairs.filter(p => p.event_id === event.id) : []} />
+                    </>
+                ) : tab === 'schedule' ? (
                     <>
                         <UpNextCard bundle={bundle} />
                         <ScheduleList bundle={bundle} />
@@ -103,7 +123,10 @@ export default function PublicTournamentPage() {
                 ) : tab === 'info' ? (
                     <TournamentInfoView tournament={t} showPoster={false} />
                 ) : (
-                    <StandingsTable bundle={bundle} standings={standings} />
+                    <>
+                        {chips}
+                        {event && <EventResults bundle={bundle} event={event} />}
+                    </>
                 )}
             </main>
         </div>

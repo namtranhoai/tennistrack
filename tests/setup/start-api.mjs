@@ -4,6 +4,7 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -35,7 +36,8 @@ await client.query(fs.readFileSync(path.join(SERVER, 'db', 'schema.sql'), 'utf8'
 await client.end();
 
 const port = process.env.E2E_API_PORT || '3001';
-const uploads = path.join(ROOT, 'test-results', '.e2e-uploads');
+// Not inside test-results: Playwright may empty that folder after the API has started.
+const uploads = fs.mkdtempSync(path.join(os.tmpdir(), 'tennistrack-e2e-uploads-'));
 const child = spawn(process.execPath, [path.join(SERVER, 'node_modules', 'tsx', 'dist', 'cli.mjs'), path.join(SERVER, 'src', 'index.ts')], {
     env: {
         ...process.env,

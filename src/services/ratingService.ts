@@ -37,7 +37,8 @@ export async function fetchTeamMatchesForElo(teamId: string): Promise<DbMatchFor
         .from('matches')
         .select('match_id, match_date, completed_at, status, format, final_result, match_players(player_id, side), sets(games_side_a, games_side_b)')
         .eq('team_id', teamId)
-        .eq('status', 'completed');
+        .eq('status', 'completed')
+        .neq('result_type', 'walkover'); // nobody played
     if (error) throw error;
     return (data || []) as DbMatchForElo[];
 }

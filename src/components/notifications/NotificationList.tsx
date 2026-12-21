@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Bell, CalendarClock, Medal, Swords, Trophy, UserPlus, Users } from 'lucide-react';
+import { Bell, CalendarClock, ClipboardCheck, ClipboardList, MapPin, Medal, Swords, Trophy, UserPlus, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { AppNotification, NotificationType } from '@/services/notificationService';
 
@@ -8,6 +8,10 @@ const ICONS: Partial<Record<NotificationType, typeof Bell>> = {
     rank_change: Medal,
     tournament_new: Swords,
     tournament_soon: CalendarClock,
+    tournament_entry: ClipboardList,
+    tournament_status: ClipboardCheck,
+    match_called: MapPin,
+    tournament_results: Trophy,
     team_joined: Users,
     join_request: UserPlus,
 };

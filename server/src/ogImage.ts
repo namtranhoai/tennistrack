@@ -38,6 +38,8 @@ export interface ShareTournament {
     location: string | null;
     format: string;
     status: string;
+    /** Number of events (men's doubles, mixed...); more than one counts "entries". */
+    events?: number;
     pairs: number;
     played: number;
     total: number;
@@ -67,9 +69,11 @@ const PHASE_LABEL: Record<Phase, string> = {
     final: 'Final results',
 };
 
+const unitOf = (t: ShareTournament) => ((t.events ?? 1) > 1 ? 'entries' : t.format === 'singles' ? 'players' : 'pairs');
+
 export function describeTournament(t: ShareTournament): string {
     const parts = [formatShareDate(t.eventDate), t.location].filter(Boolean).join(' · ');
-    const unit = t.format === 'singles' ? 'players' : 'pairs';
+    const unit = unitOf(t);
     const stats: string[] = [];
     if (t.pairs) stats.push(`${t.pairs} ${unit}`);
     if (t.total) stats.push(`${t.played} of ${t.total} matches played`);
@@ -136,7 +140,7 @@ async function toPng(tree: Node): Promise<Buffer> {
 export async function renderTournamentImage(t: ShareTournament, host: string): Promise<Buffer> {
     const p = phase(t);
     const pct = t.total ? Math.round((t.played / t.total) * 100) : 0;
-    const unit = t.format === 'singles' ? 'players' : 'pairs';
+    const unit = unitOf(t);
     const when = [formatShareDate(t.eventDate), t.location].filter(Boolean).join('  ·  ');
     const nameSize = t.name.length > 60 ? 54 : t.name.length > 34 ? 64 : 76;
 

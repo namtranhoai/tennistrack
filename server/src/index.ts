@@ -15,6 +15,7 @@ import { logActivity, logWrite, registerActivityRoutes } from './activity.js';
 import { registerPasswordResetRoutes } from './passwordReset.js';
 import { registerShareRoutes } from './share.js';
 import { registerPlayerRoutes } from './players.js';
+import { registerTournamentRoutes } from './tournaments.js';
 import { registerNotificationRoutes } from './notify.js';
 import { notifyRankChanges, queueFromWrite, rankSnapshot } from './notifyEvents.js';
 import { registerDigestRoutes, startNotificationWorker } from './notifyWorker.js';
@@ -82,6 +83,7 @@ await registerActivityRoutes(app);
 await registerPasswordResetRoutes(app);
 await registerShareRoutes(app);
 await registerPlayerRoutes(app);
+await registerTournamentRoutes(app);
 await registerNotificationRoutes(app);
 await registerDigestRoutes(app);
 

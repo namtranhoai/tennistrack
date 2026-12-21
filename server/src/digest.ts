@@ -160,7 +160,7 @@ export async function digestData(userId: string, w: PeriodWindow): Promise<Diges
     const today = localParts().date;
     const { rows: up } = await pool.query(
         `select t.id, t.name, to_char(t.event_date, 'YYYY-MM-DD') as event_date, t.location,
-                exists (select 1 from tournament_pairs p where p.tournament_id = t.id and $3::bigint in (p.player1_id, p.player2_id)) as entered
+                exists (select 1 from tournament_pairs p where p.tournament_id = t.id and p.status = 'confirmed' and $3::bigint in (p.player1_id, p.player2_id)) as entered
          from tournaments t where t.team_id = $1 and t.status <> 'completed' and t.event_date between $2::date and $2::date + 14
          order by t.event_date, t.id limit 5`,
         [teamId, today, player?.player_id ?? null]

@@ -32,7 +32,8 @@ const ENTITY_LABEL: Record<string, string> = {
     matches: 'match',
     players: 'player',
     tournaments: 'tournament',
-    tournament_pairs: 'tournament pair',
+    tournament_events: 'tournament event',
+    tournament_pairs: 'tournament entry',
     match_players: 'match line-up',
     sets: 'set score',
     set_player_tech_stats: 'technical stats',
@@ -62,7 +63,9 @@ const PAGE_LABEL: [RegExp, string][] = [
     [/^\/dashboard\/matches$/, 'Matches'],
     [/^\/dashboard\/players\/\d+$/, 'Player'],
     [/^\/dashboard\/players$/, 'Players'],
+    [/^\/entry\/:token$/, 'Own tournament entry'],
     [/^\/dashboard\/tournaments\/new$/, 'New tournament'],
+    [/^\/dashboard\/tournaments\/new\/quick$/, 'Quick round robin'],
     [/^\/dashboard\/tournaments\/\d+$/, 'Tournament'],
     [/^\/dashboard\/tournaments$/, 'Tournaments'],
     [/^\/dashboard\/live\/\d+$/, 'Live match'],
@@ -146,6 +149,30 @@ function describe(e: ActivityEvent): string {
             return `Locked the account of ${target(e, 'someone')}${asSys(e)}${e.details?.reason ? `: ${e.details.reason}` : ''}`;
         case 'system.account_unlock':
             return `Unlocked the account of ${target(e, 'someone')}${asSys(e)}`;
+        case 'entry.register':
+            return `Registered for tournament${ref}`;
+        case 'entry.add':
+            return `Added an entry to tournament${ref}`;
+        case 'entry.withdraw':
+            return `Withdrew an entry from tournament${ref}`;
+        case 'draw.save':
+            return `Made a draw in tournament #${e.entity_id}`;
+        case 'draw.remove':
+            return `Removed a draw from tournament${ref}`;
+        case 'schedule.save':
+            return `Scheduled matches of tournament #${e.entity_id}`;
+        case 'match.called':
+            return `Called match${ref} to a court`;
+        case 'match.uncalled':
+            return `Sent match${ref} back to the queue`;
+        case 'match.result':
+            return `Entered the result of match${ref}`;
+        case 'match.result_removed':
+            return `Removed the result of match${ref}`;
+        case 'results.publish':
+            return `Published the results of tournament${ref}`;
+        case 'results.unpublish':
+            return `Took back the results of tournament${ref}`;
         case 'rating.recalculate':
             return 'Recalculated ratings';
         case 'create':

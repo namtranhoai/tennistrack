@@ -94,6 +94,8 @@ tests/
 ├── team-management.spec.ts
 ├── player-management.spec.ts
 ├── match-management.spec.ts
+├── tournament-logic.spec.ts  # draws, schedules and tables (no browser)
+├── tournament-flow.spec.ts   # a whole tournament: sign up, draw, schedule, play, publish
 └── live-match.spec.ts     # live tracking: open a match, select set and player, record events, save
 ```
 
