@@ -116,9 +116,17 @@ export const TABLES: Record<string, TableDef> = {
         pk: 'id',
         ...teamScoped,
         relations: {
+            tournament_events: { target: 'tournament_events', kind: 'many', parentCol: 'id', targetCol: 'tournament_id' },
             tournament_pairs: { target: 'tournament_pairs', kind: 'many', parentCol: 'id', targetCol: 'tournament_id' },
             matches: { target: 'matches', kind: 'many', parentCol: 'id', targetCol: 'tournament_id' },
         },
+    },
+    // Contact details (tournament_entry_contacts) are left out on purpose: only
+    // server/src/tournaments.ts serves them, to editors.
+    tournament_events: {
+        pk: 'id',
+        ...viaTournament,
+        relations: {},
     },
     tournament_pairs: {
         pk: 'id',

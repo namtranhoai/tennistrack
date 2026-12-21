@@ -323,7 +323,7 @@ export async function loadPlayerMatches(
                    from sets s where s.match_id = m.match_id) as sets
            from matches m
            left join tournaments t on t.id = m.tournament_id
-          where m.team_id = $1::uuid and m.status = 'completed'
+          where m.team_id = $1::uuid and m.status = 'completed' and m.result_type <> 'walkover'
             and exists (select 1 from match_players x where x.match_id = m.match_id and x.player_id = $2)
             ${range}
           order by m.match_date desc, m.completed_at desc nulls last, m.match_id desc`,

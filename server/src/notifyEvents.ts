@@ -15,7 +15,7 @@ import { notify, type NewNotification } from './notify.js';
 import { addDays, linkedUsers, loadMatch, localParts, resultFor, shortDate, teamStandings, type Standing } from './notifyData.js';
 
 /** Seconds to wait after the last change to a match before notifying. */
-const MATCH_DELAY_SECONDS = Number(process.env.NOTIFY_MATCH_DELAY_SECONDS ?? 90);
+export const MATCH_DELAY_SECONDS = Number(process.env.NOTIFY_MATCH_DELAY_SECONDS ?? 90);
 
 export async function queueJob(kind: string, ref: string | number, delaySeconds = 0): Promise<void> {
     // A newer change moves the check later (debounce).
@@ -160,6 +160,128 @@ export async function notifyTeamJoined(userId: string, teamId: string, role: str
 }
 
 // ---------------------------------------------------------------------
+// Running a tournament (called from tournaments.ts). None of these throw.
+// ---------------------------------------------------------------------
+const ENTRY_STATUS: Record<string, string> = {
+    pending: 'is waiting for the organiser',
+    confirmed: 'is confirmed',
+    waitlist: 'is on the waiting list',
+    withdrawn: 'was withdrawn',
+    declined: 'was not accepted',
+};
+
+/** 'new': tells the organisers someone registered. Otherwise tells the entry's own people about its status. */
+export async function notifyEntry(tournamentId: number, pairId: number, kind: 'new' | 'confirmed' | 'status'): Promise<void> {
+    try {
+        const { rows } = await pool.query(
+            `select t.team_id, t.name, t.created_by, p.status, p.player1_id, p.player2_id, p.player1_name, p.player2_name, e.name as event_name, k.user_id
+             from tournament_pairs p join tournaments t on t.id = p.tournament_id join tournament_events e on e.id = p.event_id
+             left join tournament_entry_contacts k on k.pair_id = p.id where p.id = $1 and t.id = $2`,
+            [pairId, tournamentId]
+        );
+        const r = rows[0];
+        if (!r) return;
+        const names = [r.player1_name, r.player2_name].filter(Boolean).join(' & ');
+        const link = `/dashboard/tournaments/${tournamentId}`;
+        if (kind === 'new') {
+            const { rows: admins } = await pool.query(
+                `select user_id from team_members where team_id = $1 and status = 'approved' and coalesce(is_active, true)
+                   and (role = 'admin' or (user_id = $2 and role = 'member')) and user_id is distinct from $3`,
+                [r.team_id, r.created_by, r.user_id]
+            );
+            await notify(
+                admins.map(a => ({
+                    userId: a.user_id,
+                    teamId: r.team_id,
+                    type: 'tournament_entry' as const,
+                    dedupeKey: `entry:${pairId}`,
+                    title: `${names} registered for ${r.event_name}`,
+                    body: `${r.name}. ${r.status === 'pending' ? 'Waiting for your approval.' : r.status === 'waitlist' ? 'On the waiting list.' : 'Confirmed.'}`,
+                    link: `${link}?tab=entries`,
+                    data: { tournament_id: tournamentId, pair_id: pairId },
+                }))
+            );
+            return;
+        }
+        const users = await linkedUsers([r.player1_id, r.player2_id].filter((x: unknown) => x != null).map(Number));
+        const people = new Set([...users.values(), ...(r.user_id ? [r.user_id as string] : [])]);
+        await notify(
+            [...people].map(userId => ({
+                userId,
+                teamId: r.team_id,
+                type: 'tournament_status' as const,
+                dedupeKey: `entry_status:${pairId}:${r.status}`,
+                title: `${r.event_name}: your entry ${ENTRY_STATUS[r.status] ?? r.status}`,
+                body: `${names} · ${r.name}`,
+                link,
+                data: { tournament_id: tournamentId, pair_id: pairId, status: r.status },
+            }))
+        );
+    } catch (err) {
+        console.error('entry notification failed', err);
+    }
+}
+
+/** "Go to court 2": to the players of a match that was just called. */
+export async function notifyMatchCalled(matchId: number, court: string): Promise<void> {
+    try {
+        const m = await loadMatch(matchId);
+        if (!m || m.status !== 'in_progress') return;
+        const side = (s: 'A' | 'B') => m.players.filter(p => p.side === s).map(p => p.name).join(' & ');
+        const users = await linkedUsers(m.players.map(p => p.player_id).filter((x): x is number => x != null));
+        await notify(
+            [...new Set(users.values())].map(userId => ({
+                userId,
+                teamId: m.team_id,
+                type: 'match_called' as const,
+                dedupeKey: `called:${matchId}:${court}`,
+                replaceUnread: true,
+                title: `Your match is on court ${court} now`,
+                body: `${side('A')} vs ${side('B')}${m.tournament_name ? ` · ${m.tournament_name}` : ''}`,
+                link: `/dashboard/tournaments/${m.tournament_id}`,
+                data: { match_id: matchId, court },
+            }))
+        );
+    } catch (err) {
+        console.error('court call notification failed', err);
+    }
+}
+
+/** Champions announced: to the whole team, once per tournament. */
+export async function notifyResultsPublished(tournamentId: number): Promise<void> {
+    try {
+        const { rows } = await pool.query('select id, team_id, name from tournaments where id = $1', [tournamentId]);
+        const t = rows[0];
+        if (!t) return;
+        const { rows: champs } = await pool.query(
+            `select e.name as event, concat_ws(' & ', p.player1_name, p.player2_name) as names
+             from tournament_events e cross join lateral jsonb_to_recordset(e.results) as r(place int, pair_id bigint)
+             join tournament_pairs p on p.id = r.pair_id and p.event_id = e.id
+             where e.tournament_id = $1 and r.place = 1 order by e.position, e.id`,
+            [tournamentId]
+        );
+        const { rows: members } = await pool.query(
+            "select user_id from team_members where team_id = $1 and status = 'approved' and coalesce(is_active, true)",
+            [t.team_id]
+        );
+        await notify(
+            members.map(mb => ({
+                userId: mb.user_id,
+                teamId: t.team_id,
+                type: 'tournament_results' as const,
+                dedupeKey: `results:${t.id}`,
+                title: `Final results: ${t.name}`,
+                body: champs.map(c => `${c.event}: 🏆 ${c.names}`).join('\n') || null,
+                link: `/dashboard/tournaments/${t.id}?tab=results`,
+                data: { tournament_id: Number(t.id) },
+            }))
+        );
+    } catch (err) {
+        console.error('results notification failed', err);
+    }
+}
+
+// ---------------------------------------------------------------------
 // Ranking changes around an Elo recalculation
 // ---------------------------------------------------------------------
 export async function rankSnapshot(teamId: string): Promise<Map<number, Standing>> {
@@ -224,7 +346,7 @@ export async function tournamentReminders(now = new Date()): Promise<void> {
                 to_char(t.start_time, 'HH24:MI') as start_time,
                 array_remove(array_agg(distinct p.player1_id) || array_agg(distinct p.player2_id), null) as player_ids
          from tournaments t join tournament_pairs p on p.tournament_id = t.id
-         where t.event_date = $1::date and t.status = 'scheduled'
+         where t.event_date = $1::date and t.status = 'scheduled' and p.status = 'confirmed'
          group by t.id`,
         [tomorrow]
     );

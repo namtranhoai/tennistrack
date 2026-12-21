@@ -24,7 +24,8 @@ export async function loadShareTournament(token: string): Promise<(ShareTourname
     const { rows } = await pool.query(
         // poster_url read through to_jsonb so this works before and after that column exists
         `select t.name, to_jsonb(t)->>'poster_url' as poster_url, to_char(t.event_date, 'YYYY-MM-DD') as event_date, t.location, t.format, t.status,
-                (select count(*)::int from tournament_pairs p where p.tournament_id = t.id) as pairs,
+                (select count(*)::int from tournament_pairs p where p.tournament_id = t.id and p.status = 'confirmed') as pairs,
+                (select count(*)::int from tournament_events e where e.tournament_id = t.id) as events,
                 (select count(*)::int from matches m where m.tournament_id = t.id) as total,
                 (select count(*)::int from matches m where m.tournament_id = t.id and m.status = 'completed') as played
            from tournaments t
@@ -34,7 +35,7 @@ export async function loadShareTournament(token: string): Promise<(ShareTourname
     const r = rows[0];
     if (!r) return null;
     return {
-        name: r.name, eventDate: r.event_date, location: r.location, format: r.format, status: r.status,
+        name: r.name, eventDate: r.event_date, location: r.location, format: r.format, status: r.status, events: r.events,
         pairs: r.pairs, played: r.played, total: r.total,
         posterUrl: typeof r.poster_url === 'string' && r.poster_url.startsWith('/uploads/') ? r.poster_url : null,
     };

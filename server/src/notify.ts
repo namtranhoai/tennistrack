@@ -21,6 +21,10 @@ export type NotificationType =
     | 'rank_change'
     | 'tournament_new'
     | 'tournament_soon'
+    | 'tournament_entry'
+    | 'tournament_status'
+    | 'match_called'
+    | 'tournament_results'
     | 'team_joined'
     | 'join_request'
     | 'digest_weekly'
@@ -42,6 +46,10 @@ export const TYPES: TypeInfo[] = [
     { type: 'rank_change', label: 'Ranking changes', description: 'When your place in the team ranking goes up or down.', inApp: true, email: false },
     { type: 'tournament_new', label: 'New tournaments', description: 'When your team creates a tournament.', inApp: true, email: false },
     { type: 'tournament_soon', label: 'Tournament reminders', description: 'The day before a tournament you are entered in.', inApp: true, email: true },
+    { type: 'tournament_entry', label: 'New registrations', description: 'When someone registers for a tournament you organise.', inApp: true, email: false },
+    { type: 'tournament_status', label: 'Your tournament entries', description: 'When your entry is confirmed, on the waiting list or withdrawn.', inApp: true, email: true },
+    { type: 'match_called', label: 'Court calls', description: 'When your tournament match is sent to a court.', inApp: true, email: false },
+    { type: 'tournament_results', label: 'Tournament results', description: 'When the final results of a team tournament are published.', inApp: true, email: true },
     { type: 'team_joined', label: 'Team membership', description: 'When you are added to a team or your request is approved.', inApp: true, email: true },
     { type: 'join_request', label: 'Join requests', description: 'When someone asks to join your team (team admins).', inApp: true, email: true, adminOnly: true },
     { type: 'digest_weekly', label: 'Weekly summary', description: 'Every Monday: your matches, ranking and what is coming up.', inApp: null, email: true },
