@@ -3,6 +3,7 @@ import { db } from '../lib/db';
 import { fetchCurrentTeamId, requireTeamId, unwrap } from '../lib/query';
 import type { Tables, TablesInsert, TablesUpdate } from '../types/db';
 import { useTeamId } from './useTeamId';
+import { recomputeTeamRatingsSafe } from '../services/ratingService';
 
 type Player = Tables<'players'>;
 type PlayerInsert = TablesInsert<'players'>;
@@ -97,9 +98,13 @@ export function useDeletePlayer() {
                     .eq('player_id', id)
                     .eq('team_id', teamId)
             );
+            // The player's matches stay, now against a guest
+            await recomputeTeamRatingsSafe(teamId);
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['players'] });
+            queryClient.invalidateQueries({ queryKey: ['matches'] });
+            queryClient.invalidateQueries({ queryKey: ['ratings'] });
         },
     });
 }

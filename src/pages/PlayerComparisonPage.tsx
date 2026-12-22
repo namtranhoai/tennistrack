@@ -148,8 +148,8 @@ export default function PlayerComparisonPage() {
                     <div className="bg-green-50 border border-green-200 rounded-lg p-4">
                         <p className="text-sm text-green-800">
                             <span className="font-semibold">Note:</span> Statistics are calculated
-                            based on all recorded matches for each player. Technical stats are
-                            averaged across all sets where data is available.
+                            based on all finished matches for each player. Technical stats are
+                            averaged over the matches where shot stats were recorded.
                         </p>
                     </div>
                 </div>

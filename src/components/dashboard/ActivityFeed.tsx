@@ -59,6 +59,7 @@ export function ActivityFeed({ recentMatches }: ActivityFeedProps) {
                         const sideBNames = sideBPlayers.map(p => p.players?.full_name || p.display_name).join(' & ');
 
                         const isWin = match.final_result === 'win';
+                        const isLoss = match.final_result === 'loss';
 
                         return (
                             <Link
@@ -70,7 +71,7 @@ export function ActivityFeed({ recentMatches }: ActivityFeedProps) {
                                     {/* Timeline indicator */}
                                     <div className="flex flex-col items-center">
                                         <div
-                                            className={`p-2 rounded-full ${isWin ? 'bg-green-100' : 'bg-red-100'
+                                            className={`p-2 rounded-full ${isWin ? 'bg-green-100' : isLoss ? 'bg-red-100' : 'bg-gray-100'
                                                 }`}
                                         >
                                             {getActivityIcon(match)}
@@ -87,7 +88,7 @@ export function ActivityFeed({ recentMatches }: ActivityFeedProps) {
                                                 <div className="text-sm font-medium group-hover:text-primary transition-colors">
                                                     <span className={isWin ? 'font-bold' : ''}>{sideANames || 'Unknown'}</span>
                                                     <span className="text-muted-foreground mx-1 font-normal">vs</span>
-                                                    <span className={!isWin ? 'font-bold' : ''}>{sideBNames || 'Unknown'}</span>
+                                                    <span className={isLoss ? 'font-bold' : ''}>{sideBNames || 'Unknown'}</span>
                                                 </div>
                                                 <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
                                                     <Calendar className="h-3 w-3" />

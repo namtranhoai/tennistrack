@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Check, Copy, Link2, Share2, UserCheck } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Link2, Share2, Trash2, UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PlayerDashboard } from '@/components/players/PlayerDashboard';
 import { ProfileBody, ProfileHero } from '@/components/profile/ProfileViews';
 import { useClaimPlayer, useLinkPlayer, useMyPlayer, usePlayerProfile, useSharePlayer } from '@/hooks/usePlayerProfile';
 import { listMembers } from '@/services/teamService';
-import { usePlayer } from '@/hooks/usePlayers';
+import { useDeletePlayer, usePlayer } from '@/hooks/usePlayers';
+import { useTeamRole } from '@/hooks/useTeamRole';
 import type { PlayerProfile } from '@/services/playerProfileService';
 
 function errorText(e: unknown): string | null {
@@ -119,10 +120,18 @@ export default function PlayerDetailPage() {
 export function PlayerProfileView({ playerId, backLink = true }: { playerId: number; backLink?: boolean }) {
     const { data: profile, isLoading, error } = usePlayerProfile(playerId);
     const { data: details } = usePlayer(playerId);
+    const { canEdit } = useTeamRole();
+    const deletePlayer = useDeletePlayer();
+    const navigate = useNavigate();
 
     if (isLoading) return <div className="p-8">Loading player...</div>;
     if (error || !profile) return <div className="p-8">Player not found</div>;
     const p = profile.player;
+
+    const handleDelete = () => {
+        if (!confirm(`Delete ${p.full_name}? Their rating and profile are lost. Matches they played stay with the name only, and Elo ratings are recalculated. This cannot be undone.`)) return;
+        deletePlayer.mutate(playerId, { onSuccess: () => navigate('/dashboard/players', { replace: true }) });
+    };
 
     const badge = profile.isMe
         ? <span className="rounded-full bg-[#a3cf08] px-2.5 py-0.5 text-xs font-semibold text-[#132d24]">You</span>
@@ -163,6 +172,23 @@ export function PlayerProfileView({ playerId, backLink = true }: { playerId: num
                     </div>
                 )}
             </div>
+
+            {backLink && canEdit && (
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                    {deletePlayer.isError && (
+                        <p role="alert" className="text-sm text-red-600">Could not delete the player. Please try again.</p>
+                    )}
+                    <Button
+                        variant="outline"
+                        className="gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+                        onClick={handleDelete}
+                        disabled={deletePlayer.isPending}
+                    >
+                        <Trash2 className="h-4 w-4" />
+                        {deletePlayer.isPending ? 'Deleting...' : 'Delete Player'}
+                    </Button>
+                </div>
+            )}
         </div>
     );
 }

@@ -1,36 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import type { PlayerComparisonStats } from '@/hooks/usePlayerComparison';
 import { Trophy, Target, TrendingUp, Zap } from 'lucide-react';
 
-interface PlayerStats {
-    totalMatches: number;
-    wins: number;
-    losses: number;
-    winRate: number;
-    bySurface: {
-        [surface: string]: {
-            wins: number;
-            losses: number;
-            total: number;
-            winRate: number;
-        };
-    };
-    byType: {
-        singles: { wins: number; losses: number; total: number; winRate: number };
-        doubles: { wins: number; losses: number; total: number; winRate: number };
-    };
-    technicalStats: {
-        avgFirstServePercentage: number;
-        avgAcesPerMatch: number;
-        avgDoubleFaultsPerMatch: number;
-        avgWinnersPerMatch: number;
-        avgUnforcedErrorsPerMatch: number;
-        avgNetSuccessRate: number;
-    };
-}
-
 interface ComparisonStatsGridProps {
-    player1Stats: PlayerStats | null;
-    player2Stats: PlayerStats | null;
+    player1Stats: PlayerComparisonStats | null;
+    player2Stats: PlayerComparisonStats | null;
     player1Name: string;
     player2Name: string;
 }
@@ -43,15 +17,18 @@ function StatRow({
     higherIsBetter = true,
 }: {
     label: string;
-    value1: number;
-    value2: number;
+    /** null = no data for that player */
+    value1: number | null;
+    value2: number | null;
     format?: 'number' | 'percentage' | 'decimal';
     higherIsBetter?: boolean;
 }) {
-    const isBetter1 = higherIsBetter ? value1 > value2 : value1 < value2;
-    const isBetter2 = higherIsBetter ? value2 > value1 : value2 < value1;
+    const comparable = value1 !== null && value2 !== null;
+    const isBetter1 = comparable && (higherIsBetter ? value1 > value2 : value1 < value2);
+    const isBetter2 = comparable && (higherIsBetter ? value2 > value1 : value2 < value1);
 
-    const formatValue = (val: number) => {
+    const formatValue = (val: number | null) => {
+        if (val === null) return '–';
         if (format === 'percentage') return `${val.toFixed(1)}%`;
         if (format === 'decimal') return val.toFixed(1);
         return val.toString();
@@ -100,6 +77,10 @@ export function ComparisonStatsGrid({
             ...Object.keys(player2Stats.bySurface),
         ])
     );
+
+    // Most matches have no shot stats, and "0 aces" would be wrong for them
+    const tech1 = player1Stats.technicalStats.matchesWithStats > 0 ? player1Stats.technicalStats : null;
+    const tech2 = player2Stats.technicalStats.matchesWithStats > 0 ? player2Stats.technicalStats : null;
 
     return (
         <div className="space-y-6">
@@ -240,42 +221,47 @@ export function ComparisonStatsGrid({
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
+                    {!tech1 && !tech2 && (
+                        <p className="pb-3 text-center text-sm text-muted-foreground">
+                            No shot stats recorded for either player yet
+                        </p>
+                    )}
                     <StatRow
                         label="1st Serve %"
-                        value1={player1Stats.technicalStats.avgFirstServePercentage}
-                        value2={player2Stats.technicalStats.avgFirstServePercentage}
+                        value1={tech1?.avgFirstServePercentage ?? null}
+                        value2={tech2?.avgFirstServePercentage ?? null}
                         format="percentage"
                     />
                     <StatRow
                         label="Aces / Match"
-                        value1={player1Stats.technicalStats.avgAcesPerMatch}
-                        value2={player2Stats.technicalStats.avgAcesPerMatch}
+                        value1={tech1?.avgAcesPerMatch ?? null}
+                        value2={tech2?.avgAcesPerMatch ?? null}
                         format="decimal"
                     />
                     <StatRow
                         label="Double Faults / Match"
-                        value1={player1Stats.technicalStats.avgDoubleFaultsPerMatch}
-                        value2={player2Stats.technicalStats.avgDoubleFaultsPerMatch}
+                        value1={tech1?.avgDoubleFaultsPerMatch ?? null}
+                        value2={tech2?.avgDoubleFaultsPerMatch ?? null}
                         format="decimal"
                         higherIsBetter={false}
                     />
                     <StatRow
                         label="Winners / Match"
-                        value1={player1Stats.technicalStats.avgWinnersPerMatch}
-                        value2={player2Stats.technicalStats.avgWinnersPerMatch}
+                        value1={tech1?.avgWinnersPerMatch ?? null}
+                        value2={tech2?.avgWinnersPerMatch ?? null}
                         format="decimal"
                     />
                     <StatRow
                         label="Unforced Errors / Match"
-                        value1={player1Stats.technicalStats.avgUnforcedErrorsPerMatch}
-                        value2={player2Stats.technicalStats.avgUnforcedErrorsPerMatch}
+                        value1={tech1?.avgUnforcedErrorsPerMatch ?? null}
+                        value2={tech2?.avgUnforcedErrorsPerMatch ?? null}
                         format="decimal"
                         higherIsBetter={false}
                     />
                     <StatRow
                         label="Net Success %"
-                        value1={player1Stats.technicalStats.avgNetSuccessRate}
-                        value2={player2Stats.technicalStats.avgNetSuccessRate}
+                        value1={tech1?.avgNetSuccessRate ?? null}
+                        value2={tech2?.avgNetSuccessRate ?? null}
                         format="percentage"
                     />
                 </CardContent>

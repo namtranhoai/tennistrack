@@ -1,18 +1,18 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, Trophy, Target, TrendingUp } from 'lucide-react';
+import { Users, Trophy, Calendar, TrendingUp } from 'lucide-react';
 
 interface OverallStatsCardsProps {
     totalPlayers: number;
     totalMatches: number;
-    winRate: number;
-    newPlayersThisMonth: number;
+    matchesThisMonth: number;
+    activePlayersThisMonth: number;
 }
 
 export function OverallStatsCards({
     totalPlayers,
     totalMatches,
-    winRate,
-    newPlayersThisMonth,
+    matchesThisMonth,
+    activePlayersThisMonth,
 }: OverallStatsCardsProps) {
     const stats = [
         {
@@ -32,16 +32,16 @@ export function OverallStatsCards({
             bgColor: 'bg-purple-50',
         },
         {
-            title: 'Overall Win Rate',
-            value: `${winRate.toFixed(1)}%`,
-            icon: Target,
+            title: 'Matches This Month',
+            value: matchesThisMonth,
+            icon: Calendar,
             gradient: 'from-green-500 to-emerald-500',
             iconColor: 'text-green-600',
             bgColor: 'bg-green-50',
         },
         {
-            title: 'Active This Month',
-            value: newPlayersThisMonth,
+            title: 'Active Players This Month',
+            value: activePlayersThisMonth,
             icon: TrendingUp,
             gradient: 'from-orange-500 to-red-500',
             iconColor: 'text-orange-600',
@@ -77,14 +77,6 @@ export function OverallStatsCards({
                             <div className="text-2xl sm:text-3xl font-bold bg-gradient-to-br from-foreground to-foreground/70 bg-clip-text">
                                 {stat.value}
                             </div>
-                            {stat.title === 'Overall Win Rate' && totalMatches > 0 && (
-                                <div className="mt-2 h-2 bg-gray-200 rounded-full overflow-hidden">
-                                    <div
-                                        className={`h-full bg-gradient-to-r ${stat.gradient} transition-all duration-1000 ease-out`}
-                                        style={{ width: `${winRate}%` }}
-                                    />
-                                </div>
-                            )}
                         </CardContent>
                     </Card>
                 );

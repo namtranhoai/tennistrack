@@ -1,6 +1,6 @@
 import { parseLocalDate } from '@/lib/utils';
-import { useParams, Link } from 'react-router-dom';
-import { useMatch } from '@/hooks/useMatches';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useDeleteMatch, useMatch } from '@/hooks/useMatches';
 import { useCreateSet, useDeleteSet } from '@/hooks/useSetStats';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Calendar, MapPin, Trophy, Edit, Plus, Trash2, BarChart3, Users } from 'lucide-react';
@@ -20,6 +20,8 @@ export default function MatchDetailPage() {
     const [viewMode, setViewMode] = useState<'team' | 'opponents'>('team');
     const createSetMutation = useCreateSet();
     const deleteSetMutation = useDeleteSet();
+    const deleteMatchMutation = useDeleteMatch();
+    const navigate = useNavigate();
 
     // Set default selected player when match loads
     useEffect(() => {
@@ -77,9 +79,16 @@ export default function MatchDetailPage() {
         }
     };
 
+    const handleDeleteMatch = () => {
+        if (!confirm('Delete this match with all its sets and stats? Elo ratings are recalculated. This cannot be undone.')) return;
+        deleteMatchMutation.mutate(match.match_id, {
+            onSuccess: () => navigate('/dashboard/matches', { replace: true }),
+        });
+    };
+
     return (
         <div className="space-y-8 pb-12">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center space-x-4">
                     <Link to="/dashboard/matches">
                         <Button variant="ghost" size="icon">
@@ -88,7 +97,7 @@ export default function MatchDetailPage() {
                     </Link>
                     <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Match Details</h2>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                     {canEdit && <Link to={`/dashboard/matches/${matchId}/edit`}>
                         <Button variant="outline" className="gap-2">
                             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -103,8 +112,26 @@ export default function MatchDetailPage() {
                             Compare Performance
                         </Button>
                     </Link>
+                    {/* A tournament match belongs to its draw, so it is managed on the tournament page */}
+                    {canEdit && match.tournament_id == null && (
+                        <Button
+                            variant="outline"
+                            className="gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+                            onClick={handleDeleteMatch}
+                            disabled={deleteMatchMutation.isPending}
+                        >
+                            <Trash2 className="h-4 w-4" />
+                            {deleteMatchMutation.isPending ? 'Deleting...' : 'Delete Match'}
+                        </Button>
+                    )}
                 </div>
             </div>
+
+            {deleteMatchMutation.isError && (
+                <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                    Could not delete the match. Please try again.
+                </p>
+            )}
 
             {/* Header Info */}
             <div className="bg-white rounded-xl border shadow-sm p-6">
@@ -130,9 +157,9 @@ export default function MatchDetailPage() {
                         <div className="text-4xl font-black tracking-tight my-2">
                             {match.score_line}
                         </div>
-                        <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-medium ${match.final_result === 'win' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                        <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-medium ${match.final_result === 'win' ? 'bg-green-100 text-green-800' : match.final_result === 'loss' ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-800'
                             }`}>
-                            {match.final_result?.toUpperCase()}
+                            {match.final_result?.toUpperCase() || 'NO RESULT YET'}
                         </span>
                     </div>
                     <div className="text-center md:text-right">

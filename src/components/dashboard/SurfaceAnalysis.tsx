@@ -1,15 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, ResponsiveContainer } from 'recharts';
 import { BarChart3 } from 'lucide-react';
 
 interface SurfaceAnalysisProps {
     matchesBySurface: {
-        [surface: string]: {
-            total: number;
-            wins: number;
-            losses: number;
-            winRate: number;
-        };
+        [surface: string]: number;
     };
 }
 
@@ -23,14 +18,13 @@ const SURFACE_COLORS: { [key: string]: string } = {
 };
 
 export function SurfaceAnalysis({ matchesBySurface }: SurfaceAnalysisProps) {
-    const data = Object.entries(matchesBySurface).map(([surface, stats]) => ({
-        surface,
-        total: stats.total,
-        wins: stats.wins,
-        losses: stats.losses,
-        winRate: stats.winRate,
-        color: SURFACE_COLORS[surface] || SURFACE_COLORS.Unknown,
-    }));
+    const data = Object.entries(matchesBySurface)
+        .map(([name, total]) => {
+            const surface = name.charAt(0).toUpperCase() + name.slice(1);
+            return { surface, total, color: SURFACE_COLORS[surface] || SURFACE_COLORS.Unknown };
+        })
+        .sort((a, b) => b.total - a.total);
+    const allMatches = data.reduce((sum, d) => sum + d.total, 0);
 
     if (data.length === 0) {
         return (
@@ -38,7 +32,7 @@ export function SurfaceAnalysis({ matchesBySurface }: SurfaceAnalysisProps) {
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <BarChart3 className="h-5 w-5 text-orange-500" />
-                        Surface Performance
+                        Matches by Surface
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -56,10 +50,8 @@ export function SurfaceAnalysis({ matchesBySurface }: SurfaceAnalysisProps) {
             return (
                 <div className="bg-card border rounded-lg p-3 shadow-lg">
                     <p className="font-medium mb-1">{data.surface}</p>
-                    <p className="text-sm text-green-600">Wins: {data.wins}</p>
-                    <p className="text-sm text-red-600">Losses: {data.losses}</p>
                     <p className="text-sm text-muted-foreground">
-                        Win Rate: {data.winRate.toFixed(1)}%
+                        {data.total} {data.total === 1 ? 'match' : 'matches'}
                     </p>
                 </div>
             );
@@ -72,7 +64,7 @@ export function SurfaceAnalysis({ matchesBySurface }: SurfaceAnalysisProps) {
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <BarChart3 className="h-5 w-5 text-orange-500" />
-                    Surface Performance
+                    Matches by Surface
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -85,38 +77,19 @@ export function SurfaceAnalysis({ matchesBySurface }: SurfaceAnalysisProps) {
                             tick={{ fontSize: 12 }}
                         />
                         <YAxis
+                            allowDecimals={false}
                             className="text-xs"
                             tick={{ fontSize: 12 }}
                             label={{ value: 'Matches', angle: -90, position: 'insideLeft', fontSize: 12 }}
                         />
                         <Tooltip content={<CustomTooltip />} />
-                        <Legend
-                            formatter={(value) => {
-                                if (value === 'wins') return 'Wins';
-                                if (value === 'losses') return 'Losses';
-                                return value;
-                            }}
-                        />
-                        <Bar
-                            dataKey="wins"
-                            stackId="a"
-                            fill="#10b981"
-                            radius={[0, 0, 0, 0]}
-                            animationBegin={0}
-                            animationDuration={800}
-                        />
-                        <Bar
-                            dataKey="losses"
-                            stackId="a"
-                            fill="#ef4444"
-                            radius={[4, 4, 0, 0]}
-                            animationBegin={0}
-                            animationDuration={800}
-                        />
+                        <Bar dataKey="total" radius={[4, 4, 0, 0]} maxBarSize={72} animationBegin={0} animationDuration={800}>
+                            {data.map(d => <Cell key={d.surface} fill={d.color} />)}
+                        </Bar>
                     </BarChart>
                 </ResponsiveContainer>
 
-                {/* Win rate indicators */}
+                {/* Share of all matches */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
                     {data.map((item) => (
                         <div
@@ -130,7 +103,7 @@ export function SurfaceAnalysis({ matchesBySurface }: SurfaceAnalysisProps) {
                             <div className="flex-1 min-w-0">
                                 <div className="text-xs font-medium truncate">{item.surface}</div>
                                 <div className="text-xs text-muted-foreground">
-                                    {item.winRate.toFixed(0)}% wins
+                                    {((item.total / allMatches) * 100).toFixed(0)}% of matches
                                 </div>
                             </div>
                         </div>

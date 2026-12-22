@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Plus, Trash2 } from 'lucide-react';
 import { usePlayers } from '@/hooks/usePlayers';
+import { toISODate } from '@/lib/elo';
 import { useEffect } from 'react';
 
 interface MatchFormProps {
@@ -24,7 +25,7 @@ export function MatchForm({ onSubmit, isSubmitting, initialData }: MatchFormProp
             opponent1_name: '',
             opponent2_id: '',
             opponent2_name: '',
-            match_date: new Date().toISOString().split('T')[0],
+            match_date: toISODate(new Date()),
             location: '',
             surface: 'hard',
             final_result: 'win',

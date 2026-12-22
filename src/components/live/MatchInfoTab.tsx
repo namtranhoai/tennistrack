@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { db } from '../../lib/db';
 import { LiveMatchDetails, MatchPlayer } from '../../types/live';
 import type { Tables } from '../../types/db';
+import { winnerOf } from '../../lib/elo';
 import { recomputeTeamRatingsSafe } from '../../services/ratingService';
 
 interface MatchInfoTabProps {
@@ -42,6 +43,13 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
                 updates.started_at = new Date().toISOString();
             } else if (newStatus === 'completed' && !match.completed_at) {
                 updates.completed_at = new Date().toISOString();
+            }
+
+            // The sets tracked here are the result. Tournament results are entered on the tournament page.
+            const setsWinner = winnerOf({ ...match, final_result: null });
+            if (newStatus === 'completed' && match.tournament_id == null && setsWinner) {
+                updates.final_result = setsWinner === 'A' ? 'win' : 'loss';
+                updates.score_line = match.sets.map(s => `${s.games_side_a ?? 0}-${s.games_side_b ?? 0}`).join(' ');
             }
 
             const query = db
