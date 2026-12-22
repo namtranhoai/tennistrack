@@ -107,7 +107,7 @@ Nếu có thay đổi schema, chạy lại lệnh ở bước 3b (an toàn khi c
 
 ## Quyền sửa trận, thùng rác và Elo
 
-- Cần chạy lại `schema.sql` (cột `matches.created_by`, bảng `deleted_items`) **trước khi** build lại web và api.
+- Thứ tự: `git pull`, chạy lại `schema.sql` (cột `matches.created_by`, bảng `deleted_items`), rồi mới `docker compose up -d --build`.
 - Member sửa được trận do mình nhập và trận của giải đấu; xoá trận và người chơi là việc của admin. Trận cũ lấy người nhập từ nhật ký hoạt động; trận không rõ ai nhập thì chỉ admin sửa được.
 - Trận và người chơi đã xoá nằm ở **Recently deleted** trên trang Team Admin, admin khôi phục được trong 90 ngày. Xoá cả giải đấu thì không khôi phục được.
 - Elo do server tính lại sau mỗi lần lưu, trình duyệt không ghi được Elo nữa.
