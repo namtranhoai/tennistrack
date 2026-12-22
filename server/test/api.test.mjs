@@ -775,6 +775,74 @@ async function run() {
         assert.equal((await anon.call('GET', `/api/public/players/${tok}`)).json.data, null);
         assert.equal((await fetch(`${API}/api/share/meta/p/${tok}`)).status, 404);
     });
+    await check('upsert cannot take over or change another team\'s rows', async () => {
+        const V = session('10.8.0.1'), M = session('10.8.0.2');
+        const own = async (s, email, name) => {
+            const id = (await s.call('POST', '/api/auth/signup', { email, password: 'secret8', full_name: name })).json.user.id;
+            const team = (await s.q({ table: 'teams', action: 'insert', values: { name, created_by: id }, returning: true, single: 'one' })).json.data.id;
+            await s.q({ table: 'team_members', action: 'insert', values: { team_id: team, user_id: id, role: 'admin', status: 'approved' } });
+            return { id, team };
+        };
+        const v = await own(V, 'victim@x.test', 'Victim Club');
+        const m = await own(M, 'mallory@x.test', 'Mallory Club');
+        const add = async (s, table, values) => {
+            const r = await s.q({ table, action: 'insert', values, returning: true, single: 'one' });
+            assert.equal(r.status, 200, JSON.stringify(r.json));
+            return r.json.data;
+        };
+        const player = (await add(V, 'players', { full_name: 'Vic', team_id: v.team })).player_id;
+        const match = (await add(V, 'matches', { match_date: '2026-12-01', team_id: v.team, score_line: '6-0' })).match_id;
+        const mp = (await add(V, 'match_players', { match_id: match, player_id: player, display_name: 'Vic', side: 'A', role: 'player' })).match_player_id;
+        const set = (await add(V, 'sets', { match_id: match, set_number: 1, games_side_a: 6, games_side_b: 0 })).set_id;
+        const mMatch = (await add(M, 'matches', { match_date: '2026-12-01', team_id: m.team })).match_id;
+
+        for (const [table, values] of [
+            ['players', { player_id: player, team_id: m.team, full_name: 'Stolen' }],
+            ['matches', { match_id: match, team_id: m.team, match_date: '2026-12-01', score_line: '0-6' }],
+            ['teams', { id: v.team, name: 'Renamed', created_by: m.id }],
+            ['sets', { set_id: set, match_id: mMatch, set_number: 1, games_side_a: 0 }],
+            ['match_players', { match_player_id: mp, match_id: mMatch, display_name: 'X', side: 'A', role: 'player' }],
+        ]) {
+            const r = await M.q({ table, action: 'upsert', values });
+            assert.equal(r.status, 403, `${table}: ${JSON.stringify(r.json)}`);
+        }
+        // One bad row undoes the whole call
+        const mixed = await M.q({ table: 'players', action: 'upsert', values: [{ player_id: 990001, team_id: m.team, full_name: 'New' }, { player_id: player, team_id: m.team, full_name: 'Stolen' }] });
+        assert.equal(mixed.status, 403);
+        assert.equal((await M.q({ table: 'players', action: 'select', select: 'player_id' })).json.data.length, 0);
+
+        const seen = async (table, select) => (await V.q({ table, action: 'select', select, filters: table === 'teams' ? [{ column: 'id', op: 'eq', value: v.team }] : [] })).json.data;
+        assert.deepEqual(await seen('players', 'full_name'), [{ full_name: 'Vic' }]);
+        assert.deepEqual(await seen('matches', 'score_line'), [{ score_line: '6-0' }]);
+        assert.deepEqual(await seen('teams', 'name'), [{ name: 'Victim Club' }]);
+        assert.deepEqual(await seen('sets', 'games_side_a'), [{ games_side_a: 6 }]);
+
+        // Your own rows still upsert: a new one, then a change to it
+        for (const aces of [1, 2]) {
+            const r = await V.q({ table: 'set_player_tech_stats', action: 'upsert', onConflict: 'set_id,match_player_id', values: { set_id: set, match_player_id: mp, aces } });
+            assert.equal(r.status, 200, JSON.stringify(r.json));
+        }
+        assert.deepEqual(await seen('set_player_tech_stats', 'aces'), [{ aces: 2 }]);
+    });
+    await check('sign-in attempts are limited per address and per account', async () => {
+        const login = (email, password, headers) => fetch(`${API}/api/auth/login`, {
+            method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ email, password }),
+        }).then(r => r.status);
+        // Behind Cloudflare, a made-up X-Forwarded-For does not give a fresh allowance
+        const spoofed = [];
+        for (let i = 0; i < 12; i++) spoofed.push(await login(`nobody${i}@x.test`, 'wrong', { 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-for': `198.51.100.${i}` }));
+        assert.deepEqual(spoofed, [...Array(10).fill(400), 429, 429]);
+        // Addresses in one IPv6 /64 count together
+        const v6 = [];
+        for (let i = 0; i < 11; i++) v6.push(await login(`nobody${i}@x.test`, 'wrong', { 'cf-connecting-ip': `2001:db8:0:1::${i + 1}` }));
+        assert.equal(v6[10], 429);
+        // Guessing one account from many addresses stops after 20 tries, even with the right password
+        const many = [];
+        for (let i = 0; i < 21; i++) many.push(await login('victim@x.test', 'wrong', { 'cf-connecting-ip': `192.0.2.${i}` }));
+        assert.deepEqual(many, [...Array(20).fill(400), 429]);
+        assert.equal(await login('Victim@x.test', 'secret8', { 'cf-connecting-ip': '192.0.2.99' }), 429);
+        assert.equal(await login('mallory@x.test', 'secret8', { 'cf-connecting-ip': '192.0.2.99' }), 200, 'other accounts are not affected');
+    });
     await check('logout', async () => {
         await A.call('POST', '/api/auth/logout');
         assert.equal((await A.call('GET', '/api/auth/me')).json.user, null);

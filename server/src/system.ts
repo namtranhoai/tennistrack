@@ -8,6 +8,7 @@
  * Every action here is written to the activity log (system.* actions).
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { clearLoginAttempts } from './loginAttempts.js';
 import { pool } from './db.js';
 import { ApiError } from './query.js';
 import { generateTempPassword, hashPassword, requireUser } from './auth.js';
@@ -131,11 +132,12 @@ export async function registerSystemRoutes(app: FastifyInstance) {
         const adminId = await requireSystemAdmin(request);
         const user = await loadTargetUser(request, adminId);
         const tempPassword = generateTempPassword();
-        await pool.query(
+        const { rows: reset } = await pool.query(
             `update app_users set password_hash = $2, must_change_password = true, session_version = session_version + 1
-             where id = $1`,
+             where id = $1 returning email`,
             [user.id, await hashPassword(tempPassword)]
         );
+        if (reset[0]) clearLoginAttempts(reset[0].email.toLowerCase());
         void logActivity(request, {
             userId: adminId,
             action: 'system.password_reset',

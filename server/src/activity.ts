@@ -25,6 +25,7 @@
  */
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { randomUUID } from 'node:crypto';
+import { realIp } from './clientIp.js';
 import { pool } from './db.js';
 import { sessionUserId, requireUser } from './auth.js';
 import { ApiError, type QueryRequest } from './query.js';
@@ -64,9 +65,7 @@ export function shortenIp(ip: string | undefined | null): string | null {
 }
 
 function clientIp(request: FastifyRequest): string | null {
-    // Behind Cloudflare the real client is in CF-Connecting-IP.
-    const cf = request.headers['cf-connecting-ip'];
-    return shortenIp(typeof cf === 'string' ? cf : request.ip);
+    return shortenIp(realIp(request));
 }
 
 /** The anonymous visitor id from the cookie, or null. Never creates one. */

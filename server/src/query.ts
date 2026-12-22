@@ -333,19 +333,28 @@ async function runWrite(client: PoolClient, userId: string, req: QueryRequest, i
         const columns: string[] = [];
         for (const k of keys) columns.push(q(await checkColumn(req.table, k)));
         const colList = columns.join(', ');
-        let text = `insert into ${table} (${colList})
+        const alias = sql.alias();
+        let mustWriteAll = false;
+        let text = `insert into ${table} as ${alias} (${colList})
             select ${colList} from jsonb_populate_recordset(null::${table}, ${sql.p(JSON.stringify(rows))}::jsonb)`;
         if (req.action === 'upsert') {
             const conflict = (req.onConflict || def.pk).split(',').map(s => s.trim()).filter(Boolean);
             for (const c of conflict) await checkColumn(req.table, c);
             const updates = [...keys].filter(k => !conflict.includes(k)).map(k => `${q(k)} = excluded.${q(k)}`);
+            // An upsert that hits an existing row is an update of that row, so the
+            // user must be allowed to modify it as it is now. Checking only the
+            // result would let anyone pull another team's row into their own.
+            mustWriteAll = updates.length > 0;
             text += ` on conflict (${conflict.map(q).join(', ')}) do ${
-                updates.length ? `update set ${updates.join(', ')}` : 'nothing'
+                mustWriteAll ? `update set ${updates.join(', ')} where ${sql.rule(def.modify, alias)}` : 'nothing'
             }`;
         }
         text += ` returning ${pk} as id`;
         const res = await client.query(text, sql.params);
         ids = res.rows.map(r => r.id);
+        if (mustWriteAll && ids.length < rows.length) {
+            throw new ApiError(403, `row of table "${req.table}" cannot be changed by this user`, '42501');
+        }
         await assertRule(client, userId, req.table, def.insert, ids);
     } else if (req.action === 'update') {
         const values = withoutProtected(req.table, ((Array.isArray(req.values) ? req.values[0] : req.values) ?? {}) as Record<string, unknown>);

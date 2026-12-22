@@ -6,6 +6,7 @@
  * Every change is written to the activity log (team.* actions).
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { clearLoginAttempts } from './loginAttempts.js';
 import { pool } from './db.js';
 import { ApiError } from './query.js';
 import { cleanEmail, generateTempPassword, hashPassword, requireUser } from './auth.js';
@@ -339,11 +340,12 @@ export async function registerTeamRoutes(app: FastifyInstance) {
             );
         }
         const tempPassword = generateTempPassword();
-        await pool.query(
+        const { rows: reset } = await pool.query(
             `update app_users set password_hash = $2, must_change_password = true, session_version = session_version + 1
-             where id = $1`,
+             where id = $1 returning email`,
             [target.user_id, await hashPassword(tempPassword)]
         );
+        if (reset[0]) clearLoginAttempts(reset[0].email.toLowerCase());
         logTeamAction(request, who, 'team.password_reset', target);
         noStore(reply);
         return { data: { temp_password: tempPassword } };

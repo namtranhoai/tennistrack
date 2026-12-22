@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pool } from './db.js';
+import { rateLimitKey } from './clientIp.js';
 import { registerAuthRoutes, requireUser } from './auth.js';
 import { registerTeamRoutes } from './team.js';
 import { registerSystemRoutes } from './system.js';
@@ -42,7 +43,7 @@ const app = Fastify({
 });
 
 await app.register(cookie);
-await app.register(rateLimit, { global: false });
+await app.register(rateLimit, { global: false, keyGenerator: rateLimitKey });
 await app.register(multipart, { limits: { fileSize: MAX_AVATAR_BYTES, files: 1 } });
 await mkdir(path.join(UPLOAD_DIR, 'avatars'), { recursive: true });
 await mkdir(path.join(UPLOAD_DIR, 'posters'), { recursive: true });
