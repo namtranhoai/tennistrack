@@ -5,6 +5,7 @@ import { ArrowLeft, Copy, KeyRound, UserPlus, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { listTeams } from '../services/systemService';
 import { useSystemAccess } from '../hooks/useSystemAccess';
+import { RecentlyDeleted } from '@/components/team/RecentlyDeleted';
 import * as teamService from '../services/teamService';
 import type { ManagedMember, TeamRole } from '../services/teamService';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '../services/teamService';
@@ -542,6 +543,8 @@ export default function TeamAdminPage() {
                         {memberTable(inactiveMembers, true)}
                     </div>
                 )}
+
+                {teamId && <RecentlyDeleted teamId={teamId} />}
 
                 {/* What each role can do */}
                 <div className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6">

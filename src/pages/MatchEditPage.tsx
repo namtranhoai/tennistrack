@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useMatch, useUpdateMatch, type MatchPlayerChange } from '@/hooks/useMatches';
+import { useCanEditMatch } from '@/hooks/useTeamRole';
 import { usePlayers } from '@/hooks/usePlayers';
 import { PlayerSlot, emptySlot, slotFilled, slotToPlayer, type Slot } from '@/components/tournaments/PlayerSlot';
 import { fromLocalInput, toLocalInput } from '@/lib/utils';
@@ -14,9 +15,11 @@ export default function MatchEditPage() {
     const { id } = useParams<{ id: string }>();
     const matchId = parseInt(id || '0');
     const { data: match, isLoading } = useMatch(matchId);
+    const canEditMatch = useCanEditMatch();
 
     if (isLoading) return <div className="p-8">Loading...</div>;
     if (!match) return <div className="p-8">Match not found</div>;
+    if (!canEditMatch(match)) return <div className="p-8">Only the person who entered this match or a team admin can change it.</div>;
     return <MatchEditForm key={match.match_id} match={match} />;
 }
 
@@ -292,7 +295,7 @@ function MatchEditForm({ match }: { match: MatchDetails }) {
                 {updateMatch.isError && (
                     <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
                         <p className="font-semibold">Error updating match</p>
-                        <p className="text-sm mt-1">Please try again.</p>
+                        <p className="text-sm mt-1">{updateMatch.error.message || 'Please try again.'}</p>
                     </div>
                 )}
             </form>

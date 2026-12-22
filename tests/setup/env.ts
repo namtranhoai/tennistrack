@@ -33,3 +33,6 @@ export const TEST_USER = {
 
 /** Signed-in browser state written by global-setup.ts and reused by most tests. */
 export const STORAGE_STATE = path.resolve(HERE, '..', '.auth', 'user.json');
+
+/** The same for the seeded non-admin member. */
+export const MEMBER_STORAGE_STATE = path.resolve(HERE, '..', '.auth', 'member.json');

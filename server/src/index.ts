@@ -18,7 +18,10 @@ import { registerShareRoutes } from './share.js';
 import { registerPlayerRoutes } from './players.js';
 import { registerTournamentRoutes } from './tournaments.js';
 import { registerNotificationRoutes } from './notify.js';
-import { notifyRankChanges, queueFromWrite, rankSnapshot } from './notifyEvents.js';
+import { queueFromWrite } from './notifyEvents.js';
+import { recomputeRatings } from './ratings.js';
+import { registerMatchRoutes } from './matches.js';
+import { registerTrashRoutes } from './trash.js';
 import { registerDigestRoutes, startNotificationWorker } from './notifyWorker.js';
 
 const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || './uploads');
@@ -84,6 +87,8 @@ await registerActivityRoutes(app);
 await registerPasswordResetRoutes(app);
 await registerShareRoutes(app);
 await registerPlayerRoutes(app);
+await registerMatchRoutes(app);
+await registerTrashRoutes(app);
 await registerTournamentRoutes(app);
 await registerNotificationRoutes(app);
 await registerDigestRoutes(app);
@@ -111,19 +116,15 @@ app.post('/api/rpc/:name', async request => {
         return { data: rows[0]?.data ?? null };
     }
 
-    if (name === 'replace_team_rating_history') {
+    // The old name is what pages opened before an update still call; the rows they send are ignored.
+    if (name === 'recompute_team_ratings' || name === 'replace_team_rating_history') {
         const userId = await requireUser(request);
         const teamId = String(args.p_team_id ?? '');
         const { rows: ok } = await pool.query('select app_can_edit($1::uuid, $2::uuid) as ok', [teamId, userId]);
         if (!ok[0]?.ok) throw new ApiError(403, 'You cannot change this team\'s data', '42501');
-        const ranksBefore = await rankSnapshot(teamId);
-        const { rows } = await pool.query('select replace_team_rating_history($1::uuid, $2::jsonb) as data', [
-            teamId,
-            JSON.stringify(args.p_rows ?? []),
-        ]);
-        void notifyRankChanges(teamId, ranksBefore);
-        void logActivity(request, { userId, action: 'rating.recalculate', entity: 'teams', entityId: teamId, teamId, details: { count: rows[0].data } });
-        return { data: rows[0].data };
+        const count = await recomputeRatings(teamId);
+        void logActivity(request, { userId, action: 'rating.recalculate', entity: 'teams', entityId: teamId, teamId, details: { count } });
+        return { data: count };
     }
 
     throw new ApiError(404, `Unknown function: ${name}`);

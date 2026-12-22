@@ -7,6 +7,7 @@
  *   read   : which rows the user can see (also applied to embedded rows)
  *   insert : checked on every row after INSERT/UPSERT (inside the transaction)
  *   modify : filters UPDATE/DELETE, and is re-checked on rows after UPDATE
+ *   remove : filters DELETE instead of modify, where fewer people may delete
  */
 
 export interface Relation {
@@ -23,6 +24,7 @@ export interface TableDef {
     read: string;
     insert: string;
     modify: string;
+    remove?: string;
     relations: Record<string, Relation>;
 }
 
@@ -33,16 +35,20 @@ const editor = (teamExpr: string) => `app_can_edit(${teamExpr}, U)`;
 
 type TeamCheck = (teamExpr: string) => string;
 const teamScopedBy = (f: TeamCheck) => f('a.team_id');
-const viaMatchBy = (f: TeamCheck) => `exists (select 1 from matches m where m.match_id = a.match_id and ${f('m.team_id')})`;
-const viaSetBy = (f: TeamCheck) =>
-    `exists (select 1 from sets s join matches m on m.match_id = s.match_id where s.set_id = a.set_id and ${f('m.team_id')})`;
+// Members change the matches they entered themselves. Tournament matches are run
+// by several people, so every editor can change those.
+const matchEditor = (m: string) =>
+    `(${admin(`${m}.team_id`)} or (${editor(`${m}.team_id`)} and (${m}.created_by = U or ${m}.tournament_id is not null)))`;
+const viaMatchIf = (cond: string) => `exists (select 1 from matches m where m.match_id = a.match_id and ${cond})`;
+const viaSetIf = (cond: string) =>
+    `exists (select 1 from sets s join matches m on m.match_id = s.match_id where s.set_id = a.set_id and ${cond})`;
 const viaTournamentBy = (f: TeamCheck) => `exists (select 1 from tournaments t where t.id = a.tournament_id and ${f('t.team_id')})`;
 
 /** read for every approved member, insert/modify only for editors */
 const rules = (by: (f: TeamCheck) => string) => ({ read: by(member), insert: by(editor), modify: by(editor) });
 const teamScoped = rules(teamScopedBy);
-const viaMatch = rules(viaMatchBy);
-const viaSet = rules(viaSetBy);
+const viaMatch = { read: viaMatchIf(member('m.team_id')), insert: viaMatchIf(matchEditor('m')), modify: viaMatchIf(matchEditor('m')) };
+const viaSet = { read: viaSetIf(member('m.team_id')), insert: viaSetIf(matchEditor('m')), modify: viaSetIf(matchEditor('m')) };
 const viaTournament = rules(viaTournamentBy);
 
 const statsRelations = {};
@@ -83,11 +89,15 @@ export const TABLES: Record<string, TableDef> = {
     players: {
         pk: 'player_id',
         ...teamScoped,
+        remove: admin('a.team_id'),
         relations: {},
     },
     matches: {
         pk: 'match_id',
         ...teamScoped,
+        modify: matchEditor('a'),
+        // A redraw replaces tournament matches; any other match only an admin deletes
+        remove: `(${admin('a.team_id')} or (${editor('a.team_id')} and a.tournament_id is not null))`,
         relations: {
             match_players: { target: 'match_players', kind: 'many', parentCol: 'match_id', targetCol: 'match_id' },
             sets: { target: 'sets', kind: 'many', parentCol: 'match_id', targetCol: 'match_id' },
@@ -115,6 +125,7 @@ export const TABLES: Record<string, TableDef> = {
     tournaments: {
         pk: 'id',
         ...teamScoped,
+        remove: `(${admin('a.team_id')} or (${editor('a.team_id')} and a.created_by = U))`,
         relations: {
             tournament_events: { target: 'tournament_events', kind: 'many', parentCol: 'id', targetCol: 'tournament_id' },
             tournament_pairs: { target: 'tournament_pairs', kind: 'many', parentCol: 'id', targetCol: 'tournament_id' },
@@ -140,9 +151,12 @@ export const TABLES: Record<string, TableDef> = {
         modify: admin('a.team_id'),
         relations: {},
     },
+    // Written by server/src/ratings.ts only
     rating_history: {
         pk: 'id',
-        ...teamScoped,
+        read: teamScoped.read,
+        insert: 'false',
+        modify: 'false',
         relations: {},
     },
 };

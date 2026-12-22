@@ -184,6 +184,8 @@ function describe(e: ActivityEvent): string {
             const cols = e.details?.columns?.length ? `: ${e.details.columns.join(', ')}` : '';
             return `Updated ${thing}${ref}${many}${cols}`;
         }
+        case 'restore':
+            return `Restored deleted ${thing}${ref}`;
         case 'delete':
             return `Deleted ${thing}${ref}${many}`;
         default:

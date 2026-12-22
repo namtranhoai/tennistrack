@@ -1,6 +1,7 @@
 import { parseLocalDate } from '@/lib/utils';
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useCanEditMatch } from '../hooks/useTeamRole';
 import { useLiveMatch } from '../hooks/useLiveMatch';
 import { formatMatchName } from '../lib/spInputHelpers';
 import TabNavigation, { Tab } from '../components/live/TabNavigation';
@@ -16,6 +17,8 @@ export default function LiveMatchControlPage() {
     const numericMatchId = matchId ? parseInt(matchId, 10) : 0;
 
     const { data: match, isLoading, error } = useLiveMatch(numericMatchId);
+
+    const canEditMatch = useCanEditMatch();
 
     const [activeTab, setActiveTab] = useState<TabId>('match');
     const [selectedSetId, setSelectedSetId] = useState<number | null>(null);
@@ -53,11 +56,11 @@ export default function LiveMatchControlPage() {
         );
     }
 
-    if (error || !match) {
+    if (error || !match || !canEditMatch(match)) {
         return (
             <div className="max-w-7xl mx-auto p-6">
                 <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                    <p className="text-red-800">Error loading match: {error?.message || 'Match not found'}</p>
+                    <p className="text-red-800">{match ? 'Only the person who entered this match or a team admin can track it.' : `Error loading match: ${error?.message || 'Match not found'}`}</p>
                     <button
                         onClick={() => navigate('/dashboard/live')}
                         className="mt-4 text-red-600 hover:text-red-800 font-medium"

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures/auth';
+import { MEMBER_STORAGE_STATE } from './setup/env';
 
 type Row = Record<string, any>;
 
@@ -96,6 +97,38 @@ test.describe('Match and player changes', () => {
         await page.waitForURL(/\/dashboard\/matches$/);
         expect(await rows(page, 'matches', 'match_id', 'match_id', match.id)).toHaveLength(0);
         expect(await rows(page, 'rating_history', '*', 'player_id', a.player_id)).toHaveLength(0);
+
+        // An admin brings it back, with its sets and ratings
+        await page.goto('/dashboard/team/admin');
+        await expect(page.getByRole('heading', { name: /Recently deleted/ })).toBeVisible();
+        const item = page.getByTestId('deleted-item').filter({ hasText: a.full_name });
+        await item.getByRole('button', { name: 'Restore' }).click();
+        await expect(item).toHaveCount(0);
+        expect(await rows(page, 'matches', 'match_id', 'match_id', match.id)).toHaveLength(1);
+        expect(await rows(page, 'sets', '*', 'match_id', match.id)).toHaveLength(1);
+        expect(await rows(page, 'rating_history', '*', 'player_id', a.player_id)).toHaveLength(1);
+    });
+
+    test('a member changes the matches they entered, not those of others', async ({ authenticatedPage: page, browser, baseURL }) => {
+        const [a, b] = await addPlayers(page, 'Own A', 'Own B');
+        const theirs = await addMatch(page, [a], [b], { status: 'in_progress' });
+
+        const context = await browser.newContext({ baseURL, storageState: MEMBER_STORAGE_STATE });
+        const member = await context.newPage();
+        const own = await addMatch(member, [a], [b], { final_result: 'win' });
+
+        await member.goto(`/dashboard/matches/${own.id}`);
+        await expect(member.getByRole('button', { name: 'Edit Match' })).toBeVisible();
+        await expect(member.getByRole('button', { name: 'Delete Match' })).toHaveCount(0);
+
+        await member.goto(`/dashboard/matches/${theirs.id}`);
+        await expect(member.getByRole('heading', { name: a.full_name })).toBeVisible();
+        await expect(member.getByRole('button', { name: 'Edit Match' })).toHaveCount(0);
+        for (const path of [`/dashboard/matches/${theirs.id}/edit`, `/dashboard/live/${theirs.id}`]) {
+            await member.goto(path);
+            await expect(member.getByText('Only the person who entered this match or a team admin')).toBeVisible();
+        }
+        await context.close();
     });
 
     test('deleting a player keeps their matches under the name', async ({ authenticatedPage: page }) => {

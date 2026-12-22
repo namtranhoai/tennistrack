@@ -76,6 +76,14 @@ function session(ip) {
     return { call, q, get cookie() { return cookieHeader(); } };
 }
 
+/** Writes a made-up rating history straight to the database (the API only computes real ones). */
+async function setRatings(teamId, rows) {
+    const c = new pgPkg.Client({ connectionString: url });
+    await c.connect();
+    await c.query('select replace_team_rating_history($1::uuid, $2::jsonb)', [teamId, JSON.stringify(rows)]);
+    await c.end();
+}
+
 async function check(name, fn) {
     try { await fn(); console.log('ok  ', name); }
     catch (e) { failures++; console.log('FAIL', name, '\n     ', e.message); }
@@ -83,7 +91,7 @@ async function check(name, fn) {
 
 async function run() {
     const A = session(), B = session(), anon = session();
-    let teamId, p1, p2, matchId, setId, mpA, tid, token, bMembership, newSession, sys;
+    let teamId, p1, p2, matchId, setId, mpA, tid, token, bMembership, newSession, sys, memberMatch;
 
     await check('signup + me', async () => {
         const r = await A.call('POST', '/api/auth/signup', { email: 'a@x.test', password: 'secret1', full_name: 'Alice' });
@@ -165,10 +173,14 @@ async function run() {
         assert.equal(lim.json.data.length, 1);
     });
     await check('rating rpc + numeric types', async () => {
-        const r = await A.call('POST', '/api/rpc/replace_team_rating_history', { p_team_id: teamId, p_rows: [{ player_id: p1, match_id: matchId, seq: 1, kind: 'match', event_date: '2026-12-01', result: 'win', format: 'singles', rating_before: 1500, rating_after: 1516.5, delta: 16.5, k_factor: 32 }] });
+        // Pages opened before an update still send their own rows: those are ignored
+        const r = await A.call('POST', '/api/rpc/replace_team_rating_history', { p_team_id: teamId, p_rows: [{ player_id: p1, match_id: matchId, seq: 1, kind: 'match', event_date: '2026-12-01', result: 'win', format: 'singles', rating_before: 1500, rating_after: 2500, delta: 1000, k_factor: 32 }] });
         assert.equal(r.json.data, 1);
         const h = await A.q({ table: 'rating_history', action: 'select', select: 'player_id, rating_after', filters: [{ column: 'team_id', op: 'eq', value: teamId }], order: [{ column: 'seq' }], limit: 1000, offset: 0 });
-        assert.equal(Number(h.json.data[0].rating_after), 1516.5);
+        assert.equal(Number(h.json.data[0].rating_after), 1016, 'new player beats a guest: 1000 + 32 / 2');
+        const raw = await A.q({ table: 'rating_history', action: 'insert', values: { team_id: teamId, player_id: p1, seq: 9, kind: 'match', event_date: '2026-12-01', rating_before: 1, rating_after: 3000, delta: 1 } });
+        assert.equal(raw.status, 403, 'nobody writes ratings directly');
+        assert.equal(fs.readFileSync(`${SERVER}/src/elo.ts`, 'utf8'), fs.readFileSync(`${SERVER}/../src/lib/elo.ts`, 'utf8'), 'copy src/lib/elo.ts to server/src/elo.ts');
         const s = await A.q({ table: 'team_elo_settings', action: 'upsert', values: { team_id: teamId, rules: { k: 40 } } });
         assert.equal(s.status, 200, JSON.stringify(s.json));
         const g = await A.q({ table: 'team_elo_settings', action: 'select', select: 'rules', filters: [{ column: 'team_id', op: 'eq', value: teamId }], single: 'maybe' });
@@ -284,6 +296,98 @@ async function run() {
         const ins2 = await B.q({ table: 'players', action: 'insert', values: { full_name: 'Yes', team_id: teamId }, returning: true, single: 'one' });
         assert.equal(ins2.status, 200, JSON.stringify(ins2.json));
         await A.q({ table: 'players', action: 'delete', filters: [{ column: 'player_id', op: 'eq', value: ins2.json.data.player_id }] });
+    });
+    await check('a match is saved whole or not at all', async () => {
+        const players = [
+            { player_id: p1, display_name: 'Zed', side: 'A', role: 'player', is_tracked: true },
+            { player_id: p2, display_name: 'Amy', side: 'B', role: 'opponent_1', is_tracked: false },
+        ];
+        const match = { team_id: teamId, match_date: '2026-12-02', status: 'completed', final_result: 'loss', created_by: crypto.randomUUID() };
+        const count = async () => (await A.q({ table: 'matches', action: 'select', select: 'match_id' })).json.data.length;
+        const before = await count();
+        const bad = await B.call('POST', '/api/matches', { match, players, sets: [{ set: { set_number: 1, games_side_a: 1, games_side_b: 6 } }, { set: { set_number: 2, nonsense: 1 } }] });
+        assert.equal(bad.status, 400);
+        assert.equal(await count(), before, 'nothing kept');
+        const ok = await B.call('POST', '/api/matches', { match, players, sets: [{ set: { set_number: 1, games_side_a: 1, games_side_b: 6 } }] });
+        assert.equal(ok.status, 200, JSON.stringify(ok.json));
+        assert.equal(ok.json.data.created_by, (await B.call('GET', '/api/auth/me')).json.user.id, 'the real author');
+        memberMatch = ok.json.data.match_id;
+        const h = await A.q({ table: 'rating_history', action: 'select', select: 'result', filters: [{ column: 'match_id', op: 'eq', value: memberMatch }] });
+        assert.equal(h.json.data.length, 2, 'rated right away');
+        assert.equal((await session().call('POST', '/api/matches', { match, players })).status, 401);
+    });
+    await check('members change their own matches only, and delete none', async () => {
+        const of = id => [{ column: 'match_id', op: 'eq', value: id }];
+        const edit = (who, id, notes) => who.q({ table: 'matches', action: 'update', values: { notes }, filters: of(id), returning: true });
+        assert.deepEqual((await edit(B, matchId, 'x')).json.data, [], "someone else's match");
+        assert.equal((await edit(B, memberMatch, 'mine')).json.data[0].notes, 'mine');
+        assert.equal((await edit(A, memberMatch, 'admin')).json.data[0].notes, 'admin');
+        assert.equal((await B.call('PUT', `/api/matches/${matchId}`, { match: { notes: 'x' } })).status, 403);
+        assert.equal((await B.q({ table: 'sets', action: 'insert', values: { match_id: matchId, set_number: 5 } })).status, 403, 'sets of it');
+        await B.q({ table: 'sets', action: 'update', values: { games_side_a: 0 }, filters: of(matchId) });
+        await B.q({ table: 'match_players', action: 'delete', filters: of(matchId) });
+        const kept = (await A.q({ table: 'matches', action: 'select', select: 'match_players(*), sets(*)', filters: of(matchId), single: 'one' })).json.data;
+        assert.equal(kept.match_players.length, 2); assert.equal(kept.sets[0].games_side_a, 6);
+        // Taking it over is not possible either
+        assert.equal((await B.q({ table: 'matches', action: 'upsert', values: { match_id: matchId, team_id: teamId, match_date: '2026-12-01' } })).status, 403);
+        await A.q({ table: 'matches', action: 'update', values: { created_by: (await B.call('GET', '/api/auth/me')).json.user.id, notes: null }, filters: of(matchId) });
+        assert.deepEqual((await edit(B, matchId, 'x')).json.data, [], 'created_by cannot be set');
+        for (const id of [matchId, memberMatch]) await B.q({ table: 'matches', action: 'delete', filters: of(id) });
+        await B.q({ table: 'players', action: 'delete', filters: [{ column: 'player_id', op: 'eq', value: p2 }] });
+        assert.equal((await A.q({ table: 'matches', action: 'select', filters: [{ column: 'match_id', op: 'in', value: [matchId, memberMatch] }] })).json.data.length, 2);
+        assert.equal((await A.q({ table: 'players', action: 'select', filters: [{ column: 'player_id', op: 'eq', value: p2 }] })).json.data.length, 1);
+        // A tournament match can be scored by any member
+        const t = (await A.q({ table: 'tournaments', action: 'insert', values: { team_id: teamId, name: 'Shared', event_date: '2026-12-05' }, returning: true, single: 'one' })).json.data.id;
+        const tm = (await A.q({ table: 'matches', action: 'insert', values: { team_id: teamId, tournament_id: t, match_date: '2026-12-05', status: 'scheduled' }, returning: true, single: 'one' })).json.data.match_id;
+        assert.equal((await edit(B, tm, 'court 2')).json.data.length, 1);
+        await B.q({ table: 'tournaments', action: 'delete', filters: [{ column: 'id', op: 'eq', value: t }] });
+        assert.equal((await A.q({ table: 'tournaments', action: 'select', filters: [{ column: 'id', op: 'eq', value: t }] })).json.data.length, 1, 'not their tournament');
+        await A.q({ table: 'tournaments', action: 'delete', filters: [{ column: 'id', op: 'eq', value: t }] });
+    });
+    await check('changing players keeps their rows; a wrong row changes nothing', async () => {
+        const rows = async () => (await A.q({ table: 'match_players', action: 'select', filters: [{ column: 'match_id', op: 'eq', value: memberMatch }], order: [{ column: 'match_player_id' }] })).json.data;
+        const [a, b] = await rows();
+        const player = { player_id: null, display_name: 'Guest', side: 'B', role: 'opponent_1', is_tracked: false };
+        assert.equal((await B.call('PUT', `/api/matches/${memberMatch}`, { match: { location: 'Moved' }, players: [{ ...player, match_player_id: mpA }] })).status, 409);
+        assert.equal((await A.q({ table: 'matches', action: 'select', select: 'location', filters: [{ column: 'match_id', op: 'eq', value: memberMatch }], single: 'one' })).json.data.location, null);
+        assert.equal((await B.call('PUT', `/api/matches/${memberMatch}`, { match: { location: 'Court 1' }, players: [{ ...player, match_player_id: b.match_player_id }] })).status, 200);
+        const after = await rows();
+        assert.deepEqual(after.map(r => r.match_player_id), [a.match_player_id, b.match_player_id]);
+        assert.equal(after[1].display_name, 'Guest');
+        assert.equal((await B.call('PUT', `/api/matches/${memberMatch}`, { match: { location: 'Court 1' }, players: [{ ...b }] })).status, 200);
+    });
+    await check('deleted matches and players can be restored by an admin', async () => {
+        const full = async () => (await A.q({ table: 'matches', action: 'select', select: '*, match_players(*), sets(*, set_player_tech_stats(*))', filters: [{ column: 'match_id', op: 'eq', value: matchId }] })).json.data[0];
+        const before = await full();
+        assert.ok(before.sets[0].set_player_tech_stats.length, 'has stats');
+        await A.q({ table: 'matches', action: 'delete', filters: [{ column: 'match_id', op: 'eq', value: matchId }] });
+        await A.q({ table: 'players', action: 'delete', filters: [{ column: 'player_id', op: 'eq', value: p2 }] });
+        assert.equal((await B.call('GET', `/api/teams/${teamId}/deleted`)).status, 403);
+        const list = (await A.call('GET', `/api/teams/${teamId}/deleted`)).json.data;
+        const match = list.find(d => d.kind === 'match'), player = list.find(d => d.kind === 'player' && d.label === 'Amy');
+        assert.match(match.label, /^Zed vs Opp · .*2026-/); assert.equal(match.deleted_by_name, 'Alice');
+        const restore = (who, d) => who.call('POST', `/api/teams/${teamId}/deleted/${d.id}/restore`);
+        assert.equal((await restore(B, match)).status, 403);
+        const done = await restore(A, match);
+        assert.equal(done.status, 200, JSON.stringify(done.json));
+        assert.deepEqual(await full(), before, 'everything is back');
+        assert.equal((await restore(A, match)).status, 404, 'once');
+        assert.equal((await restore(A, player)).status, 200);
+        const mp = (await A.q({ table: 'match_players', action: 'select', filters: [{ column: 'match_id', op: 'eq', value: memberMatch }, { column: 'side', op: 'eq', value: 'B' }], single: 'one' })).json.data;
+        assert.equal(mp.player_id, p2, 'linked to their matches again');
+        const h = await A.q({ table: 'rating_history', action: 'select', filters: [{ column: 'player_id', op: 'eq', value: p2 }] });
+        assert.equal(h.json.data.length, 1, 'rated again');
+    });
+    await check('people saving at the same time all count for the ratings', async () => {
+        const names = await Promise.all([1, 2, 3, 4, 5, 6].map(async i => (await A.q({ table: 'players', action: 'insert', values: { full_name: `Same ${i}`, team_id: teamId }, returning: true, single: 'one' })).json.data.player_id));
+        const saved = await Promise.all(names.map((id, i) => (i % 2 ? A : B).call('POST', '/api/matches', {
+            match: { team_id: teamId, match_date: '2026-12-03', status: 'completed', final_result: 'win' },
+            players: [{ player_id: id, display_name: 'x', side: 'A', role: 'player', is_tracked: true }, { player_id: null, display_name: 'Guest', side: 'B', role: 'opponent_1', is_tracked: false }],
+        })));
+        const h = await A.q({ table: 'rating_history', action: 'select', filters: [{ column: 'player_id', op: 'in', value: names }] });
+        assert.equal(h.json.data.length, 6);
+        await A.q({ table: 'matches', action: 'delete', filters: [{ column: 'match_id', op: 'in', value: saved.map(r => r.json.data.match_id) }] });
+        await A.q({ table: 'players', action: 'delete', filters: [{ column: 'player_id', op: 'in', value: names }] });
     });
     await check('admin cannot change or remove self', async () => {
         const list = await A.call('GET', `/api/teams/${teamId}/members`);
@@ -703,11 +807,11 @@ async function run() {
         await match('2026-11-08', { format: 'singles', final_result: 'win' }, [[rival, 'Rival', 'A'], [me, 'Me', 'B']], [[6, 2], [6, 4]]);
         await match('2026-11-15', { format: 'doubles' }, [[rival, 'Rival', 'A'], [null, 'Guest Gus', 'A'], [me, 'Me', 'B'], [partner, 'Partner', 'B']], [[3, 6], [4, 6]]);
         await match('2026-11-20', { format: 'singles', status: 'scheduled' }, [[me, 'Me', 'A'], [rival, 'Rival', 'B']], []);
-        await C.call('POST', '/api/rpc/replace_team_rating_history', { p_team_id: team, p_rows: [
+        await setRatings(team, [
             { player_id: me, match_id: m1, seq: 1, kind: 'match', event_date: '2026-11-01', result: 'win', format: 'singles', rating_before: 1000, rating_after: 1016, delta: 16 },
             { player_id: rival, match_id: m1, seq: 2, kind: 'match', event_date: '2026-11-01', result: 'loss', format: 'singles', rating_before: 1000, rating_after: 1030, delta: 30 },
             { player_id: me, match_id: null, seq: 3, kind: 'match', event_date: '2026-11-15', result: 'win', format: 'doubles', rating_before: 1016, rating_after: 1040, delta: 24 },
-        ] });
+        ]);
 
         assert.equal((await session().call("GET", `/api/players/${me}/profile`)).status, 401);
         assert.equal((await A.call('GET', `/api/players/${me}/profile`)).status, 404, 'other team cannot see it');

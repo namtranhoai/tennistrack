@@ -120,7 +120,7 @@ export default function PlayerDetailPage() {
 export function PlayerProfileView({ playerId, backLink = true }: { playerId: number; backLink?: boolean }) {
     const { data: profile, isLoading, error } = usePlayerProfile(playerId);
     const { data: details } = usePlayer(playerId);
-    const { canEdit } = useTeamRole();
+    const { isAdmin } = useTeamRole();
     const deletePlayer = useDeletePlayer();
     const navigate = useNavigate();
 
@@ -129,7 +129,7 @@ export function PlayerProfileView({ playerId, backLink = true }: { playerId: num
     const p = profile.player;
 
     const handleDelete = () => {
-        if (!confirm(`Delete ${p.full_name}? Their rating and profile are lost. Matches they played stay with the name only, and Elo ratings are recalculated. This cannot be undone.`)) return;
+        if (!confirm(`Delete ${p.full_name}? Their profile and rating go away. Matches they played stay with the name only, and Elo ratings are recalculated. You can restore the player on the Team Admin page for 90 days.`)) return;
         deletePlayer.mutate(playerId, { onSuccess: () => navigate('/dashboard/players', { replace: true }) });
     };
 
@@ -173,7 +173,7 @@ export function PlayerProfileView({ playerId, backLink = true }: { playerId: num
                 )}
             </div>
 
-            {backLink && canEdit && (
+            {backLink && isAdmin && (
                 <div className="flex flex-wrap items-center justify-end gap-3">
                     {deletePlayer.isError && (
                         <p role="alert" className="text-sm text-red-600">Could not delete the player. Please try again.</p>

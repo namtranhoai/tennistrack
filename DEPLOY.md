@@ -105,6 +105,13 @@ Nếu có thay đổi schema, chạy lại lệnh ở bước 3b (an toàn khi c
 - Cần chạy lại `schema.sql` (bảng `notifications`, `notification_prefs`, `notification_jobs`, `digest_runs`). Thông báo cũ hơn 180 ngày tự xoá (`NOTIFICATION_RETENTION_DAYS`).
 - Thử: vào cài đặt thông báo, bấm **Preview** để xem email tổng kết, hoặc **Email me a preview** để gửi thử cho chính mình.
 
+## Quyền sửa trận, thùng rác và Elo
+
+- Cần chạy lại `schema.sql` (cột `matches.created_by`, bảng `deleted_items`) **trước khi** build lại web và api.
+- Member sửa được trận do mình nhập và trận của giải đấu; xoá trận và người chơi là việc của admin. Trận cũ lấy người nhập từ nhật ký hoạt động; trận không rõ ai nhập thì chỉ admin sửa được.
+- Trận và người chơi đã xoá nằm ở **Recently deleted** trên trang Team Admin, admin khôi phục được trong 90 ngày. Xoá cả giải đấu thì không khôi phục được.
+- Elo do server tính lại sau mỗi lần lưu, trình duyệt không ghi được Elo nữa.
+
 ## Tổ chức giải đấu
 
 - Cần chạy lại `schema.sql` (bảng `tournament_events`, `tournament_entry_contacts`, cột mới của `tournaments`, `tournament_pairs`, `matches`). Giải cũ được chuyển sang cấu trúc mới tự động, giữ nguyên cặp đấu, lịch và kết quả. Sau đó build lại cả web và api.

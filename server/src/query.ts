@@ -11,6 +11,7 @@
 import type { PoolClient } from 'pg';
 import { pool } from './db.js';
 import { TABLES, findRelation } from './policies.js';
+import { saveDeleted } from './trash.js';
 
 export class ApiError extends Error {
     constructor(public status: number, message: string, public code?: string) {
@@ -309,8 +310,11 @@ const PROTECTED_COLUMNS: Record<string, string[]> = {
     players: ['user_id', 'public_token'], // server/src/players.ts
 };
 
+/** Tables whose created_by is always the user who inserts the row: access rules depend on it. */
+const OWNED_TABLES = ['matches', 'tournaments'];
+
 function withoutProtected(table: string, row: Record<string, unknown>): Record<string, unknown> {
-    const cols = PROTECTED_COLUMNS[table];
+    const cols = OWNED_TABLES.includes(table) ? ['created_by'] : PROTECTED_COLUMNS[table];
     if (!cols) return row;
     const out = { ...row };
     for (const c of cols) delete out[c];
@@ -328,6 +332,7 @@ async function runWrite(client: PoolClient, userId: string, req: QueryRequest, i
         const rows = (Array.isArray(req.values) ? req.values : req.values ? [req.values] : [])
             .map(r => withoutProtected(req.table, r as Record<string, unknown>));
         if (rows.length === 0) return req.single ? null : [];
+        if (OWNED_TABLES.includes(req.table)) for (const r of rows) r.created_by = userId;
         const keys = new Set<string>();
         for (const r of rows) for (const k of Object.keys(r)) keys.add(k);
         const columns: string[] = [];
@@ -340,7 +345,7 @@ async function runWrite(client: PoolClient, userId: string, req: QueryRequest, i
         if (req.action === 'upsert') {
             const conflict = (req.onConflict || def.pk).split(',').map(s => s.trim()).filter(Boolean);
             for (const c of conflict) await checkColumn(req.table, c);
-            const updates = [...keys].filter(k => !conflict.includes(k)).map(k => `${q(k)} = excluded.${q(k)}`);
+            const updates = [...keys].filter(k => !conflict.includes(k) && !(k === 'created_by' && OWNED_TABLES.includes(req.table))).map(k => `${q(k)} = excluded.${q(k)}`);
             // An upsert that hits an existing row is an update of that row, so the
             // user must be allowed to modify it as it is now. Checking only the
             // result would let anyone pull another team's row into their own.
@@ -376,14 +381,14 @@ async function runWrite(client: PoolClient, userId: string, req: QueryRequest, i
         await assertRule(client, userId, req.table, def.modify, ids);
     } else if (req.action === 'delete') {
         const alias = sql.alias();
-        const conds = [sql.rule(def.modify, alias)];
+        const conds = [sql.rule(def.remove ?? def.modify, alias)];
         for (const f of req.filters ?? []) conds.push(await filterSql(sql, req.table, alias, f));
         if ((req.filters ?? []).length === 0) throw new ApiError(400, 'Delete needs a filter');
-        const res = await client.query(
-            `delete from ${table} ${alias} where ${conds.join(' and ')} returning ${alias}.${pk} as id`,
-            sql.params
-        );
-        if (info) info.ids = res.rows.map(r => r.id);
+        const found = await client.query(`select ${alias}.${pk} as id from ${table} ${alias} where ${conds.join(' and ')} for update`, sql.params);
+        ids = found.rows.map(r => r.id);
+        await saveDeleted(client, req.table, ids, userId);
+        await client.query(`delete from ${table} where ${pk}::text = any($1::text[])`, [ids.map(String)]);
+        if (info) info.ids = ids;
         return null;
     }
 
@@ -414,19 +419,15 @@ async function assertRule(client: PoolClient, userId: string, table: string, rul
     }
 }
 
-export async function executeQuery(userId: string, req: QueryRequest, info?: WriteInfo): Promise<unknown> {
-    if (!req || typeof req.table !== 'string' || !TABLES[req.table]) {
-        throw new ApiError(400, `Unknown table: ${req?.table}`);
-    }
+type RunWrite = (req: QueryRequest, info?: WriteInfo) => Promise<unknown>;
+
+/** Runs several writes as one: if any fails, none is kept. */
+export async function runWrites<T>(userId: string, fn: (run: RunWrite) => Promise<T>): Promise<T> {
     const client = await pool.connect();
     try {
-        if (req.action === 'select') return await runSelect(client, userId, req);
-        if (!['insert', 'update', 'upsert', 'delete'].includes(req.action)) {
-            throw new ApiError(400, `Unknown action: ${req.action}`);
-        }
         await client.query('begin');
         try {
-            const result = await runWrite(client, userId, req, info);
+            const result = await fn((req, info) => runWrite(client, userId, req, info));
             await client.query('commit');
             return result;
         } catch (err) {
@@ -436,4 +437,22 @@ export async function executeQuery(userId: string, req: QueryRequest, info?: Wri
     } finally {
         client.release();
     }
+}
+
+export async function executeQuery(userId: string, req: QueryRequest, info?: WriteInfo): Promise<unknown> {
+    if (!req || typeof req.table !== 'string' || !TABLES[req.table]) {
+        throw new ApiError(400, `Unknown table: ${req?.table}`);
+    }
+    if (req.action === 'select') {
+        const client = await pool.connect();
+        try {
+            return await runSelect(client, userId, req);
+        } finally {
+            client.release();
+        }
+    }
+    if (!['insert', 'update', 'upsert', 'delete'].includes(req.action)) {
+        throw new ApiError(400, `Unknown action: ${req.action}`);
+    }
+    return runWrites(userId, run => run(req, info));
 }

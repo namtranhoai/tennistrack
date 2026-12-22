@@ -223,7 +223,7 @@ export const ROLE_LABELS: Record<TeamRole, string> = {
 
 export const ROLE_DESCRIPTIONS: Record<TeamRole, string> = {
     admin: 'Manages members, roles and passwords; adds and edits all data',
-    member: 'Adds and edits players, matches and tournaments',
+    member: 'Adds players, matches and tournaments; edits only the matches they entered',
     viewer: 'Can only view the team\'s data',
 };
 
@@ -300,4 +300,24 @@ export async function removeMember(teamId: string, membershipId: string): Promis
 export async function resetMemberPassword(teamId: string, membershipId: string): Promise<string> {
     const data = await unwrap(api.post<{ temp_password: string }>(`${base(teamId)}/${membershipId}/reset-password`));
     return data.temp_password;
+}
+
+export interface DeletedItem {
+    id: number;
+    kind: 'match' | 'player';
+    label: string;
+    deleted_at: string;
+    deleted_by_name: string | null;
+}
+
+/** Matches and players deleted in the last 90 days (team admins only). */
+export async function listDeleted(teamId: string): Promise<DeletedItem[]> {
+    const { data, error } = await api.get<DeletedItem[]>(`/api/teams/${teamId}/deleted`);
+    if (error) throw error;
+    return data;
+}
+
+export async function restoreDeleted(teamId: string, id: number): Promise<void> {
+    const { error } = await api.post(`/api/teams/${teamId}/deleted/${id}/restore`);
+    if (error) throw error;
 }
