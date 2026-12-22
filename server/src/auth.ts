@@ -5,6 +5,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import { pool } from './db.js';
 import { ApiError } from './query.js';
 import { logActivity } from './activity.js';
+import { clearLoginAttempts, takeLoginAttempt } from './loginAttempts.js';
 
 const COOKIE = 'tt_session';
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
@@ -159,6 +160,10 @@ export async function registerAuthRoutes(app: FastifyInstance) {
         const body = (request.body ?? {}) as Record<string, unknown>;
         const email = String(body.email ?? '').trim().toLowerCase();
         const password = String(body.password ?? '');
+        if (email.length > 254) throw new ApiError(400, 'Invalid login credentials', 'invalid_credentials');
+        if (!takeLoginAttempt(email)) {
+            throw new ApiError(429, 'Too many sign-in attempts for this account. Wait 15 minutes, or reset your password.', 'too_many_attempts');
+        }
         const { rows } = await pool.query(
             `select ${USER_COLS}, password_hash from app_users where email = $1`,
             [email]
@@ -166,6 +171,7 @@ export async function registerAuthRoutes(app: FastifyInstance) {
         const row = rows[0];
         // Accept both bcrypt prefixes ($2a$/$2b$): accounts imported from the old system use $2a$.
         const ok = row && row.password_hash ? await bcrypt.compare(password, row.password_hash) : false;
+        if (ok) clearLoginAttempts(email);
         if (ok && row.locked_at) {
             void logActivity(request, { action: 'auth.login_locked', userId: row.id, actorType: 'guest' });
             throw new ApiError(403, 'This account is locked. Contact the administrator.', 'account_locked');

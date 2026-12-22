@@ -12,6 +12,7 @@
  */
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { createHash, randomBytes } from 'node:crypto';
+import { clearLoginAttempts } from './loginAttempts.js';
 import { pool } from './db.js';
 import { ApiError } from './query.js';
 import { USER_COLS, checkNewPassword, hashPassword, issueSession, toPublicUser } from './auth.js';
@@ -111,6 +112,7 @@ export async function registerPasswordResetRoutes(app: FastifyInstance) {
             if (!users[0]) throw new ApiError(403, 'This account is locked. Contact the administrator.', 'account_locked');
             await client.query('delete from password_reset_tokens where user_id = $1 and used_at is null', [rows[0].user_id]);
             await client.query('commit');
+            clearLoginAttempts(users[0].email.toLowerCase());
             await issueSession(reply, users[0].id, users[0].session_version);
             void logActivity(request, { action: 'auth.password_reset_email', userId: users[0].id });
             return { user: toPublicUser(users[0]) };
