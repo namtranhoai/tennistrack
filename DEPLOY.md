@@ -121,12 +121,44 @@ Nếu có thay đổi schema, chạy lại lệnh ở bước 3b (an toàn khi c
 
 ## Sao lưu
 
+`deploy/backup.sh` lưu database và ảnh (avatar, poster trong volume `tennistrack_uploads`) vào `/srv/hosting/backups/tennistrack/<ngày_giờ>/`. Giữ 14 bản hằng ngày và bản ngày mùng 1 của 12 tháng gần nhất.
+
+**Bật sao lưu hằng đêm** (user chạy lệnh phải dùng được `docker`):
+
 ```bash
-docker exec postgresql pg_dump -U postgres tennistrack > tennistrack-$(date +%F).sql
-docker run --rm -v tennistrack_uploads:/u -v "$PWD":/b alpine tar czf /b/uploads-$(date +%F).tgz -C /u .
+sudo mkdir -p /srv/hosting/backups/tennistrack && sudo chown "$USER" /srv/hosting/backups/tennistrack
+cd /srv/hosting/websites/tennistrack.namtran.ca
+deploy/backup.sh          # chạy thử một lần
+deploy/backup.sh check    # khôi phục bản mới nhất vào database tạm, đếm số dòng rồi xoá database tạm
+crontab -e
 ```
 
-(Ảnh avatar và poster giải đấu nằm trong volume Docker `tennistrack_uploads`, thư mục `avatars/` và `posters/`.)
+Thêm dòng này (3 giờ 30 sáng, theo giờ của server):
+
+```
+30 3 * * * /srv/hosting/websites/tennistrack.namtran.ca/deploy/backup.sh >> /srv/hosting/backups/tennistrack/backup.log 2>&1
+```
+
+**Thêm bản sao ngoài server.** Không có bước này thì hỏng ổ cứng là mất cả bản sao lưu. Cài [rclone](https://rclone.org/install/), chạy `rclone config` để nối với nơi lưu (Google Drive, Backblaze B2...), rồi tạo thêm một remote loại `crypt` bọc bên ngoài để file được mã hoá, vì bản sao lưu có email và mật khẩu đã băm. Cất mật khẩu của remote `crypt` ở nơi khác ngoài server: thiếu nó thì không mở được bản sao. Sau đó tạo `deploy/backup.env` (không commit):
+
+```bash
+BACKUP_REMOTE=tennistrack-crypt:         # tên remote crypt của rclone
+BACKUP_PING_URL='http://...'             # (tuỳ chọn) link "Push" của Uptime Kuma, báo khi một đêm không có bản sao lưu
+```
+
+Script không xoá bản cũ trên remote.
+
+**Khôi phục thật** (ghi đè toàn bộ dữ liệu hiện tại, nên chạy `deploy/backup.sh` trước):
+
+```bash
+B=/srv/hosting/backups/tennistrack/2026-12-22_033000    # bản muốn khôi phục
+docker compose stop api
+docker exec -i postgresql pg_restore -U postgres -d tennistrack --clean --if-exists --single-transaction < $B/database.dump
+docker run --rm -i -v tennistrack_uploads:/uploads alpine tar xzf - -C /uploads < $B/uploads.tar.gz
+docker compose start api
+```
+
+Trên server mới: tạo user và database như bước 1, chạy `docker compose create` để có volume, rồi làm như trên.
 
 ## Kiểm tra sau khi deploy
 

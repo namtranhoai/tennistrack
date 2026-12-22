@@ -87,8 +87,8 @@ export default function DashboardPage() {
             <OverallStatsCards
                 totalPlayers={stats.totalPlayers}
                 totalMatches={stats.totalMatches}
-                winRate={stats.winRate}
-                newPlayersThisMonth={stats.newPlayersThisMonth}
+                matchesThisMonth={stats.matchesThisMonth}
+                activePlayersThisMonth={stats.activePlayersThisMonth}
             />
 
             {/* Elo Leaderboard */}

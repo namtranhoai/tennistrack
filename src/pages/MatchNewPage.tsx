@@ -3,6 +3,7 @@ import { useCreateMatch } from '@/hooks/useMatches';
 import { usePlayers } from '@/hooks/usePlayers';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
+import { fromLocalInput } from '@/lib/utils';
 import { MatchForm } from '@/components/matches/MatchForm';
 
 export default function MatchNewPage() {
@@ -19,12 +20,12 @@ export default function MatchNewPage() {
             location: data.location,
             surface: data.surface,
             format: data.match_type === 'practice' ? 'singles' : data.match_type, // Map to 'singles' or 'doubles'
-            final_result: data.final_result,
+            final_result: data.status === 'completed' ? data.final_result : null, // not known before the match ends
             score_line: data.score_line,
             notes: data.notes ? data.notes.trim() : null,
             status: data.status || 'scheduled',
-            started_at: data.started_at && data.started_at.trim() !== '' ? data.started_at : null,
-            completed_at: data.completed_at && data.completed_at.trim() !== '' ? data.completed_at : null,
+            started_at: fromLocalInput(data.started_at),
+            completed_at: fromLocalInput(data.completed_at),
         };
 
         // 2. Prepare Match Players Data

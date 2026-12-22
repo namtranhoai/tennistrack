@@ -11,7 +11,7 @@ import RegisterForm, { deadlineLabel, registrationState, StatusPill } from '@/co
 import { pairLabel } from '@/lib/tournament';
 import { toCsv } from '@/lib/csv';
 import type { EntryContact, TournamentBundle, TournamentEvent, TournamentPair } from '@/services/tournamentService';
-import { cn } from '@/lib/utils';
+import { cn, fromLocalInput, toLocalInput } from '@/lib/utils';
 
 /** Who plays: registration settings and the entries of each event (organiser), or sign-up and the list (everyone else). */
 export default function EntriesTab({ bundle, actions, canEdit, onDone, onPublicLink }: {
@@ -100,12 +100,6 @@ function SelfRegistration({ bundle, actions, open, canEdit }: { bundle: Tourname
     );
 }
 
-const toLocalInput = (iso: string | null | undefined) => {
-    if (!iso) return '';
-    const d = new Date(iso);
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-};
-
 function RegistrationSettings({ bundle, onDone, onPublicLink }: { bundle: TournamentBundle; onDone: (m: string) => void; onPublicLink: () => void }) {
     const t = bundle.tournament;
     const update = useUpdateTournament();
@@ -160,7 +154,7 @@ function RegistrationSettings({ bundle, onDone, onPublicLink }: { bundle: Tourna
             </div>
             {update.error && <p className="text-sm text-red-700">{(update.error as Error).message}</p>}
             {detailsChanged && (
-                <Button size="sm" disabled={update.isPending} onClick={() => save({ registration_deadline: deadline ? new Date(deadline).toISOString() : null, registration_info: info.trim() || null }, 'Registration details saved')}>
+                <Button size="sm" disabled={update.isPending} onClick={() => save({ registration_deadline: fromLocalInput(deadline), registration_info: info.trim() || null }, 'Registration details saved')}>
                     Save details
                 </Button>
             )}

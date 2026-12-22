@@ -39,7 +39,7 @@ export function useLiveMatch(matchId: number) {
             const setsWithStatus: SetWithStatus[] = (matchData.sets || []).map((set: any) => ({
                 ...set,
                 status: computeSetStatus(set),
-            }));
+            })).sort((a: SetWithStatus, b: SetWithStatus) => a.set_number - b.set_number);
 
             return {
                 ...matchData,

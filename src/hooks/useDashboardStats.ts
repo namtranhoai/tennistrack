@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { db } from '../lib/db';
+import { toISODate } from '../lib/elo';
+import { playedWinner, resultForPlayer } from '../lib/playerResults';
 import { isUndecidedMatch } from '../lib/query';
 import { MatchWithPlayer } from '../types/extended';
 import { useTeamId } from './useTeamId';
@@ -7,20 +9,13 @@ import { useTeamId } from './useTeamId';
 interface DashboardStats {
     totalPlayers: number;
     totalMatches: number;
-    wins: number;
-    losses: number;
-    winRate: number;
+    matchesThisMonth: number;
     matchesByType: {
         singles: number;
         doubles: number;
     };
     matchesBySurface: {
-        [surface: string]: {
-            total: number;
-            wins: number;
-            losses: number;
-            winRate: number;
-        };
+        [surface: string]: number;
     };
     topPlayers: {
         player_id: number;
@@ -32,7 +27,8 @@ interface DashboardStats {
         winRate: number;
     }[];
     recentMatches: MatchWithPlayer[];
-    newPlayersThisMonth: number;
+    /** Players with a finished match this calendar month */
+    activePlayersThisMonth: number;
 }
 
 export function useDashboardStats() {
@@ -62,7 +58,8 @@ export function useDashboardStats() {
                             full_name,
                             avatar_url
                         )
-                    )
+                    ),
+                    sets (games_side_a, games_side_b)
                 `)
                 .eq('team_id', teamId)
                 .order('match_date', { ascending: false });
@@ -72,19 +69,13 @@ export function useDashboardStats() {
             const matchesData = ((matches || []) as unknown as MatchWithPlayer[]).filter(m => !isUndecidedMatch(m));
             const playersData = players || [];
 
-            // Calculate new players this month
-            const oneMonthAgo = new Date();
-            oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-            const newPlayersThisMonth = playersData.filter(() => {
-                // Note: This assumes there's a created_at field, if not available will return 0
-                return false; // Placeholder since we don't have created_at in players table
-            }).length;
-
-            // Calculate overall stats
-            const totalMatches = matchesData.length;
-            const wins = matchesData.filter(m => m.final_result === 'win').length;
-            const losses = matchesData.filter(m => m.final_result === 'loss').length;
-            const winRate = totalMatches > 0 ? (wins / totalMatches) * 100 : 0;
+            // Results only make sense per player: the club's players are on both sides
+            const playedMatches = matchesData.filter(m => playedWinner(m) !== null);
+            const thisMonth = toISODate(new Date()).slice(0, 7);
+            const playedThisMonth = playedMatches.filter(m => m.match_date.startsWith(thisMonth));
+            const activePlayers = new Set(
+                playedThisMonth.flatMap(m => m.match_players.map(mp => mp.player_id)).filter(id => id !== null)
+            );
 
             // Calculate matches by type
             const matchesByType = {
@@ -96,21 +87,7 @@ export function useDashboardStats() {
             const matchesBySurface: DashboardStats['matchesBySurface'] = {};
             matchesData.forEach(match => {
                 const surface = match.surface || 'Unknown';
-                if (!matchesBySurface[surface]) {
-                    matchesBySurface[surface] = { total: 0, wins: 0, losses: 0, winRate: 0 };
-                }
-                matchesBySurface[surface].total++;
-                if (match.final_result === 'win') {
-                    matchesBySurface[surface].wins++;
-                } else if (match.final_result === 'loss') {
-                    matchesBySurface[surface].losses++;
-                }
-            });
-
-            // Calculate win rates for surfaces
-            Object.keys(matchesBySurface).forEach(surface => {
-                const stats = matchesBySurface[surface];
-                stats.winRate = stats.total > 0 ? (stats.wins / stats.total) * 100 : 0;
+                matchesBySurface[surface] = (matchesBySurface[surface] || 0) + 1;
             });
 
             // Calculate top players (players with most wins and good win rate, minimum 3 matches)
@@ -123,12 +100,10 @@ export function useDashboardStats() {
                 losses: number;
             }>();
 
-            matchesData.forEach(match => {
-                // Get tracked players from match_players
-                const trackedPlayers = match.match_players?.filter((mp: any) => mp.is_tracked && mp.player_id) || [];
-
-                trackedPlayers.forEach((mp: any) => {
+            playedMatches.forEach(match => {
+                match.match_players.forEach(mp => {
                     if (!mp.player_id) return;
+                    const result = resultForPlayer(match, mp.player_id);
 
                     if (!playerStatsMap.has(mp.player_id)) {
                         playerStatsMap.set(mp.player_id, {
@@ -143,11 +118,8 @@ export function useDashboardStats() {
 
                     const playerStats = playerStatsMap.get(mp.player_id)!;
                     playerStats.totalMatches++;
-                    if (match.final_result === 'win') {
-                        playerStats.wins++;
-                    } else if (match.final_result === 'loss') {
-                        playerStats.losses++;
-                    }
+                    if (result === 'win') playerStats.wins++;
+                    else playerStats.losses++;
                 });
             });
 
@@ -169,15 +141,13 @@ export function useDashboardStats() {
 
             const stats: DashboardStats = {
                 totalPlayers: playersData.length,
-                totalMatches,
-                wins,
-                losses,
-                winRate,
+                totalMatches: matchesData.length,
+                matchesThisMonth: playedThisMonth.length,
                 matchesByType,
                 matchesBySurface,
                 topPlayers,
                 recentMatches: matchesData.slice(0, 10),
-                newPlayersThisMonth,
+                activePlayersThisMonth: activePlayers.size,
             };
 
             return stats;

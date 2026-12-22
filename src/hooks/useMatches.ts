@@ -70,7 +70,9 @@ export function useMatch(id: number) {
                 .single();
 
             if (error) throw error;
-            return data as unknown as MatchDetails;
+            const match = data as unknown as MatchDetails;
+            match.sets?.sort((a, b) => a.set_number - b.set_number);
+            return match;
         },
         enabled: !!id && !!teamId,
     });
@@ -196,11 +198,22 @@ async function updateTeamMatch(matchId: number, updates: MatchUpdate): Promise<s
     return teamId;
 }
 
+/** A player to put in a match: into an existing row, or a new one when match_player_id is missing */
+export type MatchPlayerChange = Omit<TablesInsert<'match_players'>, 'match_id'>;
+
 export function useUpdateMatch() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: async ({ matchId, updates }: { matchId: number; updates: MatchUpdate }) => {
+        mutationFn: async ({ matchId, updates, players = [] }: { matchId: number; updates: MatchUpdate; players?: MatchPlayerChange[] }) => {
+            // Rows are changed in place: the shot stats of each set point to them
+            for (const { match_player_id, ...player } of players) {
+                unwrap(
+                    match_player_id
+                        ? await db.from('match_players').update(player).eq('match_player_id', match_player_id)
+                        : await db.from('match_players').insert({ ...player, match_id: matchId })
+                );
+            }
             const teamId = await updateTeamMatch(matchId, updates);
             await recomputeTeamRatingsSafe(teamId);
         },

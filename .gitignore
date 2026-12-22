@@ -6,3 +6,4 @@ test-results
 tests/.auth
 playwright-report
 dist
+deploy/backup.env

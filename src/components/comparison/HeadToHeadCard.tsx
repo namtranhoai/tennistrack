@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { parseLocalDate } from '@/lib/utils';
 import { Swords, Calendar, Trophy } from 'lucide-react';
 
 interface HeadToHeadRecord {
@@ -82,7 +83,7 @@ export function HeadToHeadCard({
                 {/* List of Matches */}
                 <div>
                     <h4 className="text-sm font-semibold mb-3">
-                        Match History ({headToHead.totalMatches} matches)
+                        Match History ({headToHead.totalMatches} {headToHead.totalMatches === 1 ? 'match' : 'matches'})
                     </h4>
                     <div className="space-y-2">
                         {headToHead.matches.map((match) => {
@@ -99,7 +100,7 @@ export function HeadToHeadCard({
                                             <Calendar className="h-4 w-4 text-muted-foreground" />
                                             <span className="text-sm">
                                                 {match.date
-                                                    ? new Date(match.date).toLocaleDateString('en-US', {
+                                                    ? parseLocalDate(match.date).toLocaleDateString('en-US', {
                                                         month: 'short',
                                                         day: 'numeric',
                                                         year: 'numeric',
