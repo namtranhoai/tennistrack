@@ -4,10 +4,11 @@ import { useLiveMatches } from '../hooks/useLiveMatches';
 import { useStartMatch } from '../hooks/useMatches';
 import { formatMatchName } from '../lib/spInputHelpers';
 import { LiveMatch } from '../types/live';
-import { useTeamRole } from '@/hooks/useTeamRole';
+import { useCanEditMatch, useTeamRole } from '@/hooks/useTeamRole';
 
 export default function LiveMatchesPage() {
     const { canEdit } = useTeamRole();
+    const canEditMatch = useCanEditMatch();
     const navigate = useNavigate();
     const { data: matches, isLoading, error } = useLiveMatches();
     const startMatch = useStartMatch();
@@ -68,7 +69,10 @@ export default function LiveMatchesPage() {
                     </div>
                 </div>
 
-                {canEdit && <div className="flex gap-3">
+                {canEdit && !canEditMatch(match) && (
+                    <p className="text-sm text-gray-500">Only the person who entered this match or a team admin can track it.</p>
+                )}
+                {canEditMatch(match) && <div className="flex gap-3">
                     {isScheduled && (
                         <button
                             onClick={() => handleStartMatch(match.match_id)}

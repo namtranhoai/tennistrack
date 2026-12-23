@@ -35,6 +35,7 @@ import PublishCard from '@/components/tournaments/PublishCard';
 import RunTab from '@/components/tournaments/RunTab';
 import SchedulePlanner from '@/components/tournaments/SchedulePlanner';
 import StepGuide from '@/components/tournaments/StepGuide';
+import { useAuth } from '@/contexts/AuthContext';
 import { useTeamRole } from '@/hooks/useTeamRole';
 import { hasInfo, TournamentInfoView } from '@/components/tournaments/TournamentInfo';
 import TournamentInfoEditor from '@/components/tournaments/TournamentInfoEditor';
@@ -45,7 +46,8 @@ const VIEWER_TABS = ['schedule', 'results', 'entries', 'info'] as const;
 type Tab = (typeof EDITOR_TABS)[number];
 
 export default function TournamentDetailPage() {
-    const { canEdit } = useTeamRole();
+    const { canEdit, isAdmin } = useTeamRole();
+    const { user } = useAuth();
     const { id } = useParams<{ id: string }>();
     const tournamentId = parseInt(id || '0', 10);
     const navigate = useNavigate();
@@ -253,7 +255,7 @@ export default function TournamentDetailPage() {
             {canEdit && tab === 'events' && (
                 <div className="space-y-6 print:hidden">
                     <EventsTab bundle={bundle} actions={actions} onDone={(message, goTo) => { finish(message); if (goTo) setTab(goTo); }} />
-                    <div className="rounded-xl border border-red-200 bg-white p-4 flex flex-wrap items-center gap-3">
+                    {(isAdmin || t.created_by === user?.id) && <div className="rounded-xl border border-red-200 bg-white p-4 flex flex-wrap items-center gap-3">
                         <div className="flex-1 min-w-[12rem]">
                             <p className="text-sm font-medium">Delete tournament</p>
                             <p className="text-xs text-muted-foreground">Removes every entry, match and result. Elo is recalculated.</p>
@@ -261,7 +263,7 @@ export default function TournamentDetailPage() {
                         <Button size="sm" variant="outline" className="border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={handleDelete} disabled={deleteTournament.isPending}>
                             <Trash2 className="h-4 w-4 mr-1" /> Delete
                         </Button>
-                    </div>
+                    </div>}
                 </div>
             )}
 

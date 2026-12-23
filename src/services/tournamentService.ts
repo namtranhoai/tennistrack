@@ -29,6 +29,7 @@ export interface Tournament {
     organizer?: string | null;
     contact?: string | null;
     created_at?: string;
+    created_by?: string | null;
     /** Last day; null = one day */
     end_date?: string | null;
     /** No match starts after this time */

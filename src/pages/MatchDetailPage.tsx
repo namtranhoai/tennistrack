@@ -7,10 +7,11 @@ import { ArrowLeft, Calendar, MapPin, Trophy, Edit, Plus, Trash2, BarChart3, Use
 import { useState, useEffect } from 'react';
 import SetStatsEditor from '@/components/matches/SetStatsEditor';
 import SetStatsSummary from '@/components/matches/SetStatsSummary';
-import { useTeamRole } from '@/hooks/useTeamRole';
+import { useCanEditMatch, useTeamRole } from '@/hooks/useTeamRole';
 
 export default function MatchDetailPage() {
-    const { canEdit } = useTeamRole();
+    const { isAdmin } = useTeamRole();
+    const canEditMatch = useCanEditMatch();
     const { id } = useParams<{ id: string }>();
     const matchId = parseInt(id || '0');
     const { data: match, isLoading } = useMatch(matchId);
@@ -35,6 +36,7 @@ export default function MatchDetailPage() {
     if (isLoading) return <div className="p-8">Loading match details...</div>;
     if (!match) return <div className="p-8">Match not found</div>;
 
+    const canEdit = canEditMatch(match);
     const sets = match.sets || [];
     const currentSet = sets[activeSetTab];
 
@@ -80,7 +82,7 @@ export default function MatchDetailPage() {
     };
 
     const handleDeleteMatch = () => {
-        if (!confirm('Delete this match with all its sets and stats? Elo ratings are recalculated. This cannot be undone.')) return;
+        if (!confirm('Delete this match with all its sets and stats? Elo ratings are recalculated. You can restore it on the Team Admin page for 90 days.')) return;
         deleteMatchMutation.mutate(match.match_id, {
             onSuccess: () => navigate('/dashboard/matches', { replace: true }),
         });
@@ -113,7 +115,7 @@ export default function MatchDetailPage() {
                         </Button>
                     </Link>
                     {/* A tournament match belongs to its draw, so it is managed on the tournament page */}
-                    {canEdit && match.tournament_id == null && (
+                    {isAdmin && match.tournament_id == null && (
                         <Button
                             variant="outline"
                             className="gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"

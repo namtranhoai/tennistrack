@@ -1,6 +1,5 @@
 import { db } from '../lib/db';
 import {
-    computeRatingHistory,
     DbMatchForElo,
     EloRules,
     normalizeRules,
@@ -72,18 +71,13 @@ export async function fetchRatingHistory(teamId: string): Promise<RatingEvent[]>
 }
 
 /**
- * Rebuild the team's whole rating history from its completed matches and
- * store it atomically. Returns the number of rows written.
+ * Asks the API to rebuild the team's whole rating history from its finished
+ * matches. Returns the number of rows written.
  */
 export async function recomputeTeamRatings(teamId: string): Promise<number> {
-    const [rules, matches] = await Promise.all([fetchEloRules(teamId), fetchTeamMatchesForElo(teamId)]);
-    const events = computeRatingHistory(buildEloInputs(matches), rules);
-    const { data, error } = await db.rpc('replace_team_rating_history', {
-        p_team_id: teamId,
-        p_rows: events,
-    });
+    const { data, error } = await db.rpc('recompute_team_ratings', { p_team_id: teamId });
     if (error) throw error;
-    return (data as number) ?? events.length;
+    return data as number;
 }
 
 /**

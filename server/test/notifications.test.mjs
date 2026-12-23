@@ -175,21 +175,21 @@ async function run(db) {
     });
 
     await check('Elo recalculation notifies ranking changes, merging unread ones', async () => {
-        const rows = (pa, pb, seq) => [
-            { player_id: pa, match_id: m1, seq, kind: 'match', event_date: utcDate(), result: 'win', format: 'singles', rating_before: 1500, rating_after: 1516, delta: 16, k_factor: 32 },
-            { player_id: pb, match_id: m1, seq: seq + 1, kind: 'match', event_date: utcDate(), result: 'loss', format: 'singles', rating_before: 1500, rating_after: 1484, delta: -16, k_factor: 32 },
-        ];
-        let r = await A.call('POST', '/api/rpc/replace_team_rating_history', { p_team_id: teamId, p_rows: rows(pA, pB, 1) });
-        assert.equal(r.status, 200);
+        const winner = async final_result => {
+            await A.q({ table: 'matches', action: 'update', values: { final_result }, filters: [{ column: 'match_id', op: 'eq', value: m1 }] });
+            const r = await A.call('POST', '/api/rpc/recompute_team_ratings', { p_team_id: teamId });
+            assert.equal(r.status, 200);
+        };
+        await winner('win'); // Alice
         const first = await until(async () => (await notes(B)).items.find(i => i.type === 'rank_change'));
         assert.equal(first.title, "You're #2 in the ranking");
         // Bob overtakes Alice while his note is unread: it is updated, not repeated.
-        r = await A.call('POST', '/api/rpc/replace_team_rating_history', { p_team_id: teamId, p_rows: rows(pB, pA, 1) });
+        await winner('loss');
         await until(async () => (await notes(B)).items.find(i => i.type === 'rank_change' && i.title === "You're #1 in the ranking"));
         assert.equal((await notes(B)).items.filter(i => i.type === 'rank_change').length, 1, 'merged while unread');
         // Once read, the next change is a new note saying where he was.
         await B.call('POST', '/api/notifications/read', { all: true });
-        await A.call('POST', '/api/rpc/replace_team_rating_history', { p_team_id: teamId, p_rows: rows(pA, pB, 1) });
+        await winner('win');
         const down = await until(async () => (await notes(B)).items.find(i => i.type === 'rank_change' && i.title === 'Down to #2 in the ranking'));
         assert.match(down.body, /You were #1/);
         const alice = (await notes(A)).items.filter(i => i.type === 'rank_change');
@@ -266,7 +266,7 @@ async function run(db) {
         await addMatch(addDays(lastMonday, 2), [[7, 5], [6, 2]]);
         // Runs for last week were made (and skipped as empty) when the team was set up; start that week over.
         await db.query("delete from digest_runs where period = 'week'");
-        await A.call('POST', '/api/rpc/replace_team_rating_history', { p_team_id: teamId, p_rows: [] });
+        await A.call('POST', '/api/rpc/recompute_team_ratings', { p_team_id: teamId });
         await until(() => mailTo('alice@x.test', /^Your week on court/).length >= 1, 12000);
         await sleep(1500);
         const weekly = mailTo('alice@x.test', /^Your week on court/);

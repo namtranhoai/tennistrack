@@ -6,7 +6,7 @@
  * Either way it saves the signed-in browser state to tests/.auth/user.json.
  */
 import { request, type APIRequestContext } from '@playwright/test';
-import { BASE_URL, EXTERNAL_BASE_URL, STORAGE_STATE, TEST_USER } from './env';
+import { BASE_URL, EXTERNAL_BASE_URL, MEMBER_STORAGE_STATE, STORAGE_STATE, TEST_USER } from './env';
 
 type Row = Record<string, unknown>;
 
@@ -58,6 +58,7 @@ async function seed(admin: APIRequestContext, adminId: string) {
             values: { team_id: team.id, user_id: user.id, role: 'member', status: 'pending' },
             returning: true, single: 'one',
         });
+        if (approve) await other.storageState({ path: MEMBER_STORAGE_STATE });
         await other.dispose();
         if (approve) {
             await call(admin, `/api/teams/${team.id}/members/${req.id}`, { status: 'approved' }, 'PATCH');

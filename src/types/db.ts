@@ -122,6 +122,7 @@ export interface Database {
             }
             matches: {
                 Row: {
+                    created_by: string | null
                     match_id: number
                     match_date: string
                     location: string | null
@@ -144,6 +145,7 @@ export interface Database {
                     pair_b_id: number | null
                 }
                 Insert: {
+                    created_by?: never // set by the API
                     match_id?: number
                     match_date: string
                     location?: string | null
@@ -162,6 +164,7 @@ export interface Database {
                     completed_at?: string | null
                 }
                 Update: {
+                    created_by?: never
                     match_id?: number
                     match_date?: string
                     location?: string | null
