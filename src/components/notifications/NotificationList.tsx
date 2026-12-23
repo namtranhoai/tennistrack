@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
-import { Bell, CalendarClock, ClipboardCheck, ClipboardList, MapPin, Medal, Swords, Trophy, UserPlus, Users } from 'lucide-react';
+import { Bell, CalendarClock, ClipboardCheck, ClipboardList, MapPin, Medal, MessageCircleWarning, Swords, Trophy, UserPlus, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { AppNotification, NotificationType } from '@/services/notificationService';
 
 const ICONS: Partial<Record<NotificationType, typeof Bell>> = {
     match_result: Trophy,
+    match_dispute: MessageCircleWarning,
     rank_change: Medal,
     tournament_new: Swords,
     tournament_soon: CalendarClock,
@@ -35,7 +36,7 @@ function tone(n: AppNotification): string {
         const to = n.data?.to as number | undefined;
         return from != null && to != null && to > from ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700';
     }
-    if (n.type === 'join_request') return 'bg-amber-100 text-amber-800';
+    if (n.type === 'join_request' || n.type === 'match_dispute') return 'bg-amber-100 text-amber-800';
     return 'bg-[#132d24]/10 text-[#132d24]';
 }
 

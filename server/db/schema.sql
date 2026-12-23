@@ -676,6 +676,20 @@ create table if not exists deleted_items (
 create index if not exists deleted_items_team_idx on deleted_items (team_id, deleted_at desc);
 
 -- ---------------------------------------------------------------------
+-- What the other side says about a saved result (server/src/confirmations.ts).
+-- result_key identifies the result the answer was about.
+-- ---------------------------------------------------------------------
+create table if not exists match_confirmations (
+    match_id   bigint not null references matches(match_id) on delete cascade,
+    user_id    uuid not null references app_users(id) on delete cascade,
+    status     text not null check (status in ('confirmed', 'disputed')),
+    note       text,
+    result_key text not null,
+    created_at timestamptz not null default now(),
+    primary key (match_id, user_id)
+);
+
+-- ---------------------------------------------------------------------
 -- Notifications and periodic summaries (server/src/notify*.ts, digest.ts).
 -- Written only by the API; not exposed through /api/query.
 -- ---------------------------------------------------------------------
