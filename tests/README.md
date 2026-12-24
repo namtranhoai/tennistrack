@@ -127,3 +127,6 @@ test('my test', async ({ authenticatedPage: page }) => {
 Every pull request runs these tests on GitHub (`.github/workflows/ci.yml`), together with the type check,
 lint, the API tests and a start of the Docker images. After a failed run its page has the report
 (`playwright-report`) with screenshots and videos.
+
+On Node 26, `npx playwright install chromium` does not finish with this Playwright version. Use Node 22 for that step:
+`npx --package=node@22 -- node node_modules/@playwright/test/cli.js install chromium`.
