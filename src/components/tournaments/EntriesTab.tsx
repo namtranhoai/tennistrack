@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useMemo, useState } from 'react';
 import { Check, Download, Link2, Pencil, Plus, UserPlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -26,7 +27,7 @@ export default function EntriesTab({ bundle, actions, canEdit, onDone, onPublicL
     const { data: contacts } = useEntryContacts(bundle.tournament.id, canEdit);
     const state = registrationState(bundle.tournament, bundle.events);
 
-    if (!event) return <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">Add an event first; people enter an event.</p>;
+    if (!event) return <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">{tr('Add an event first; people enter an event.')}</p>;
     return (
         <div className="space-y-5">
             {canEdit && <RegistrationSettings bundle={bundle} onDone={onDone} onPublicLink={onPublicLink} />}
@@ -54,7 +55,7 @@ export default function EntriesTab({ bundle, actions, canEdit, onDone, onPublicL
 export function EntryList({ pairs }: { pairs: TournamentPair[] }) {
     const confirmed = pairs.filter(p => p.status === 'confirmed');
     const waitlist = pairs.filter(p => p.status === 'waitlist');
-    if (!confirmed.length && !waitlist.length) return <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">No entries yet.</p>;
+    if (!confirmed.length && !waitlist.length) return <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">{tr('No entries yet.')}</p>;
     return (
         <div className="space-y-4">
             <ol className="divide-y rounded-xl border bg-white text-sm">
@@ -62,7 +63,7 @@ export function EntryList({ pairs }: { pairs: TournamentPair[] }) {
             </ol>
             {waitlist.length > 0 && (
                 <div>
-                    <p className="mb-1 text-sm font-medium">Waiting list</p>
+                    <p className="mb-1 text-sm font-medium">{tr('Waiting list')}</p>
                     <ol className="divide-y rounded-xl border bg-white text-sm">
                         {waitlist.map((p, i) => <li key={p.id} className="flex gap-3 px-4 py-2.5"><span className="w-5 text-right text-muted-foreground">{i + 1}</span>{pairLabel(p)}</li>)}
                     </ol>
@@ -82,8 +83,8 @@ function SelfRegistration({ bundle, actions, open, canEdit }: { bundle: Tourname
     return (
         <div className="space-y-3 rounded-xl border bg-white p-4">
             <div className="flex flex-wrap items-center gap-3">
-                <p className="flex-1 text-sm font-medium">{active.length ? 'Your entries' : canEdit ? 'Playing yourself?' : 'Registration is open'}</p>
-                {open && <Button size="sm" variant={canEdit ? 'outline' : 'default'} onClick={() => setShow(v => !v)}><UserPlus className="mr-1 h-4 w-4" /> {show ? 'Close' : 'Register me'}</Button>}
+                <p className="flex-1 text-sm font-medium">{active.length ? tr('Your entries') : canEdit ? tr('Playing yourself?') : tr('Registration is open')}</p>
+                {open && <Button size="sm" variant={canEdit ? 'outline' : 'default'} onClick={() => setShow(v => !v)}><UserPlus className="mr-1 h-4 w-4" /> {show ? tr('Close') : tr('Register me')}</Button>}
             </div>
             {active.map(m => {
                 const p = bundle.pairs.find(x => x.id === m.pair_id);
@@ -91,7 +92,7 @@ function SelfRegistration({ bundle, actions, open, canEdit }: { bundle: Tourname
                     <div key={m.pair_id} className="flex flex-wrap items-center gap-2 text-sm">
                         <span className="min-w-0 flex-1">{bundle.events.find(e => e.id === m.event_id)?.name}: <strong>{p ? pairLabel(p) : ''}</strong></span>
                         <StatusPill status={m.status} />
-                        {m.manage_token && <a className="text-xs underline" href={`/entry/${m.manage_token}`}>Details</a>}
+                        {m.manage_token && <a className="text-xs underline" href={`/entry/${m.manage_token}`}>{tr('Details')}</a>}
                     </div>
                 );
             })}
@@ -111,51 +112,51 @@ function RegistrationSettings({ bundle, onDone, onPublicLink }: { bundle: Tourna
 
     // Nothing left to sign up for
     if (bundle.events.every(e => e.drawn_at)) {
-        return <p className="text-sm text-muted-foreground" data-testid="registration-settings">Registration is closed: every event has its draw.</p>;
+        return <p className="text-sm text-muted-foreground" data-testid="registration-settings">{tr('Registration is closed: every event has its draw.')}</p>;
     }
     return (
         <section className="space-y-4 rounded-xl border bg-white p-4" data-testid="registration-settings">
             <div className="flex flex-wrap items-center gap-3">
                 <div className="min-w-[12rem] flex-1">
                     <h3 className="font-semibold">
-                        Registration is {state === 'open' ? 'open' : 'closed'}
+                        {tr('Registration is {x}', { x: state === 'open' ? tr('open') : tr('closed') })}
                         <span className={cn('ml-2 inline-block h-2.5 w-2.5 rounded-full', state === 'open' ? 'bg-green-500' : 'bg-gray-300')} />
                     </h3>
                     <p className="text-sm text-muted-foreground">
                         {state === 'open'
-                            ? `People can sign up${t.public_token ? ' with the public link' : ' in the app only. Create a public link for people without an account'}${t.registration_deadline ? `, until ${deadlineLabel(t.registration_deadline)}` : ''}.`
-                            : state === 'ended' ? 'The deadline has passed.' : 'You can still add entries yourself.'}
+                            ? tr('People can sign up{x}{x2}.', { x: t.public_token ? tr(' with the public link') : tr(' in the app only. Create a public link for people without an account'), x2: t.registration_deadline ? tr(', until {deadlineLabel}', { deadlineLabel: deadlineLabel(t.registration_deadline) }) : '' })
+                            : state === 'ended' ? tr('The deadline has passed.') : tr('You can still add entries yourself.')}
                     </p>
                 </div>
-                <Button size="sm" variant={t.registration_open ? 'outline' : 'default'} disabled={update.isPending} onClick={() => save({ registration_open: !t.registration_open }, t.registration_open ? 'Registration closed' : 'Registration is open')}>
-                    {t.registration_open ? 'Close registration' : 'Open registration'}
+                <Button size="sm" variant={t.registration_open ? 'outline' : 'default'} disabled={update.isPending} onClick={() => save({ registration_open: !t.registration_open }, t.registration_open ? tr('Registration closed') : tr('Registration is open'))}>
+                    {t.registration_open ? tr('Close registration') : tr('Open registration')}
                 </Button>
-                <Button size="sm" variant="outline" onClick={onPublicLink}><Link2 className="mr-1 h-4 w-4" /> {t.public_token ? 'Copy link' : 'Create public link'}</Button>
+                <Button size="sm" variant="outline" onClick={onPublicLink}><Link2 className="mr-1 h-4 w-4" /> {t.public_token ? tr('Copy link') : tr('Create public link')}</Button>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block space-y-1">
-                    <span className="text-sm font-medium">New sign-ups</span>
+                    <span className="text-sm font-medium">{tr('New sign-ups')}</span>
                     <select
                         className="flex h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={t.registration_mode ?? 'auto'} disabled={update.isPending}
-                        onChange={e => save({ registration_mode: e.target.value as 'auto' | 'manual' }, 'Saved')}
+                        onChange={e => save({ registration_mode: e.target.value as 'auto' | 'manual' }, tr('Saved'))}
                     >
-                        <option value="auto">Confirmed at once, waiting list when full</option>
-                        <option value="manual">I approve each one</option>
+                        <option value="auto">{tr('Confirmed at once, waiting list when full')}</option>
+                        <option value="manual">{tr('I approve each one')}</option>
                     </select>
                 </label>
                 <label className="block space-y-1">
-                    <span className="text-sm font-medium">Deadline <span className="font-normal text-muted-foreground">(optional)</span></span>
+                    <span className="text-sm font-medium">{tr('Deadline')} <span className="font-normal text-muted-foreground">{tr('(optional)')}</span></span>
                     <Input type="datetime-local" value={deadline} onChange={e => setDeadline(e.target.value)} />
                 </label>
                 <label className="block space-y-1 sm:col-span-2">
-                    <span className="text-sm font-medium">Payment and other instructions <span className="font-normal text-muted-foreground">(shown after someone registers)</span></span>
-                    <textarea className="min-h-[64px] w-full rounded-md border border-input bg-background p-3 text-sm" maxLength={2000} value={info} onChange={e => setInfo(e.target.value)} placeholder="E-transfer the fee to… with your name" />
+                    <span className="text-sm font-medium">{tr('Payment and other instructions')} <span className="font-normal text-muted-foreground">{tr('(shown after someone registers)')}</span></span>
+                    <textarea className="min-h-[64px] w-full rounded-md border border-input bg-background p-3 text-sm" maxLength={2000} value={info} onChange={e => setInfo(e.target.value)} placeholder={tr('E-transfer the fee to… with your name')} />
                 </label>
             </div>
             {update.error && <p className="text-sm text-red-700">{(update.error as Error).message}</p>}
             {detailsChanged && (
-                <Button size="sm" disabled={update.isPending} onClick={() => save({ registration_deadline: fromLocalInput(deadline), registration_info: info.trim() || null }, 'Registration details saved')}>
-                    Save details
+                <Button size="sm" disabled={update.isPending} onClick={() => save({ registration_deadline: fromLocalInput(deadline), registration_info: info.trim() || null }, tr('Registration details saved'))}>
+                    {tr('Save details')}
                 </Button>
             )}
         </section>
@@ -184,7 +185,7 @@ function EntryManager({ bundle, event, actions, contacts, onDone }: { bundle: To
 
     const run = (promise: Promise<unknown>, message: string) => {
         setError(null);
-        promise.then(() => onDone(message), (e: Error) => setError(e.message || 'Could not save'));
+        promise.then(() => onDone(message), (e: Error) => setError(e.message || tr('Could not save')));
     };
     const patch = (p: TournamentPair, body: Parameters<typeof actions.patchEntry.mutate>[0]['patch'], message: string) => run(actions.patchEntry.mutateAsync({ pairId: p.id, patch: body }), message);
 
@@ -192,7 +193,7 @@ function EntryManager({ bundle, event, actions, contacts, onDone }: { bundle: To
         const person = (s: Slot) => (s.playerId ? { id: Number(s.playerId) } : { name: s.guestName });
         setError(null);
         actions.addEntry.mutateAsync({ event_id: event.id, player1: person(slots[0]), player2: doubles && slotFilled(slots[1]) ? person(slots[1]) : null })
-            .then(() => { setSlots([emptySlot(), emptySlot()]); onDone('Entry added'); }, (e: Error) => setError(e.message));
+            .then(() => { setSlots([emptySlot(), emptySlot()]); onDone(tr('Entry added')); }, (e: Error) => setError(e.message));
     };
 
     const startEdit = (p: TournamentPair) => {
@@ -203,16 +204,16 @@ function EntryManager({ bundle, event, actions, contacts, onDone }: { bundle: To
         setError(null);
     };
     const savePair = (p: TournamentPair, next: [Slot, Slot]) => {
-        if (!slotFilled(next[0]) || (doubles && p.player2_name && !slotFilled(next[1]))) return setError('Fill in every player.');
+        if (!slotFilled(next[0]) || (doubles && p.player2_name && !slotFilled(next[1]))) return setError(tr('Fill in every player.'));
         const a = slotToPlayer(next[0], players);
         const b = doubles && slotFilled(next[1]) ? slotToPlayer(next[1], players) : null;
-        if (b && ((a.id && a.id === b.id) || a.name.toLowerCase() === b.name.toLowerCase())) return setError('A pair needs two different players.');
+        if (b && ((a.id && a.id === b.id) || a.name.toLowerCase() === b.name.toLowerCase())) return setError(tr('A pair needs two different players.'));
         const others = pairs.filter(x => x.id !== p.id && x.status !== 'withdrawn' && x.status !== 'declined').flatMap(x => [x.player1_id, x.player2_id]);
-        if ((a.id && others.includes(a.id)) || (b?.id && others.includes(b.id))) return setError('That player is already in this event.');
+        if ((a.id && others.includes(a.id)) || (b?.id && others.includes(b.id))) return setError(tr('That player is already in this event.'));
         run(
             updatePair.mutateAsync({ pair: { ...p, player1_id: a.id, player1_name: a.name, player2_id: b?.id ?? null, player2_name: b?.name ?? null }, matches: bundle.matches })
                 .then(() => { setEditing(null); setSlots([emptySlot(), emptySlot()]); }),
-            'Entry saved'
+            tr('Entry saved')
         );
     };
 
@@ -227,7 +228,7 @@ function EntryManager({ bundle, event, actions, contacts, onDone }: { bundle: To
             const c = contactOf.get(p.id);
             return [p.seed, p.player1_name, p.player2_name, p.status, p.paid ? 'yes' : 'no', p.checked_in_at ? 'yes' : 'no', c?.phone, c?.email, c?.note];
         });
-        const csv = toCsv([['No.', 'Player 1', 'Player 2', 'Status', 'Paid', 'Checked in', 'Phone', 'Email', 'Note'], ...rows]);
+        const csv = toCsv([[tr('No.'), tr('Player 1'), tr('Player 2'), tr('Status'), tr('Paid'), tr('Checked in'), tr('Phone'), tr('Email'), tr('Note')], ...rows]);
         const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
         const a = document.createElement('a');
         a.href = url;
@@ -244,12 +245,12 @@ function EntryManager({ bundle, event, actions, contacts, onDone }: { bundle: To
                 <li key={p.id} className="space-y-2 p-3">
                     <div className={cn('grid gap-2', doubles && 'sm:grid-cols-2')}>
                         <PlayerSlot slot={slots[0]} players={players} taken={taken} onChange={x => setSlots(s => [{ ...s[0], ...x }, s[1]])} />
-                        {doubles && <PlayerSlot slot={slots[1]} players={players} taken={taken} onChange={x => setSlots(s => [s[0], { ...s[1], ...x }])} placeholder="Select partner…" />}
+                        {doubles && <PlayerSlot slot={slots[1]} players={players} taken={taken} onChange={x => setSlots(s => [s[0], { ...s[1], ...x }])} placeholder={tr('Select partner…')} />}
                     </div>
-                    <p className="text-xs text-muted-foreground">Also changes the matches of this entry, including results already entered.</p>
+                    <p className="text-xs text-muted-foreground">{tr('Also changes the matches of this entry, including results already entered.')}</p>
                     <div className="flex gap-2">
-                        <Button size="sm" onClick={() => savePair(p, slots)} disabled={busy}>Save</Button>
-                        <Button size="sm" variant="ghost" onClick={() => { setEditing(null); setSlots([emptySlot(), emptySlot()]); }}>Cancel</Button>
+                        <Button size="sm" onClick={() => savePair(p, slots)} disabled={busy}>{tr('Save')}</Button>
+                        <Button size="sm" variant="ghost" onClick={() => { setEditing(null); setSlots([emptySlot(), emptySlot()]); }}>{tr('Cancel')}</Button>
                     </div>
                 </li>
             );
@@ -262,32 +263,32 @@ function EntryManager({ bundle, event, actions, contacts, onDone }: { bundle: To
                     {index !== undefined && <span className="w-5 text-right text-xs text-muted-foreground">{index + 1}</span>}
                     <span className="min-w-[8rem] flex-1 text-sm font-medium leading-snug">
                         {pairLabel(p)}
-                        {needsPartner && <span className="ml-2 text-xs font-normal text-yellow-800">needs a partner</span>}
+                        {needsPartner && <span className="ml-2 text-xs font-normal text-yellow-800">{tr('needs a partner')}</span>}
                     </span>
                     {p.status === 'confirmed' && (
                         <label className="inline-flex items-center gap-1 text-xs">
-                            <input type="checkbox" checked={!!p.paid} disabled={busy} onChange={e => patch(p, { paid: e.target.checked }, e.target.checked ? 'Marked as paid' : 'Marked as not paid')} /> Paid
+                            <input type="checkbox" checked={!!p.paid} disabled={busy} onChange={e => patch(p, { paid: e.target.checked }, e.target.checked ? tr('Marked as paid') : tr('Marked as not paid'))} /> {tr('Paid')}
                         </label>
                     )}
                     {(p.status === 'pending' || p.status === 'waitlist') && (
                         <>
-                            {!needsPartner && !drawn && <Button size="sm" disabled={busy} onClick={() => patch(p, { status: 'confirmed' }, 'Entry confirmed')}><Check className="mr-1 h-4 w-4" /> Confirm</Button>}
-                            <Button size="sm" variant="outline" disabled={busy} onClick={() => patch(p, { status: 'declined' }, 'Entry declined')}>Decline</Button>
+                            {!needsPartner && !drawn && <Button size="sm" disabled={busy} onClick={() => patch(p, { status: 'confirmed' }, tr('Entry confirmed'))}><Check className="mr-1 h-4 w-4" /> {tr('Confirm')}</Button>}
+                            <Button size="sm" variant="outline" disabled={busy} onClick={() => patch(p, { status: 'declined' }, tr('Entry declined'))}>{tr('Decline')}</Button>
                         </>
                     )}
                     {(p.status === 'withdrawn' || p.status === 'declined') && (
                         <>
                             <StatusPill status={p.status} />
-                            {!drawn && !needsPartner && <Button size="sm" variant="ghost" disabled={busy} onClick={() => patch(p, { status: 'confirmed' }, 'Entry confirmed')}>Bring back</Button>}
+                            {!drawn && !needsPartner && <Button size="sm" variant="ghost" disabled={busy} onClick={() => patch(p, { status: 'confirmed' }, tr('Entry confirmed'))}>{tr('Bring back')}</Button>}
                         </>
                     )}
-                    <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Edit ${pairLabel(p)}`} onClick={() => startEdit(p)}><Pencil className="h-4 w-4" /></Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={tr('Edit {pairLabel}', { pairLabel: pairLabel(p) })} onClick={() => startEdit(p)}><Pencil className="h-4 w-4" /></Button>
                     {p.status === 'confirmed' && (
                         <Button
-                            size="icon" variant="ghost" className="h-8 w-8" aria-label={`Withdraw ${pairLabel(p)}`} disabled={busy}
+                            size="icon" variant="ghost" className="h-8 w-8" aria-label={tr('Withdraw {pairLabel}', { pairLabel: pairLabel(p) })} disabled={busy}
                             onClick={() => {
-                                const msg = inDraw.has(p.id) ? `Withdraw ${pairLabel(p)}? Their remaining matches become walkovers for the opponents.` : `Withdraw ${pairLabel(p)}?`;
-                                if (window.confirm(msg)) patch(p, { status: 'withdrawn' }, 'Entry withdrawn');
+                                const msg = inDraw.has(p.id) ? tr('Withdraw {pairLabel}? Their remaining matches become walkovers for the opponents.', { pairLabel: pairLabel(p) }) : tr('Withdraw {pairLabel}?', { pairLabel: pairLabel(p) });
+                                if (window.confirm(msg)) patch(p, { status: 'withdrawn' }, tr('Entry withdrawn'));
                             }}
                         >
                             <X className="h-4 w-4 text-gray-400" />
@@ -310,15 +311,15 @@ function EntryManager({ bundle, event, actions, contacts, onDone }: { bundle: To
                             savePair(p, [slot(links[0], p.player1_id, p.player1_name), slot(links[1], p.player2_id, p.player2_name)]);
                         }}
                     >
-                        Same name as team player {links.filter(Boolean).map(x => x!.full_name).join(' and ')}: connect, so results count for Elo
+                        {tr('Same name as team player {map}: connect, so results count for Elo', { map: links.filter(Boolean).map(x => x!.full_name).join(tr(' and ')) })}
                     </button>
                 )}
                 {needsPartner && single.length > 1 && (
                     <select
-                        aria-label={`Partner for ${p.player1_name}`} className="h-9 rounded-md border border-input bg-background px-2 text-sm" value="" disabled={busy}
-                        onChange={e => e.target.value && run(actions.mergeEntries.mutateAsync({ pairId: p.id, otherId: Number(e.target.value) }), 'Pair made and confirmed')}
+                        aria-label={tr('Partner for {player1_name}', { player1_name: p.player1_name })} className="h-9 rounded-md border border-input bg-background px-2 text-sm" value="" disabled={busy}
+                        onChange={e => e.target.value && run(actions.mergeEntries.mutateAsync({ pairId: p.id, otherId: Number(e.target.value) }), tr('Pair made and confirmed'))}
                     >
-                        <option value="">Pair with…</option>
+                        <option value="">{tr('Pair with…')}</option>
                         {single.filter(x => x.id !== p.id).map(x => <option key={x.id} value={x.id}>{x.player1_name}</option>)}
                     </select>
                 )}
@@ -336,30 +337,30 @@ function EntryManager({ bundle, event, actions, contacts, onDone }: { bundle: To
         <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
                 <p className={cn('flex-1 text-sm', over ? 'text-yellow-800' : 'text-muted-foreground')}>
-                    {confirmed.length}{event.max_entries ? ` of ${event.max_entries}` : ''} confirmed · {confirmed.filter(p => p.paid).length} paid{over ? ' · over the limit' : ''}
+                    {tr('{n}{x} confirmed · {n2} paid{x2}', { n: confirmed.length, x: event.max_entries ? tr(' of {max_entries}', { max_entries: event.max_entries }) : '', n2: confirmed.filter(p => p.paid).length, x2: over ? tr(' · over the limit') : '' })}
                 </p>
-                {pairs.length > 0 && <Button size="sm" variant="ghost" onClick={exportCsv}><Download className="mr-1 h-4 w-4" /> Excel (CSV)</Button>}
-                {!drawn && <Button size="sm" variant="outline" onClick={() => { setAdding(v => !v); setEditing(null); setSlots([emptySlot(), emptySlot()]); setError(null); }}><Plus className="mr-1 h-4 w-4" /> Add {doubles ? 'pair' : 'player'}</Button>}
+                {pairs.length > 0 && <Button size="sm" variant="ghost" onClick={exportCsv}><Download className="mr-1 h-4 w-4" /> {tr('Excel (CSV)')}</Button>}
+                {!drawn && <Button size="sm" variant="outline" onClick={() => { setAdding(v => !v); setEditing(null); setSlots([emptySlot(), emptySlot()]); setError(null); }}><Plus className="mr-1 h-4 w-4" /> {tr('Add {x}', { x: doubles ? tr('pair') : tr('player') })}</Button>}
             </div>
             {adding && !drawn && (
                 <div className="space-y-2 rounded-xl border bg-white p-3" data-testid="add-entry">
                     <div className={cn('grid gap-2', doubles && 'sm:grid-cols-2')}>
                         <PlayerSlot slot={slots[0]} players={players} taken={taken} onChange={x => setSlots(s => [{ ...s[0], ...x }, s[1]])} />
-                        {doubles && <PlayerSlot slot={slots[1]} players={players} taken={taken} onChange={x => setSlots(s => [s[0], { ...s[1], ...x }])} placeholder="Select partner…" />}
+                        {doubles && <PlayerSlot slot={slots[1]} players={players} taken={taken} onChange={x => setSlots(s => [s[0], { ...s[1], ...x }])} placeholder={tr('Select partner…')} />}
                     </div>
                     <div className="flex gap-2">
-                        <Button size="sm" onClick={add} disabled={!slotFilled(slots[0]) || actions.addEntry.isPending}>{actions.addEntry.isPending ? 'Adding…' : 'Add'}</Button>
-                        <Button size="sm" variant="ghost" onClick={() => setAdding(false)}>Done</Button>
+                        <Button size="sm" onClick={add} disabled={!slotFilled(slots[0]) || actions.addEntry.isPending}>{actions.addEntry.isPending ? tr('Adding…') : tr('Add')}</Button>
+                        <Button size="sm" variant="ghost" onClick={() => setAdding(false)}>{tr('Done')}</Button>
                     </div>
                 </div>
             )}
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-            {pairs.length === 0 && !adding && <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">No entries yet. Open registration, or add them yourself.</p>}
-            {section('Waiting for you', by('pending'))}
-            {section('Confirmed', confirmed, true)}
-            {section('Waiting list', by('waitlist'), true)}
-            {section('Withdrawn or declined', [...by('withdrawn'), ...by('declined')])}
-            {drawn && <p className="text-xs text-muted-foreground">The draw is made. To add entries, remove it on the Events tab (only before the first match).</p>}
+            {pairs.length === 0 && !adding && <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">{tr('No entries yet. Open registration, or add them yourself.')}</p>}
+            {section(tr('Waiting for you'), by('pending'))}
+            {section(tr('Confirmed'), confirmed, true)}
+            {section(tr('Waiting list'), by('waitlist'), true)}
+            {section(tr('Withdrawn or declined'), [...by('withdrawn'), ...by('declined')])}
+            {drawn && <p className="text-xs text-muted-foreground">{tr('The draw is made. To add entries, remove it on the Events tab (only before the first match).')}</p>}
         </div>
     );
 }

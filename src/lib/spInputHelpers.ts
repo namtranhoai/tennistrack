@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { QuickKPIs, EventCounters, DetailedStats, SetStatus, MatchPlayer } from '../types/live';
 import { db } from './db';
 import type { Tables } from '../types/db';
@@ -102,7 +103,7 @@ export function formatMatchName(matchPlayers: MatchPlayer[]): string {
     const nameA = formatSide(sideA);
     const nameB = formatSide(sideB);
 
-    return `${nameA} vs ${nameB}`;
+    return tr('{nameA} vs {nameB}', { nameA, nameB });
 }
 
 /**

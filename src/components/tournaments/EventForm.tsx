@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,14 +19,14 @@ export function ScoringFields({ scoring, onChange, pointsForWin, onPointsChange,
     return (
         <>
             <label className="block space-y-1">
-                <span className="text-sm font-medium">Match length</span>
+                <span className="text-sm font-medium">{tr('Match length')}</span>
                 <select disabled={disabled} value={scoring.setsToWin} onChange={e => onChange({ ...scoring, setsToWin: parseInt(e.target.value, 10) })} className={selectClass}>
-                    <option value={1}>1 set</option>
-                    <option value={2}>Best of 3 sets</option>
+                    <option value={1}>{tr('1 set')}</option>
+                    <option value={2}>{tr('Best of 3 sets')}</option>
                 </select>
             </label>
             <label className="block space-y-1">
-                <span className="text-sm font-medium">Games per set</span>
+                <span className="text-sm font-medium">{tr('Games per set')}</span>
                 <select
                     disabled={disabled}
                     value={scoring.games}
@@ -35,24 +36,24 @@ export function ScoringFields({ scoring, onChange, pointsForWin, onPointsChange,
                     }}
                     className={selectClass}
                 >
-                    <option value={6}>6 games (tiebreak 6-6)</option>
-                    <option value={4}>4 games (tiebreak 3-3, Fast4)</option>
-                    <option value={8}>8-game pro set (tiebreak 8-8)</option>
+                    <option value={6}>{tr('6 games (tiebreak 6-6)')}</option>
+                    <option value={4}>{tr('4 games (tiebreak 3-3, Fast4)')}</option>
+                    <option value={8}>{tr('8-game pro set (tiebreak 8-8)')}</option>
                 </select>
             </label>
             <div className="flex flex-wrap items-center gap-4 md:col-span-2 text-sm">
                 <label className="inline-flex items-center gap-2">
                     <input type="checkbox" disabled={disabled} checked={scoring.noAd} onChange={e => onChange({ ...scoring, noAd: e.target.checked })} />
-                    No-ad (deciding point at deuce)
+                    {tr('No-ad (deciding point at deuce)')}
                 </label>
                 {scoring.setsToWin > 1 && (
                     <label className="inline-flex items-center gap-2">
                         <input type="checkbox" disabled={disabled} checked={scoring.matchTiebreak} onChange={e => onChange({ ...scoring, matchTiebreak: e.target.checked })} />
-                        Match tiebreak to 10 instead of a 3rd set
+                        {tr('Match tiebreak to 10 instead of a 3rd set')}
                     </label>
                 )}
                 <label className="inline-flex items-center gap-2">
-                    Points per win
+                    {tr('Points per win')}
                     <Input type="number" min={1} max={10} disabled={disabled} className="h-8 w-16" value={pointsForWin} onChange={e => onPointsChange(Math.min(10, Math.max(1, parseInt(e.target.value, 10) || 1)))} />
                 </label>
             </div>
@@ -62,7 +63,7 @@ export function ScoringFields({ scoring, onChange, pointsForWin, onPointsChange,
 }
 
 /** Edits one event. Once its draw is made the format is locked; once a match is played the scoring is too. */
-export default function EventForm({ value, onSave, onCancel, saveLabel = 'Save event', busy, error, drawn = false, played = false }: {
+export default function EventForm({ value, onSave, onCancel, saveLabel = tr('Save event'), busy, error, drawn = false, played = false }: {
     value: EventInput;
     onSave: (v: EventInput) => void;
     onCancel: () => void;
@@ -89,28 +90,28 @@ export default function EventForm({ value, onSave, onCancel, saveLabel = 'Save e
             }}
         >
             <label className="block space-y-1 md:col-span-2">
-                <span className="text-sm font-medium">Event name</span>
+                <span className="text-sm font-medium">{tr('Event name')}</span>
                 <Input required maxLength={100} value={ev.name} onChange={e => set({ name: e.target.value })} />
             </label>
             <label className="block space-y-1">
-                <span className="text-sm font-medium">Singles or doubles</span>
+                <span className="text-sm font-medium">{tr('Singles or doubles')}</span>
                 <select disabled={drawn} className={selectClass} value={ev.format} onChange={e => set({ format: e.target.value as EventInput['format'] })}>
-                    <option value="singles">Singles</option>
-                    <option value="doubles">Doubles</option>
+                    <option value="singles">{tr('Singles')}</option>
+                    <option value="doubles">{tr('Doubles')}</option>
                 </select>
             </label>
             <label className="block space-y-1">
-                <span className="text-sm font-medium">Who can enter</span>
+                <span className="text-sm font-medium">{tr('Who can enter')}</span>
                 <select className={selectClass} value={ev.category} onChange={e => set({ category: e.target.value as EventCategory })}>
-                    <option value="open">Everyone</option>
-                    <option value="men">Men</option>
-                    <option value="women">Women</option>
-                    <option value="mixed">Mixed pairs</option>
+                    <option value="open">{tr('Everyone')}</option>
+                    <option value="men">{tr('Men')}</option>
+                    <option value="women">{tr('Women')}</option>
+                    <option value="mixed">{tr('Mixed pairs')}</option>
                 </select>
             </label>
 
             <fieldset className="space-y-2 md:col-span-2" disabled={drawn}>
-                <legend className="text-sm font-medium">Format</legend>
+                <legend className="text-sm font-medium">{tr('Format')}</legend>
                 <div className="grid gap-2 sm:grid-cols-3">
                     {DRAW_TYPES.map(d => (
                         <button
@@ -131,26 +132,26 @@ export default function EventForm({ value, onSave, onCancel, saveLabel = 'Save e
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                     {ev.draw_type === 'groups_knockout' && (
                         <>
-                            <label className="inline-flex items-center gap-2">Groups
+                            <label className="inline-flex items-center gap-2">{tr('Groups')}
                                 <Input type="number" min={2} max={32} className="h-9 w-16" value={settings.groups} onChange={e => setSettings({ groups: number(e.target.value, 2, 32) ?? 2 })} />
                             </label>
-                            <label className="inline-flex items-center gap-2">Through from each group
+                            <label className="inline-flex items-center gap-2">{tr('Through from each group')}
                                 <Input type="number" min={1} max={8} className="h-9 w-16" value={settings.qualifiers} onChange={e => setSettings({ qualifiers: number(e.target.value, 1, 8) ?? 1 })} />
                             </label>
                         </>
                     )}
                     {ev.draw_type !== 'knockout' && (
                         <label className="inline-flex items-center gap-2">
-                            <input type="checkbox" checked={settings.legs === 2} onChange={e => setSettings({ legs: e.target.checked ? 2 : 1 })} /> Meet twice
+                            <input type="checkbox" checked={settings.legs === 2} onChange={e => setSettings({ legs: e.target.checked ? 2 : 1 })} /> {tr('Meet twice')}
                         </label>
                     )}
                     {ev.draw_type !== 'round_robin' && (
                         <label className="inline-flex items-center gap-2">
-                            <input type="checkbox" checked={settings.thirdPlace} onChange={e => setSettings({ thirdPlace: e.target.checked })} /> 3rd-place match
+                            <input type="checkbox" checked={settings.thirdPlace} onChange={e => setSettings({ thirdPlace: e.target.checked })} /> {tr('3rd-place match')}
                         </label>
                     )}
                 </div>
-                {drawn && <p className="text-xs text-muted-foreground">Remove the draw to change the format.</p>}
+                {drawn && <p className="text-xs text-muted-foreground">{tr('Remove the draw to change the format.')}</p>}
             </fieldset>
 
             <ScoringFields
@@ -162,27 +163,27 @@ export default function EventForm({ value, onSave, onCancel, saveLabel = 'Save e
             />
 
             <label className="block space-y-1">
-                <span className="text-sm font-medium">Places <span className="font-normal text-muted-foreground">(empty = no limit)</span></span>
-                <Input type="number" min={2} max={256} value={ev.max_entries ?? ''} onChange={e => set({ max_entries: e.target.value ? parseInt(e.target.value, 10) || null : null })} placeholder={ev.format === 'singles' ? 'e.g. 16 players' : 'e.g. 8 pairs'} />
+                <span className="text-sm font-medium">{tr('Places')} <span className="font-normal text-muted-foreground">{tr('(empty = no limit)')}</span></span>
+                <Input type="number" min={2} max={256} value={ev.max_entries ?? ''} onChange={e => set({ max_entries: e.target.value ? parseInt(e.target.value, 10) || null : null })} placeholder={ev.format === 'singles' ? tr('e.g. 16 players') : tr('e.g. 8 pairs')} />
             </label>
             <label className="block space-y-1">
-                <span className="text-sm font-medium">Minutes per match</span>
+                <span className="text-sm font-medium">{tr('Minutes per match')}</span>
                 <Input type="number" min={5} max={240} value={ev.slot_minutes} onChange={e => set({ slot_minutes: parseInt(e.target.value, 10) || 0 })} />
             </label>
             <label className="block space-y-1">
-                <span className="text-sm font-medium">Entry fee <span className="font-normal text-muted-foreground">(shown when registering)</span></span>
-                <Input maxLength={100} value={ev.fee ?? ''} onChange={e => set({ fee: e.target.value })} placeholder="$20 per pair" />
+                <span className="text-sm font-medium">{tr('Entry fee')} <span className="font-normal text-muted-foreground">{tr('(shown when registering)')}</span></span>
+                <Input maxLength={100} value={ev.fee ?? ''} onChange={e => set({ fee: e.target.value })} placeholder={tr('$20 per pair')} />
             </label>
             <label className="block space-y-1">
-                <span className="text-sm font-medium">Conditions</span>
-                <Input maxLength={300} value={ev.eligibility ?? ''} onChange={e => set({ eligibility: e.target.value })} placeholder="NTRP 3.5 to 4.0" />
+                <span className="text-sm font-medium">{tr('Conditions')}</span>
+                <Input maxLength={300} value={ev.eligibility ?? ''} onChange={e => set({ eligibility: e.target.value })} placeholder={tr('NTRP 3.5 to 4.0')} />
             </label>
-            {planned > 0 && <p className="text-xs text-muted-foreground md:col-span-2">A full field is {planned} matches, about {((planned * ev.slot_minutes) / 60).toFixed(1).replace('.0', '')} hours on one court.</p>}
+            {planned > 0 && <p className="text-xs text-muted-foreground md:col-span-2">{tr('A full field is {planned} matches, about {replace} hours on one court.', { planned, replace: ((planned * ev.slot_minutes) / 60).toFixed(1).replace('.0', '') })}</p>}
 
             {error && <p className="text-sm text-red-700 md:col-span-2">{error}</p>}
             <div className="flex justify-end gap-2 md:col-span-2">
-                <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>Cancel</Button>
-                <Button type="submit" disabled={busy || !ev.name.trim()}>{busy ? 'Saving…' : saveLabel}</Button>
+                <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>{tr('Cancel')}</Button>
+                <Button type="submit" disabled={busy || !ev.name.trim()}>{busy ? tr('Saving…') : saveLabel}</Button>
             </div>
         </form>
     );

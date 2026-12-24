@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Medal, ChevronRight } from 'lucide-react';
@@ -37,18 +38,18 @@ export function EloLeaderboardCard({ limit = 5 }: { limit?: number }) {
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
                 <CardTitle className="flex items-center gap-2">
                     <Medal className="h-5 w-5 text-yellow-500" />
-                    Elo Leaderboard
+                    {tr('Elo Leaderboard')}
                 </CardTitle>
                 <Link to="/dashboard/rankings" className="text-sm text-primary flex items-center hover:underline">
-                    Full rankings <ChevronRight className="h-4 w-4" />
+                    {tr('Full rankings')} <ChevronRight className="h-4 w-4" />
                 </Link>
             </CardHeader>
             <CardContent>
                 {isLoading ? (
-                    <p className="text-sm text-muted-foreground text-center py-6">Loading…</p>
+                    <p className="text-sm text-muted-foreground text-center py-6">{tr('Loading…')}</p>
                 ) : error || rows.length === 0 ? (
                     <p className="text-sm text-muted-foreground text-center py-6">
-                        No rated matches yet.{canEdit && <> <Link to="/dashboard/matches/quick" className="text-primary hover:underline">Record a quick result</Link></>}
+                        {tr('No rated matches yet.')}{canEdit && <> <Link to="/dashboard/matches/quick" className="text-primary hover:underline">{tr('Record a quick result')}</Link></>}
                     </p>
                 ) : (
                     <div className="grid gap-6 lg:grid-cols-3">
@@ -75,9 +76,9 @@ export function EloLeaderboardCard({ limit = 5 }: { limit?: number }) {
                             ))}
                         </div>
                         <div>
-                            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2">Movers · last 7 days</p>
+                            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2">{tr('Movers · last 7 days')}</p>
                             {movers.length === 0 ? (
-                                <p className="text-sm text-muted-foreground">No rating changes this week.</p>
+                                <p className="text-sm text-muted-foreground">{tr('No rating changes this week.')}</p>
                             ) : (
                                 <div className="space-y-2">
                                     {movers.map(({ s, p }) => (

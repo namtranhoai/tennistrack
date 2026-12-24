@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useNavigate } from 'react-router-dom';
 import { useCreateMatch } from '@/hooks/useMatches';
 import { usePlayers } from '@/hooks/usePlayers';
@@ -111,15 +112,15 @@ export default function MatchNewPage() {
                 <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
                     <ArrowLeft className="h-4 w-4" />
                 </Button>
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">New Match</h2>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">{tr('New Match')}</h2>
             </div>
 
             <MatchForm onSubmit={onSubmit} isSubmitting={createMatch.isPending} />
 
             {createMatch.isError && (
                 <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
-                    <p className="font-semibold">Error saving match</p>
-                    <p className="text-sm mt-1">Please check the console for details.</p>
+                    <p className="font-semibold">{tr('Error saving match')}</p>
+                    <p className="text-sm mt-1">{tr('Please check the console for details.')}</p>
                 </div>
             )}
         </div>

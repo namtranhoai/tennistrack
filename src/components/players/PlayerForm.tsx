@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useForm } from 'react-hook-form';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -51,62 +52,62 @@ export function PlayerForm({ onSubmit, onCancel, isSubmitting, initialData }: Pl
             />
 
             <div className="space-y-2">
-                <label className="text-sm font-medium">Full Name</label>
-                <Input {...register('full_name', { required: true })} placeholder="John Doe" />
+                <label className="text-sm font-medium">{tr('Full Name')}</label>
+                <Input {...register('full_name', { required: true })} placeholder={tr('John Doe')} />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                    <label className="text-sm font-medium">Gender</label>
+                    <label className="text-sm font-medium">{tr('Gender')}</label>
                     <select {...register('gender')} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-                        <option value="">Select...</option>
-                        <option value="male">Male</option>
-                        <option value="female">Female</option>
+                        <option value="">{tr('Select...')}</option>
+                        <option value="male">{tr('Male')}</option>
+                        <option value="female">{tr('Female')}</option>
                     </select>
                 </div>
                 <div className="space-y-2">
-                    <label className="text-sm font-medium">Birth Date</label>
+                    <label className="text-sm font-medium">{tr('Birth Date')}</label>
                     <Input type="date" {...register('birth_date')} />
                 </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                    <label className="text-sm font-medium">Dominant Hand</label>
+                    <label className="text-sm font-medium">{tr('Dominant Hand')}</label>
                     <select {...register('dominant_hand')} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-                        <option value="">Select...</option>
-                        <option value="right">Right</option>
-                        <option value="left">Left</option>
+                        <option value="">{tr('Select...')}</option>
+                        <option value="right">{tr('Right')}</option>
+                        <option value="left">{tr('Left')}</option>
                     </select>
                 </div>
                 <div className="space-y-2">
-                    <label className="text-sm font-medium">Backhand</label>
+                    <label className="text-sm font-medium">{tr('Backhand')}</label>
                     <select {...register('backhand_type')} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-                        <option value="">Select...</option>
-                        <option value="one-hand">One-Handed</option>
-                        <option value="two-hand">Two-Handed</option>
+                        <option value="">{tr('Select...')}</option>
+                        <option value="one-hand">{tr('One-Handed')}</option>
+                        <option value="two-hand">{tr('Two-Handed')}</option>
                     </select>
                 </div>
             </div>
 
             <div className="space-y-2">
-                <label className="text-sm font-medium">Level</label>
-                <Input {...register('level')} placeholder="e.g. 4.0, Pro, Junior" />
+                <label className="text-sm font-medium">{tr('Level')}</label>
+                <Input {...register('level')} placeholder={tr('e.g. 4.0, Pro, Junior')} />
             </div>
 
             <div className="space-y-2">
-                <label className="text-sm font-medium">Notes</label>
+                <label className="text-sm font-medium">{tr('Notes')}</label>
                 <textarea
                     {...register('notes')}
                     className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                    placeholder="Additional notes..."
+                    placeholder={tr('Additional notes...')}
                 />
             </div>
 
             <div className="flex justify-end space-x-2 pt-4">
-                <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+                <Button type="button" variant="outline" onClick={onCancel}>{tr('Cancel')}</Button>
                 <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? 'Saving...' : 'Save Player'}
+                    {isSubmitting ? tr('Saving...') : tr('Save Player')}
                 </Button>
             </div>
         </form>

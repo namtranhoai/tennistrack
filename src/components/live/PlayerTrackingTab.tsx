@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { LiveMatchDetails, MatchPlayer, SetWithStatus } from '../../types/live';
 import PlayerSelector from './PlayerSelector';
 import SPInputPanel from './SPInputPanel';
@@ -28,7 +29,7 @@ export default function PlayerTrackingTab({
             {!selectedSetId && (
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 sm:p-6 text-center">
                     <p className="text-blue-800 font-medium text-sm sm:text-base">
-                        Please select or create a set in the "Sets" tab first
+                        {tr('Please select or create a set in the "Sets" tab first')}
                     </p>
                 </div>
             )}
@@ -46,7 +47,7 @@ export default function PlayerTrackingTab({
                     {!selectedPlayerId && (
                         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 sm:p-6 text-center">
                             <p className="text-blue-800 font-medium text-sm sm:text-base">
-                                Select a player above to track their stats
+                                {tr('Select a player above to track their stats')}
                             </p>
                         </div>
                     )}

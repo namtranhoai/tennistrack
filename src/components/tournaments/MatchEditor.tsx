@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -66,21 +67,21 @@ export default function MatchEditor({
             let warning: string | null = null;
             if (hasResult) {
                 if (ending !== 'walkover' && parsed.error) throw new Error(parsed.error);
-                if (!winner) throw new Error('Choose the winner.');
+                if (!winner) throw new Error(tr('Choose the winner.'));
                 warning = await recordResult.mutateAsync({
                     tournamentId: bundle.tournament.id, matchId: match.match_id, sets: ending === 'walkover' ? [] : parsed.sets, winner, resultType: ending,
                 });
             }
             if (warning) return setError(warning);
-            onDone(hasResult ? `Match ${match.match_no}: result saved` : 'Time and court saved');
+            onDone(hasResult ? tr('Match {match_no}: result saved', { match_no: match.match_no }) : tr('Time and court saved'));
         } catch (err: any) {
-            setError(err?.message || 'Could not save');
+            setError(err?.message || tr('Could not save'));
         }
     };
 
     const clear = () => {
-        if (!window.confirm('Remove this result? The match goes back to "not played" and Elo is recalculated.')) return;
-        clearResult.mutate({ tournamentId: bundle.tournament.id, matchId: match.match_id }, { onSuccess: warning => (warning ? setError(warning) : onDone('Result removed')), onError: (e: any) => setError(e?.message) });
+        if (!window.confirm(tr('Remove this result? The match goes back to "not played" and Elo is recalculated.'))) return;
+        clearResult.mutate({ tournamentId: bundle.tournament.id, matchId: match.match_id }, { onSuccess: warning => (warning ? setError(warning) : onDone(tr('Result removed'))), onError: (e: any) => setError(e?.message) });
     };
 
     // One-tap set scores for this format (winner's games first)
@@ -98,15 +99,15 @@ export default function MatchEditor({
     const [showSlot, setShowSlot] = useState(!known);
     const name = (side: 'A' | 'B') => {
         const pair = side === 'A' ? pairA : pairB;
-        return pair ? pairLabel(pair) : sideSource(match, side, bundle.matches) ?? `Side ${side}`;
+        return pair ? pairLabel(pair) : sideSource(match, side, bundle.matches) ?? tr('Side {side}', { side });
     };
 
     return (
         <div className="border-t bg-gray-50 p-3 space-y-3 print:hidden" onClick={e => e.stopPropagation()}>
-            {!known && <p className="text-sm text-muted-foreground">Both sides must be known before a score can be entered.</p>}
+            {!known && <p className="text-sm text-muted-foreground">{tr('Both sides must be known before a score can be entered.')}</p>}
             {known && (
-                <div className="flex flex-wrap gap-2" role="group" aria-label="How the match ended">
-                    {([['normal', 'Played'], ['retired', 'Retired'], ['walkover', 'Walkover']] as const).map(([value, label]) => (
+                <div className="flex flex-wrap gap-2" role="group" aria-label={tr('How the match ended')}>
+                    {([['normal', tr('Played')], ['retired', tr('Retired')], ['walkover', tr('Walkover')]] as const).map(([value, label]) => (
                         <button
                             key={value}
                             type="button"
@@ -124,7 +125,7 @@ export default function MatchEditor({
             {([['A', pairA], ['B', pairB]] as const).map(([side, pair]) => (
                 <div key={side} className="space-y-1">
                     <p className="text-xs font-medium text-gray-700">
-                        {pair ? pairLabel(pair) : `Side ${side}`} won{oneSet ? '' : ' a set'}:
+                        {tr('{x} won{x2}:', { x: pair ? pairLabel(pair) : tr('Side {side}', { side }), x2: oneSet ? '' : tr(' a set') })}
                     </p>
                     <div className="grid grid-cols-7 gap-1.5 sm:flex sm:flex-wrap">
                         {quick.map(([w, l]) => {
@@ -150,11 +151,11 @@ export default function MatchEditor({
             ))}
 
             <div className="space-y-1">
-                <label className="text-xs font-medium">Or type the score ({name('A')} first)</label>
+                <label className="text-xs font-medium">{tr('Or type the score ({name} first)', { name: name('A') })}</label>
                 <div className="flex gap-2">
                     <Input
                         inputMode="numeric"
-                        aria-label="Score"
+                        aria-label={tr('Score')}
                         placeholder={oneSet ? `${g}-4` : `${g}-4 3-${g} 10-8`}
                         value={score}
                         onChange={e => setScore(e.target.value)}
@@ -162,7 +163,7 @@ export default function MatchEditor({
                     />
                     {score && (
                         <Button type="button" variant="ghost" className="shrink-0" onClick={() => { setScore(''); setManualWinner(null); }}>
-                            Clear
+                            {tr('Clear')}
                         </Button>
                     )}
                 </div>
@@ -173,22 +174,22 @@ export default function MatchEditor({
             {ending !== 'walkover' && parsed.error && <p className="text-xs text-red-700">{parsed.error}</p>}
             {scoreLooksOff && score.trim() && (
                 <p className="text-xs text-yellow-800">
-                    {check!.problems[0]} {check!.winner ? '' : 'Choose the winner below if the match ended early (time limit), or use Retired above.'}
+                    {check!.problems[0]} {check!.winner ? '' : tr('Choose the winner below if the match ended early (time limit), or use Retired above.')}
                 </p>
             )}
 
             {hasResult && ending !== 'normal' && (
                 <p className="text-xs text-muted-foreground">
-                    {ending === 'walkover' ? 'One side did not play. The other wins without a score, and Elo does not change.' : 'Enter the score when play stopped, then choose who goes on.'}
+                    {ending === 'walkover' ? tr('One side did not play. The other wins without a score, and Elo does not change.') : tr('Enter the score when play stopped, then choose who goes on.')}
                 </p>
             )}
             {hasResult && (ending === 'walkover' || !parsed.error) && (ending === 'normal' && check?.winner ? (
                 <p className="text-sm">
-                    Winner: <strong>{(check.winner === 'A' ? pairA : pairB) ? pairLabel((check.winner === 'A' ? pairA : pairB)!) : `Side ${check.winner}`}</strong>
+                    {tr('Winner:')} <strong>{(check.winner === 'A' ? pairA : pairB) ? pairLabel((check.winner === 'A' ? pairA : pairB)!) : tr('Side {winner}', { winner: check.winner })}</strong>
                 </p>
             ) : (
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="text-xs text-muted-foreground">Winner:</span>
+                    <span className="text-xs text-muted-foreground">{tr('Winner:')}</span>
                     {([['A', pairA], ['B', pairB]] as const).map(([side, pair]) => (
                         <button
                             key={side}
@@ -199,7 +200,7 @@ export default function MatchEditor({
                                 winner === side ? 'border-green-600 bg-green-50 font-semibold text-green-800' : 'bg-white'
                             )}
                         >
-                            {pair ? pairLabel(pair) : `Side ${side}`}
+                            {pair ? pairLabel(pair) : tr('Side {side}', { side })}
                         </button>
                     ))}
                 </div>
@@ -208,21 +209,21 @@ export default function MatchEditor({
             {showSlot || slotChanged ? (
                 <div className="grid grid-cols-2 gap-3 sm:max-w-md sm:grid-cols-3">
                     <div className="space-y-1">
-                        <label className="text-xs font-medium">Date</label>
+                        <label className="text-xs font-medium">{tr('Date')}</label>
                         <Input type="date" value={date} onChange={e => e.target.value && setDate(e.target.value)} />
                     </div>
                     <div className="space-y-1">
-                        <label className="text-xs font-medium">Time</label>
+                        <label className="text-xs font-medium">{tr('Time')}</label>
                         <Input type="time" value={time} onChange={e => setTime(e.target.value)} />
                     </div>
                     <div className="space-y-1">
-                        <label className="text-xs font-medium">Court</label>
+                        <label className="text-xs font-medium">{tr('Court')}</label>
                         <Input value={court} onChange={e => setCourt(e.target.value)} />
                     </div>
                 </div>
             ) : (
                 <button type="button" className="text-xs text-muted-foreground underline" onClick={() => setShowSlot(true)}>
-                    Change time or court
+                    {tr('Change time or court')}
                 </button>
             )}
 
@@ -230,17 +231,17 @@ export default function MatchEditor({
 
             <div className="flex flex-wrap items-center gap-2">
                 <Button className="flex-1 sm:flex-none sm:min-w-[9rem]" onClick={save} disabled={busy || (!hasResult && !slotChanged) || (hasResult && ((ending !== 'walkover' && !!parsed.error) || !winner))}>
-                    {busy ? 'Saving…' : match.status === 'completed' ? 'Update result' : hasResult ? 'Save result' : 'Save time'}
+                    {busy ? tr('Saving…') : match.status === 'completed' ? tr('Update result') : hasResult ? tr('Save result') : tr('Save time')}
                 </Button>
-                <Button variant="ghost" onClick={() => onDone()}>Cancel</Button>
+                <Button variant="ghost" onClick={() => onDone()}>{tr('Cancel')}</Button>
             </div>
             <div className="flex items-center gap-3 text-xs">
                 <Link to={`/dashboard/matches/${match.match_id}`} className="text-muted-foreground underline">
-                    Match page
+                    {tr('Match page')}
                 </Link>
                 {match.status === 'completed' && (
                     <button type="button" className="ml-auto text-red-600 underline disabled:opacity-50" onClick={clear} disabled={busy}>
-                        Remove result
+                        {tr('Remove result')}
                     </button>
                 )}
             </div>

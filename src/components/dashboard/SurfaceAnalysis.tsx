@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, ResponsiveContainer } from 'recharts';
 import { BarChart3 } from 'lucide-react';
@@ -21,7 +22,7 @@ export function SurfaceAnalysis({ matchesBySurface }: SurfaceAnalysisProps) {
     const data = Object.entries(matchesBySurface)
         .map(([name, total]) => {
             const surface = name.charAt(0).toUpperCase() + name.slice(1);
-            return { surface, total, color: SURFACE_COLORS[surface] || SURFACE_COLORS.Unknown };
+            return { surface: tr(surface), total, color: SURFACE_COLORS[surface] || SURFACE_COLORS.Unknown };
         })
         .sort((a, b) => b.total - a.total);
     const allMatches = data.reduce((sum, d) => sum + d.total, 0);
@@ -32,12 +33,12 @@ export function SurfaceAnalysis({ matchesBySurface }: SurfaceAnalysisProps) {
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <BarChart3 className="h-5 w-5 text-orange-500" />
-                        Matches by Surface
+                        {tr('Matches by Surface')}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
                     <p className="text-sm text-muted-foreground text-center py-8">
-                        No surface data available
+                        {tr('No surface data available')}
                     </p>
                 </CardContent>
             </Card>
@@ -51,7 +52,7 @@ export function SurfaceAnalysis({ matchesBySurface }: SurfaceAnalysisProps) {
                 <div className="bg-card border rounded-lg p-3 shadow-lg">
                     <p className="font-medium mb-1">{data.surface}</p>
                     <p className="text-sm text-muted-foreground">
-                        {data.total} {data.total === 1 ? 'match' : 'matches'}
+                        {data.total} {data.total === 1 ? tr('match') : tr('matches')}
                     </p>
                 </div>
             );
@@ -64,7 +65,7 @@ export function SurfaceAnalysis({ matchesBySurface }: SurfaceAnalysisProps) {
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <BarChart3 className="h-5 w-5 text-orange-500" />
-                    Matches by Surface
+                    {tr('Matches by Surface')}
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -80,7 +81,7 @@ export function SurfaceAnalysis({ matchesBySurface }: SurfaceAnalysisProps) {
                             allowDecimals={false}
                             className="text-xs"
                             tick={{ fontSize: 12 }}
-                            label={{ value: 'Matches', angle: -90, position: 'insideLeft', fontSize: 12 }}
+                            label={{ value: tr('Matches'), angle: -90, position: 'insideLeft', fontSize: 12 }}
                         />
                         <Tooltip content={<CustomTooltip />} />
                         <Bar dataKey="total" radius={[4, 4, 0, 0]} maxBarSize={72} animationBegin={0} animationDuration={800}>
@@ -103,7 +104,7 @@ export function SurfaceAnalysis({ matchesBySurface }: SurfaceAnalysisProps) {
                             <div className="flex-1 min-w-0">
                                 <div className="text-xs font-medium truncate">{item.surface}</div>
                                 <div className="text-xs text-muted-foreground">
-                                    {((item.total / allMatches) * 100).toFixed(0)}% of matches
+                                    {tr('{x}% of matches', { x: ((item.total / allMatches) * 100).toFixed(0) })}
                                 </div>
                             </div>
                         </div>

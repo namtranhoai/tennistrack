@@ -6,6 +6,7 @@
  * but every call goes to our own backend at /api, which checks the session
  * cookie and the team access rules before touching PostgreSQL.
  */
+import { tr } from './i18n';
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
 
@@ -43,12 +44,12 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
         if (!res.ok) {
             return {
                 data: null as T,
-                error: new DbError(json?.message || res.statusText, json?.code ?? null, json?.details ?? null),
+                error: new DbError(tr(json?.message || res.statusText), json?.code ?? null, json?.details ?? null),
             };
         }
         return { data: (json?.data ?? null) as T, error: null };
     } catch (err) {
-        return { data: null as T, error: new DbError((err as Error).message || 'Network error') };
+        return { data: null as T, error: new DbError(tr((err as Error).message || 'Network error')) };
     }
 }
 
@@ -189,10 +190,10 @@ async function authCall(path: string, body?: unknown): Promise<{ user: AppUser |
             body: body === undefined ? undefined : JSON.stringify(body),
         });
         const json = await res.json().catch(() => null);
-        if (!res.ok) return { user: null, error: new DbError(json?.message || res.statusText, json?.code ?? null) };
+        if (!res.ok) return { user: null, error: new DbError(tr(json?.message || res.statusText), json?.code ?? null) };
         return { user: json?.user ?? null, error: null };
     } catch (err) {
-        return { user: null, error: new DbError((err as Error).message || 'Network error') };
+        return { user: null, error: new DbError(tr((err as Error).message || 'Network error')) };
     }
 }
 

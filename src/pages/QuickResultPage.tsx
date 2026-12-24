@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -40,7 +41,7 @@ function parseScore(score: string): { sets: ParsedSet[]; error: string | null } 
     const sets: ParsedSet[] = [];
     for (const part of parts) {
         const m = part.match(/^(\d{1,2})\s*[-/:]\s*(\d{1,2})(?:\((\d{1,2})\))?$/);
-        if (!m) return { sets: [], error: `Cannot read "${part}". Use a format like 6-4 3-6 10-8` };
+        if (!m) return { sets: [], error: tr('Cannot read "{part}". Use a format like 6-4 3-6 10-8', { part }) };
         sets.push({ a: parseInt(m[1], 10), b: parseInt(m[2], 10), tiebreak: m[3] ?? null });
     }
     return { sets, error: null };
@@ -73,7 +74,7 @@ export default function QuickResultPage() {
     const activeA = sideA.slice(0, slotsPerSide);
     const activeB = sideB.slice(0, slotsPerSide);
 
-    const playerName = (id: number) => players?.find(p => p.player_id === id)?.full_name || `Player ${id}`;
+    const playerName = (id: number) => players?.find(p => p.player_id === id)?.full_name || tr('Player {id}', { id });
     const slotId = (s: Slot) => (s.playerId ? parseInt(s.playerId, 10) : null);
     const slotFilled = (s: Slot) => !!s.playerId || !!s.guestName.trim();
     const slotLabel = (s: Slot) => (s.playerId ? playerName(parseInt(s.playerId, 10)) : s.guestName.trim());
@@ -101,15 +102,15 @@ export default function QuickResultPage() {
     const validation = useMemo(() => {
         const errors: string[] = [];
         const warnings: string[] = [];
-        if (![...activeA, ...activeB].every(slotFilled)) errors.push('Fill in every player (team player or guest name).');
+        if (![...activeA, ...activeB].every(slotFilled)) errors.push(tr('Fill in every player (team player or guest name).'));
         const ids = [...activeA, ...activeB].map(slotId).filter((x): x is number => x != null);
-        if (new Set(ids).size !== ids.length) errors.push('The same player is selected twice.');
-        if (!activeA.some(s => s.playerId) && !activeB.some(s => s.playerId)) errors.push('At least one team player is needed.');
-        if (!effectiveWinner) errors.push('Enter the score or tap the side that won.');
-        if (!date) errors.push('Choose a date.');
+        if (new Set(ids).size !== ids.length) errors.push(tr('The same player is selected twice.'));
+        if (!activeA.some(s => s.playerId) && !activeB.some(s => s.playerId)) errors.push(tr('At least one team player is needed.'));
+        if (!effectiveWinner) errors.push(tr('Enter the score or tap the side that won.'));
+        if (!date) errors.push(tr('Choose a date.'));
         if (parsed.error) errors.push(parsed.error);
         if (winner && scoreWinner && scoreWinner !== winner) {
-            warnings.push('The score suggests the other side won. Score is read from side A\'s point of view.');
+            warnings.push(tr('The score suggests the other side won. Score is read from side A\'s point of view.'));
         }
         return { errors, warnings };
     }, [activeA, activeB, effectiveWinner, winner, scoreWinner, date, parsed]);
@@ -145,7 +146,7 @@ export default function QuickResultPage() {
         const toPlayers = (slots: Slot[], side: Side) =>
             slots.map((s, i) => ({
                 player_id: slotId(s),
-                display_name: slotLabel(s) || (side === 'A' ? `Player ${i + 1}` : `Opponent ${i + 1}`),
+                display_name: slotLabel(s) || (side === 'A' ? tr('Player {x}', { x: i + 1 }) : tr('Opponent {x}', { x: i + 1 })),
                 side,
                 role: side === 'A' ? (i === 0 ? 'player' : 'partner') : `opponent_${i + 1}`,
                 is_tracked: side === 'A',
@@ -182,28 +183,28 @@ export default function QuickResultPage() {
             },
             {
                 onSuccess: () => navigate('/dashboard/rankings'),
-                onError: (err: any) => setSubmitError(err?.message || 'Failed to save the result'),
+                onError: (err: any) => setSubmitError(err?.message || tr('Failed to save the result')),
             }
         );
     };
 
     const sideName = (side: Side) => {
         const names = (side === 'A' ? activeA : activeB).filter(slotFilled).map(slotLabel);
-        return names.length ? names.join(' & ') : `Side ${side}`;
+        return names.length ? names.join(' & ') : tr('Side {side}', { side });
     };
     const quickSets: [number, number][] = [[6, 0], [6, 1], [6, 2], [6, 3], [6, 4], [7, 5], [7, 6]];
 
     return (
         <div className="max-w-3xl mx-auto space-y-4 sm:space-y-6 pb-32 lg:pb-12">
             <div className="flex items-center gap-2 sm:gap-4">
-                <Button variant="ghost" size="icon" className="-ml-2 shrink-0" aria-label="Back" onClick={() => navigate(-1)}>
+                <Button variant="ghost" size="icon" className="-ml-2 shrink-0" aria-label={tr('Back')} onClick={() => navigate(-1)}>
                     <ArrowLeft className="h-5 w-5" />
                 </Button>
                 <div>
                     <h2 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2">
-                        <Zap className="h-6 w-6 sm:h-7 sm:w-7 text-[#a3cf08]" /> Quick Result
+                        <Zap className="h-6 w-6 sm:h-7 sm:w-7 text-[#a3cf08]" /> {tr('Quick Result')}
                     </h2>
-                    <p className="text-sm text-muted-foreground">Players, score, save. Elo updates automatically.</p>
+                    <p className="text-sm text-muted-foreground">{tr('Players, score, save. Elo updates automatically.')}</p>
                 </div>
             </div>
 
@@ -211,7 +212,7 @@ export default function QuickResultPage() {
             <div className="grid grid-cols-2 gap-1 rounded-lg bg-gray-200/70 p-1">
                 {(['singles', 'doubles'] as Format[]).map(f => (
                     <button
-                        key={f}
+                        key={tr(f)}
                         type="button"
                         onClick={() => setFormat(f)}
                         className={cn(
@@ -219,7 +220,7 @@ export default function QuickResultPage() {
                             format === f ? 'bg-white text-[#132d24] shadow-sm' : 'text-gray-600'
                         )}
                     >
-                        {f}
+                        {tr(f)}
                     </button>
                 ))}
             </div>
@@ -239,7 +240,7 @@ export default function QuickResultPage() {
                             )}
                         >
                             <div className="flex items-center justify-between gap-2">
-                                <span className="text-sm font-semibold text-gray-700">{side === 'A' ? 'Side A' : 'Side B'}</span>
+                                <span className="text-sm font-semibold text-gray-700">{side === 'A' ? tr('Side A') : tr('Side B')}</span>
                                 <button
                                     type="button"
                                     onClick={() => setWinner(winner === side ? null : side)}
@@ -250,7 +251,7 @@ export default function QuickResultPage() {
                                     )}
                                 >
                                     <Trophy className={cn('h-4 w-4', isWinner && 'text-[#a3cf08]')} />
-                                    {isWinner ? 'Won' : 'Won?'}
+                                    {isWinner ? tr('Won') : tr('Won?')}
                                 </button>
                             </div>
                             {slots.map((slot, i) => (
@@ -259,7 +260,7 @@ export default function QuickResultPage() {
                                     slot={slot}
                                     players={players || []}
                                     taken={takenIds}
-                                    placeholder={i === 0 ? 'Select player…' : 'Select partner…'}
+                                    placeholder={i === 0 ? tr('Select player…') : tr('Select partner…')}
                                     onChange={patch => updateSlot(side, i, patch)}
                                 />
                             ))}
@@ -272,14 +273,14 @@ export default function QuickResultPage() {
             <Card>
                 <CardContent className="pt-4 sm:pt-6 space-y-3">
                     <div className="flex items-baseline justify-between gap-2">
-                        <label htmlFor="qr-score" className="text-sm font-medium">Score <span className="font-normal text-muted-foreground">(side A first)</span></label>
+                        <label htmlFor="qr-score" className="text-sm font-medium">{tr('Score')} <span className="font-normal text-muted-foreground">{tr('(side A first)')}</span></label>
                         {score && (
-                            <button type="button" className="text-xs text-muted-foreground underline" onClick={() => setScore('')}>Clear</button>
+                            <button type="button" className="text-xs text-muted-foreground underline" onClick={() => setScore('')}>{tr('Clear')}</button>
                         )}
                     </div>
                     <Input id="qr-score" inputMode="text" placeholder="6-4 3-6 10-8" value={score} onChange={e => setScore(e.target.value)} />
                     <div className="space-y-1.5">
-                        <p className="text-xs text-muted-foreground">Or tap to add a set. Side A won:</p>
+                        <p className="text-xs text-muted-foreground">{tr('Or tap to add a set. Side A won:')}</p>
                         <div className="grid grid-cols-7 gap-1.5 sm:flex sm:flex-wrap">
                             {quickSets.map(([w, l]) => (
                                 <button key={`a${w}${l}`} type="button" onClick={() => addSet(w, l)} className="h-10 sm:min-w-[3rem] rounded-md border bg-white px-1 sm:px-2 text-sm font-semibold tabular-nums active:bg-gray-100">
@@ -287,7 +288,7 @@ export default function QuickResultPage() {
                                 </button>
                             ))}
                         </div>
-                        <p className="text-xs text-muted-foreground">Side B won:</p>
+                        <p className="text-xs text-muted-foreground">{tr('Side B won:')}</p>
                         <div className="grid grid-cols-7 gap-1.5 sm:flex sm:flex-wrap">
                             {quickSets.map(([w, l]) => (
                                 <button key={`b${w}${l}`} type="button" onClick={() => addSet(l, w)} className="h-10 sm:min-w-[3rem] rounded-md border bg-white px-1 sm:px-2 text-sm font-semibold tabular-nums text-gray-600 active:bg-gray-100">
@@ -298,8 +299,8 @@ export default function QuickResultPage() {
                     </div>
                     {parsed.sets.length > 0 && !parsed.error && (
                         <p className="text-sm">
-                            {parsed.sets.length} set{parsed.sets.length > 1 ? 's' : ''}
-                            {scoreWinner && <> · <strong>{sideName(scoreWinner)}</strong> won</>}
+                            {tr('{n} set{x}', { n: parsed.sets.length, x: parsed.sets.length > 1 ? 's' : '' })}
+                            {scoreWinner && <> · <strong>{sideName(scoreWinner)}</strong> {tr('won')}</>}
                         </p>
                     )}
                     {parsed.error && <p className="text-sm text-red-700">{parsed.error}</p>}
@@ -309,31 +310,31 @@ export default function QuickResultPage() {
             {/* Details */}
             <details className="group rounded-xl border bg-white">
                 <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm">
-                    <span className="font-medium">Date, venue, surface</span>
+                    <span className="font-medium">{tr('Date, venue, surface')}</span>
                     <span className="text-muted-foreground">
-                        {date === toISODate(new Date()) ? 'Today' : date} · <span className="capitalize">{surface}</span>{venue ? ` · ${venue}` : ''}
+                        {date === toISODate(new Date()) ? tr('Today') : date} · <span className="capitalize">{tr(surface)}</span>{venue ? ` · ${venue}` : ''}
                     </span>
                 </summary>
                 <div className="grid gap-4 border-t p-4 sm:grid-cols-3">
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Date</label>
+                        <label className="text-sm font-medium">{tr('Date')}</label>
                         <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Venue</label>
-                        <Input placeholder="Court / club" value={venue} onChange={e => setVenue(e.target.value)} />
+                        <label className="text-sm font-medium">{tr('Venue')}</label>
+                        <Input placeholder={tr('Court / club')} value={venue} onChange={e => setVenue(e.target.value)} />
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Surface</label>
+                        <label className="text-sm font-medium">{tr('Surface')}</label>
                         <select
                             value={surface}
                             onChange={e => setSurface(e.target.value)}
                             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                         >
-                            <option value="hard">Hard</option>
-                            <option value="clay">Clay</option>
-                            <option value="grass">Grass</option>
-                            <option value="carpet">Carpet</option>
+                            <option value="hard">{tr('Hard')}</option>
+                            <option value="clay">{tr('Clay')}</option>
+                            <option value="grass">{tr('Grass')}</option>
+                            <option value="carpet">{tr('Carpet')}</option>
                         </select>
                     </div>
                 </div>
@@ -342,13 +343,13 @@ export default function QuickResultPage() {
             {/* Elo preview */}
             <Card>
                 <CardHeader className="pb-2">
-                    <CardTitle className="text-base">Elo preview</CardTitle>
+                    <CardTitle className="text-base">{tr('Elo preview')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                     {!preview ? (
-                        <p className="text-sm text-muted-foreground">Pick the players and the score to see how ratings will change.</p>
+                        <p className="text-sm text-muted-foreground">{tr('Pick the players and the score to see how ratings will change.')}</p>
                     ) : preview.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No team players in this match, so no rating changes.</p>
+                        <p className="text-sm text-muted-foreground">{tr('No team players in this match, so no rating changes.')}</p>
                     ) : (
                         <div className="divide-y">
                             {preview.map(e => (
@@ -356,7 +357,7 @@ export default function QuickResultPage() {
                                     <span className="font-medium min-w-0">
                                         {playerName(e.player_id)}
                                         <span className={cn('ml-2 text-xs', e.result === 'win' ? 'text-green-600' : 'text-red-600')}>
-                                            {e.result === 'win' ? 'W' : 'L'}
+                                            {e.result === 'win' ? tr('W') : tr('L')}
                                         </span>
                                     </span>
                                     <span className="shrink-0 tabular-nums">
@@ -367,8 +368,8 @@ export default function QuickResultPage() {
                             ))}
                             {[...activeA, ...activeB].filter(s => !s.playerId && s.guestName.trim()).map((s, i) => (
                                 <div key={`g${i}`} className="flex items-center justify-between py-2 text-sm text-muted-foreground">
-                                    <span>{s.guestName.trim()} (guest)</span>
-                                    <span>not rated</span>
+                                    <span>{tr('{guestName} (guest)', { guestName: s.guestName.trim() })}</span>
+                                    <span>{tr('not rated')}</span>
                                 </div>
                             ))}
                         </div>
@@ -387,10 +388,10 @@ export default function QuickResultPage() {
             <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t bg-white/95 px-4 py-3 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0">
                 <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
                     <p className={cn('text-xs leading-snug', validation.errors.length ? 'text-muted-foreground' : 'text-green-700 font-medium')}>
-                        {validation.errors[0] || `Ready: ${sideName(effectiveWinner!)} won${score.trim() ? ` ${score.trim()}` : ''}.`}
+                        {validation.errors[0] || tr('Ready: {sideName} won{x}.', { sideName: sideName(effectiveWinner!), x: score.trim() ? ` ${score.trim()}` : '' })}
                     </p>
                     <Button size="lg" className="shrink-0 px-6" onClick={handleSubmit} disabled={validation.errors.length > 0 || createMatch.isPending}>
-                        {createMatch.isPending ? 'Saving…' : 'Save result'}
+                        {createMatch.isPending ? tr('Saving…') : tr('Save result')}
                     </Button>
                 </div>
             </div>

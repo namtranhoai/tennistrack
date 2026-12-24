@@ -1,3 +1,4 @@
+import { dateLocale, tr } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/utils';
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -28,17 +29,17 @@ export default function LiveMatchControlPage() {
     const tabs: Tab[] = [
         {
             id: 'match',
-            label: 'Match',
+            label: tr('Match'),
             icon: '📋',
         },
         {
             id: 'sets',
-            label: 'Sets',
+            label: tr('Sets'),
             icon: '🎾',
         },
         {
             id: 'stats',
-            label: 'Stats',
+            label: tr('Stats'),
             icon: '📊',
         },
     ];
@@ -49,7 +50,7 @@ export default function LiveMatchControlPage() {
                 <div className="flex items-center justify-center h-64">
                     <div className="text-center">
                         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
-                        <p className="text-gray-600">Loading match...</p>
+                        <p className="text-gray-600">{tr('Loading match...')}</p>
                     </div>
                 </div>
             </div>
@@ -60,12 +61,12 @@ export default function LiveMatchControlPage() {
         return (
             <div className="max-w-7xl mx-auto p-6">
                 <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                    <p className="text-red-800">{match ? 'Only the person who entered this match or a team admin can track it.' : `Error loading match: ${error?.message || 'Match not found'}`}</p>
+                    <p className="text-red-800">{match ? tr('Only the person who entered this match or a team admin can track it.') : tr('Error loading match: {message}', { message: error?.message || tr('Match not found') })}</p>
                     <button
                         onClick={() => navigate('/dashboard/live')}
                         className="mt-4 text-red-600 hover:text-red-800 font-medium"
                     >
-                        ← Back to Live Matches
+                        {tr('← Back to Live Matches')}
                     </button>
                 </div>
             </div>
@@ -86,23 +87,23 @@ export default function LiveMatchControlPage() {
                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                         </svg>
-                        <span className="text-sm sm:text-base">Back</span>
+                        <span className="text-sm sm:text-base">{tr('Back')}</span>
                     </button>
 
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
                         <div>
                             <h1 className="text-lg sm:text-2xl font-bold text-gray-900 mb-1">{matchName}</h1>
                             <div className="flex flex-wrap gap-2 sm:gap-3 text-xs sm:text-sm text-gray-600">
-                                <span className="font-medium">{match.format === 'singles' ? 'Singles' : 'Doubles'}</span>
+                                <span className="font-medium">{match.format === 'singles' ? tr('Singles') : tr('Doubles')}</span>
                                 <span className="hidden sm:inline">•</span>
-                                <span>{match.surface}</span>
+                                <span>{tr(match.surface)}</span>
                                 <span className="hidden sm:inline">•</span>
-                                <span>{parseLocalDate(match.match_date).toLocaleDateString()}</span>
+                                <span>{parseLocalDate(match.match_date).toLocaleDateString(dateLocale)}</span>
                             </div>
                         </div>
                         <div>
                             <span className="inline-block px-3 py-1 sm:px-4 sm:py-2 rounded-full text-xs sm:text-sm font-medium bg-green-100 text-green-800">
-                                Live
+                                {tr('Live')}
                             </span>
                         </div>
                     </div>

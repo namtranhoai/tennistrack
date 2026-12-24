@@ -1,3 +1,5 @@
+import { LanguageSelect } from '@/components/layout/LanguageSelect';
+import { tr } from '@/lib/i18n';
 import { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { usePublicPlayerProfile } from '@/hooks/usePlayerProfile';
@@ -17,13 +19,13 @@ export default function PublicPlayerPage() {
         return () => { document.title = before; };
     }, [name]);
 
-    if (isLoading) return <div className="min-h-screen grid place-items-center text-muted-foreground">Loading…</div>;
+    if (isLoading) return <div className="min-h-screen grid place-items-center text-muted-foreground">{tr('Loading…')}</div>;
     if (error || !profile) {
         return (
             <div className="min-h-screen grid place-items-center p-6 text-center">
                 <div className="space-y-2">
-                    <p className="text-lg font-semibold">This link does not work</p>
-                    <p className="text-sm text-muted-foreground">The player may have stopped sharing their profile.</p>
+                    <p className="text-lg font-semibold">{tr('This link does not work')}</p>
+                    <p className="text-sm text-muted-foreground">{tr('The player may have stopped sharing their profile.')}</p>
                 </div>
             </div>
         );
@@ -36,8 +38,9 @@ export default function PublicPlayerPage() {
                 <ProfileBody profile={profile} linked={false} />
                 <footer className="py-6 text-center text-xs text-muted-foreground">
                     <a href="/" className="inline-flex items-center gap-2 hover:underline">
-                        <img src="/logo.png" alt="" className="h-6" />Tracked with TennisTrack
+                        <img src="/logo.png" alt="" className="h-6" />{tr('Tracked with TennisTrack')}
                     </a>
+                    <LanguageSelect className="mt-3 flex justify-center" />
                 </footer>
             </main>
         </div>

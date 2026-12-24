@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { EventCounters } from '../../types/live';
 
 interface EventTapBarProps {
@@ -18,17 +19,17 @@ export default function EventTapBar({
     setNumber
 }: EventTapBarProps) {
     const events = [
-        { key: 'fhWinners' as keyof EventCounters, label: 'FH Winner', color: 'green' },
-        { key: 'bhWinners' as keyof EventCounters, label: 'BH Winner', color: 'green' },
-        { key: 'fhUnforcedErrors' as keyof EventCounters, label: 'FH Unforced Error', color: 'red' },
-        { key: 'bhUnforcedErrors' as keyof EventCounters, label: 'BH Unforced Error', color: 'red' },
-        { key: 'aces' as keyof EventCounters, label: 'Ace', color: 'green' },
-        { key: 'doubleFaults' as keyof EventCounters, label: 'Double Fault', color: 'red' },
-        { key: 'netErrors' as keyof EventCounters, label: 'Net Error', color: 'red' },
-        { key: 'longRalliesWon' as keyof EventCounters, label: 'Long Rally Won', color: 'blue' },
-        { key: 'longRalliesLost' as keyof EventCounters, label: 'Long Rally Lost', color: 'orange' },
-        { key: 'volleyWinners' as keyof EventCounters, label: 'Volley Winner', color: 'green' },
-        { key: 'volleyErrors' as keyof EventCounters, label: 'Volley Error', color: 'red' },
+        { key: 'fhWinners' as keyof EventCounters, label: tr('FH Winner'), color: 'green' },
+        { key: 'bhWinners' as keyof EventCounters, label: tr('BH Winner'), color: 'green' },
+        { key: 'fhUnforcedErrors' as keyof EventCounters, label: tr('FH Unforced Error'), color: 'red' },
+        { key: 'bhUnforcedErrors' as keyof EventCounters, label: tr('BH Unforced Error'), color: 'red' },
+        { key: 'aces' as keyof EventCounters, label: tr('Ace'), color: 'green' },
+        { key: 'doubleFaults' as keyof EventCounters, label: tr('Double Fault'), color: 'red' },
+        { key: 'netErrors' as keyof EventCounters, label: tr('Net Error'), color: 'red' },
+        { key: 'longRalliesWon' as keyof EventCounters, label: tr('Long Rally Won'), color: 'blue' },
+        { key: 'longRalliesLost' as keyof EventCounters, label: tr('Long Rally Lost'), color: 'orange' },
+        { key: 'volleyWinners' as keyof EventCounters, label: tr('Volley Winner'), color: 'green' },
+        { key: 'volleyErrors' as keyof EventCounters, label: tr('Volley Error'), color: 'red' },
     ];
 
     const getColorClasses = (color: string) => {
@@ -54,7 +55,7 @@ export default function EventTapBar({
                         {playerAvatar ? (
                             <img
                                 src={playerAvatar}
-                                alt={playerName || 'Player'}
+                                alt={playerName || tr('Player')}
                                 className="w-12 h-12 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-green-500"
                             />
                         ) : (
@@ -69,16 +70,16 @@ export default function EventTapBar({
                     {/* Player Name & Set Info */}
                     <div className="flex-1 min-w-0">
                         <h3 className="text-base sm:text-lg font-bold text-gray-900 truncate">
-                            {playerName || 'Unknown Player'}
+                            {playerName || tr('Unknown Player')}
                         </h3>
                         <div className="flex items-center gap-2 mt-1">
                             {setNumber && (
                                 <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
-                                    Set {setNumber}
+                                    {tr('Set {setNumber}', { setNumber })}
                                 </span>
                             )}
                             <span className="text-xs sm:text-sm text-gray-600">
-                                Live Tracking
+                                {tr('Live Tracking')}
                             </span>
                         </div>
                     </div>
@@ -87,12 +88,12 @@ export default function EventTapBar({
                     <div className="flex-shrink-0">
                         <div className="flex items-center gap-2">
                             <div className="w-2 h-2 sm:w-3 sm:h-3 bg-green-500 rounded-full animate-pulse"></div>
-                            <span className="text-xs sm:text-sm font-medium text-green-600">LIVE</span>
+                            <span className="text-xs sm:text-sm font-medium text-green-600">{tr('LIVE')}</span>
                         </div>
                     </div>
                 </div>
                 <p className="text-xs sm:text-sm text-gray-600 mt-3">
-                    Tap +/− to record events (auto-saves when switching players)
+                    {tr('Tap +/− to record events (auto-saves when switching players)')}
                 </p>
             </div>
 
@@ -119,7 +120,7 @@ export default function EventTapBar({
                                     onClick={() => onDecrement(event.key)}
                                     disabled={!canDecrement}
                                     className="w-12 h-12 flex items-center justify-center rounded-lg bg-gray-200 text-gray-700 font-bold text-xl disabled:opacity-30 disabled:cursor-not-allowed hover:bg-gray-300 active:bg-gray-400 transition-colors touch-manipulation"
-                                    aria-label={`Decrease ${event.label}`}
+                                    aria-label={tr('Decrease {label}', { label: event.label })}
                                 >
                                     −
                                 </button>
@@ -133,7 +134,7 @@ export default function EventTapBar({
                                 <button
                                     onClick={() => onIncrement(event.key)}
                                     className="w-12 h-12 flex items-center justify-center rounded-lg bg-green-600 text-white font-bold text-xl hover:bg-green-700 active:bg-green-800 transition-colors touch-manipulation"
-                                    aria-label={`Increase ${event.label}`}
+                                    aria-label={tr('Increase {label}', { label: event.label })}
                                 >
                                     +
                                 </button>
@@ -147,16 +148,16 @@ export default function EventTapBar({
             <div className="sticky bottom-0 bg-white border-t-2 border-gray-200 pt-4 -mx-4 -mb-4 px-4 pb-4 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6">
                 <div className="grid grid-cols-2 gap-4 text-sm sm:text-base">
                     <div className="bg-green-50 p-3 rounded-lg border border-green-200">
-                        <div className="text-green-600 text-xs font-medium mb-1">Total Winners</div>
+                        <div className="text-green-600 text-xs font-medium mb-1">{tr('Total Winners')}</div>
                         <div className="text-2xl font-bold text-green-700">{totalWinners}</div>
                     </div>
                     <div className="bg-red-50 p-3 rounded-lg border border-red-200">
-                        <div className="text-red-600 text-xs font-medium mb-1">Total Errors</div>
+                        <div className="text-red-600 text-xs font-medium mb-1">{tr('Total Errors')}</div>
                         <div className="text-2xl font-bold text-red-700">{totalErrors}</div>
                     </div>
                 </div>
                 <div className="mt-3 text-xs text-gray-500 text-center">
-                    Auto-saves when switching players
+                    {tr('Auto-saves when switching players')}
                 </div>
             </div>
         </div>

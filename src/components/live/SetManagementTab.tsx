@@ -1,3 +1,4 @@
+import { dateLocale, tr } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { db } from '../../lib/db';
@@ -18,8 +19,8 @@ export default function SetManagementTab({ match, selectedSetId, onSelectSet }: 
         <div className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6">
             {/* Header */}
             <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
-                <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-2">Set Management</h2>
-                <p className="text-sm sm:text-base text-gray-600">Create and manage sets for this match</p>
+                <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-2">{tr('Set Management')}</h2>
+                <p className="text-sm sm:text-base text-gray-600">{tr('Create and manage sets for this match')}</p>
             </div>
 
             {/* Set Selector */}
@@ -34,7 +35,7 @@ export default function SetManagementTab({ match, selectedSetId, onSelectSet }: 
             {sets.length === 0 && (
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 sm:p-6 text-center">
                     <p className="text-blue-800 font-medium text-sm sm:text-base">
-                        Click "Create New Set" above to start tracking
+                        {tr('Click "Create New Set" above to start tracking')}
                     </p>
                 </div>
             )}
@@ -145,22 +146,22 @@ function SetEditor({ matchId, selectedSet }: { matchId: number; selectedSet: Set
     return (
         <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 space-y-4 sm:space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <h3 className="text-base sm:text-lg font-semibold text-gray-900">Quick Update</h3>
+                <h3 className="text-base sm:text-lg font-semibold text-gray-900">{tr('Quick Update')}</h3>
                 <span className={`px-3 py-1 rounded-full text-xs sm:text-sm font-medium ${isCompleted ? 'bg-blue-100 text-blue-700' :
                     isInProgress ? 'bg-green-100 text-green-700' :
                         'bg-gray-100 text-gray-700'
                     }`}>
-                    {isCompleted ? 'Completed' : isInProgress ? 'In Progress' : 'Not Started'}
+                    {isCompleted ? tr('Completed') : isInProgress ? tr('In Progress') : tr('Not Started')}
                 </span>
             </div>
 
             {/* Games Score Controls - Responsive */}
             <div className="bg-gray-50 rounded-lg p-4 sm:p-6">
-                <div className="text-sm sm:text-base text-gray-600 mb-4">Games Score</div>
+                <div className="text-sm sm:text-base text-gray-600 mb-4">{tr('Games Score')}</div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                     {/* Side A */}
                     <div>
-                        <div className="text-xs sm:text-sm text-gray-500 mb-2">Side A</div>
+                        <div className="text-xs sm:text-sm text-gray-500 mb-2">{tr('Side A')}</div>
                         <div className="flex items-center gap-3 sm:gap-4">
                             <button
                                 onClick={() => handleGamesChange('A', -1)}
@@ -186,7 +187,7 @@ function SetEditor({ matchId, selectedSet }: { matchId: number; selectedSet: Set
 
                     {/* Side B */}
                     <div>
-                        <div className="text-xs sm:text-sm text-gray-500 mb-2">Side B</div>
+                        <div className="text-xs sm:text-sm text-gray-500 mb-2">{tr('Side B')}</div>
                         <div className="flex items-center gap-3 sm:gap-4">
                             <button
                                 onClick={() => handleGamesChange('B', -1)}
@@ -222,7 +223,7 @@ function SetEditor({ matchId, selectedSet }: { matchId: number; selectedSet: Set
                             onChange={(e) => setTiebreakPlayed(e.target.checked)}
                             className="w-5 h-5 sm:w-6 sm:h-6 rounded border-gray-300 text-green-600 focus:ring-green-500"
                         />
-                        <span className="text-sm sm:text-base font-medium text-gray-700">Tiebreak Played</span>
+                        <span className="text-sm sm:text-base font-medium text-gray-700">{tr('Tiebreak Played')}</span>
                     </label>
 
                     {tiebreakPlayed && (
@@ -245,7 +246,7 @@ function SetEditor({ matchId, selectedSet }: { matchId: number; selectedSet: Set
                         disabled={startSetMutation.isPending}
                         className="flex-1 bg-green-600 text-white px-4 sm:px-6 py-3 rounded-lg hover:bg-green-700 disabled:opacity-50 font-medium text-sm sm:text-base touch-manipulation transition-colors"
                     >
-                        {startSetMutation.isPending ? 'Starting...' : 'Start Set'}
+                        {startSetMutation.isPending ? tr('Starting...') : tr('Start Set')}
                     </button>
                 )}
 
@@ -255,7 +256,7 @@ function SetEditor({ matchId, selectedSet }: { matchId: number; selectedSet: Set
                         disabled={completeSetMutation.isPending}
                         className="flex-1 bg-blue-600 text-white px-4 sm:px-6 py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50 font-medium text-sm sm:text-base touch-manipulation transition-colors"
                     >
-                        {completeSetMutation.isPending ? 'Completing...' : 'Complete Set'}
+                        {completeSetMutation.isPending ? tr('Completing...') : tr('Complete Set')}
                     </button>
                 )}
             </div>
@@ -265,17 +266,17 @@ function SetEditor({ matchId, selectedSet }: { matchId: number; selectedSet: Set
                 <div className="border-t border-gray-200 pt-4 space-y-2 text-sm sm:text-base">
                     {selectedSet.started_at && (
                         <div className="flex items-center justify-between">
-                            <span className="text-gray-600">Started:</span>
+                            <span className="text-gray-600">{tr('Started:')}</span>
                             <span className="text-gray-900 font-medium">
-                                {new Date(selectedSet.started_at).toLocaleTimeString()}
+                                {new Date(selectedSet.started_at).toLocaleTimeString(dateLocale)}
                             </span>
                         </div>
                     )}
                     {selectedSet.completed_at && (
                         <div className="flex items-center justify-between">
-                            <span className="text-gray-600">Completed:</span>
+                            <span className="text-gray-600">{tr('Completed:')}</span>
                             <span className="text-gray-900 font-medium">
-                                {new Date(selectedSet.completed_at).toLocaleTimeString()}
+                                {new Date(selectedSet.completed_at).toLocaleTimeString(dateLocale)}
                             </span>
                         </div>
                     )}

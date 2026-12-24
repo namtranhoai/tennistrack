@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 import { Users } from 'lucide-react';
@@ -9,8 +10,8 @@ interface MatchTypeDistributionProps {
 
 export function MatchTypeDistribution({ singles, doubles }: MatchTypeDistributionProps) {
     const data = [
-        { name: 'Singles', value: singles, color: '#3b82f6' }, // blue
-        { name: 'Doubles', value: doubles, color: '#8b5cf6' }, // purple
+        { name: tr('Singles'), value: singles, color: '#3b82f6' }, // blue
+        { name: tr('Doubles'), value: doubles, color: '#8b5cf6' }, // purple
     ];
 
     const total = singles + doubles;
@@ -21,12 +22,12 @@ export function MatchTypeDistribution({ singles, doubles }: MatchTypeDistributio
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <Users className="h-5 w-5 text-blue-500" />
-                        Match Type Distribution
+                        {tr('Match Type Distribution')}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
                     <p className="text-sm text-muted-foreground text-center py-8">
-                        No matches recorded yet
+                        {tr('No matches recorded yet')}
                     </p>
                 </CardContent>
             </Card>
@@ -41,7 +42,7 @@ export function MatchTypeDistribution({ singles, doubles }: MatchTypeDistributio
                 <div className="bg-card border rounded-lg p-3 shadow-lg">
                     <p className="font-medium">{data.name}</p>
                     <p className="text-sm text-muted-foreground">
-                        {data.value} matches ({percentage}%)
+                        {data.value} {tr('matches ({percentage}%)', { percentage })}
                     </p>
                 </div>
             );
@@ -54,7 +55,7 @@ export function MatchTypeDistribution({ singles, doubles }: MatchTypeDistributio
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <Users className="h-5 w-5 text-blue-500" />
-                    Match Type Distribution
+                    {tr('Match Type Distribution')}
                 </CardTitle>
             </CardHeader>
             <CardContent>

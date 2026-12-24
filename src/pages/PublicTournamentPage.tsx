@@ -1,3 +1,5 @@
+import { LanguageSelect } from '@/components/layout/LanguageSelect';
+import { dateLocale, tr } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { CalendarDays, MapPin, RefreshCw, Trophy } from 'lucide-react';
@@ -29,13 +31,13 @@ export default function PublicTournamentPage() {
         return () => { document.title = before; };
     }, [name]);
 
-    if (isLoading) return <div className="min-h-screen grid place-items-center text-muted-foreground">Loading…</div>;
+    if (isLoading) return <div className="min-h-screen grid place-items-center text-muted-foreground">{tr('Loading…')}</div>;
     if (error || !bundle) {
         return (
             <div className="min-h-screen grid place-items-center p-6 text-center">
                 <div className="space-y-2">
-                    <p className="text-lg font-semibold">This link does not work</p>
-                    <p className="text-sm text-muted-foreground">The organiser may have turned it off. Ask them for a new link.</p>
+                    <p className="text-lg font-semibold">{tr('This link does not work')}</p>
+                    <p className="text-sm text-muted-foreground">{tr('The organiser may have turned it off. Ask them for a new link.')}</p>
                 </div>
             </div>
         );
@@ -60,7 +62,7 @@ export default function PublicTournamentPage() {
         <div className="min-h-screen bg-gray-50">
             <header className="bg-[#132d24] text-white pt-[env(safe-area-inset-top)]">
                 <div className="max-w-3xl mx-auto px-4 py-5 space-y-2">
-                    {t.poster_url && <PosterImage url={t.poster_url} alt={`Poster: ${t.name}`} className="mb-3 rounded-lg bg-black/20 [&_img]:max-h-[45vh]" />}
+                    {t.poster_url && <PosterImage url={t.poster_url} alt={tr('Poster: {name}', { name: t.name })} className="mb-3 rounded-lg bg-black/20 [&_img]:max-h-[45vh]" />}
                     <h1 className="text-2xl font-bold leading-tight">
                         <Trophy className="inline h-6 w-6 mr-2 -mt-1 text-[#a3cf08]" />{t.name}
                     </h1>
@@ -70,13 +72,13 @@ export default function PublicTournamentPage() {
                         {bundle.events.length === 1 && <span>{describeScoring(normalizeScoring(bundle.events[0].scoring))}</span>}
                     </div>
                     {t.notes && <p className="rounded-md bg-white/10 px-3 py-2 text-sm text-white/90">{t.notes}</p>}
-                    {canRegister && t.registration_deadline && <p className="text-sm text-[#a3cf08]">Register by {deadlineLabel(t.registration_deadline)}</p>}
+                    {canRegister && t.registration_deadline && <p className="text-sm text-[#a3cf08]">{tr('Register by {deadlineLabel}', { deadlineLabel: deadlineLabel(t.registration_deadline) })}</p>}
                     <div className={cn('pt-1', !drawn && 'hidden')}>
                         <div className="flex justify-between text-xs text-white/70">
-                            <span>{done} of {bundle.matches.length} matches played</span>
-                            <button onClick={() => refetch()} className="inline-flex items-center gap-1" title="Updates every 30 seconds">
+                            <span>{tr('{done} of {n} matches played', { done, n: bundle.matches.length })}</span>
+                            <button onClick={() => refetch()} className="inline-flex items-center gap-1" title={tr('Updates every 30 seconds')}>
                                 <RefreshCw className={cn('h-3.5 w-3.5', isFetching && 'animate-spin')} />
-                                {new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                {new Date(dataUpdatedAt).toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })}
                             </button>
                         </div>
                         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/15">
@@ -99,7 +101,7 @@ export default function PublicTournamentPage() {
                                     tab === key ? 'bg-white text-[#132d24] shadow-sm' : 'text-gray-600'
                                 )}
                             >
-                                {key}
+                                {tr(key)}
                             </button>
                         ))}
                     </div>
@@ -128,6 +130,7 @@ export default function PublicTournamentPage() {
                         {event && <EventResults bundle={bundle} event={event} />}
                     </>
                 )}
+                <LanguageSelect className="flex justify-center pt-4 text-gray-600 print:hidden" />
             </main>
         </div>
     );

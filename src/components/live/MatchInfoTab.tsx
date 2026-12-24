@@ -1,3 +1,4 @@
+import { dateLocale, tr } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/utils';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -25,7 +26,7 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
     };
 
     const getMatchScore = () => {
-        if (!match.sets || match.sets.length === 0) return 'No sets played';
+        if (!match.sets || match.sets.length === 0) return tr('No sets played');
 
         return match.sets.map((set: Tables<'sets'>) => {
             const sideAGames = set.games_side_a || 0;
@@ -103,19 +104,19 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
         <div className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6">
             {/* Match Header */}
             <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
-                <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-4">Match Information</h2>
+                <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-4">{tr('Match Information')}</h2>
 
                 {/* Players */}
                 <div className="space-y-3 mb-6">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                        <span className="text-sm text-gray-600">Side A:</span>
+                        <span className="text-sm text-gray-600">{tr('Side A:')}</span>
                         <span className="font-semibold text-gray-900 text-base sm:text-lg">{formatPlayerNames(sideAPlayers)}</span>
                     </div>
                     <div className="flex items-center justify-center text-xl sm:text-2xl font-bold text-gray-400">
-                        vs
+                        {tr('vs')}
                     </div>
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                        <span className="text-sm text-gray-600">Side B:</span>
+                        <span className="text-sm text-gray-600">{tr('Side B:')}</span>
                         <span className="font-semibold text-gray-900 text-base sm:text-lg">{formatPlayerNames(sideBPlayers)}</span>
                     </div>
                 </div>
@@ -123,35 +124,35 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
                 {/* Match Details - Responsive Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
                     <div>
-                        <div className="text-xs text-gray-600 mb-1">Format</div>
-                        <div className="font-medium capitalize text-sm sm:text-base">{match.format}</div>
+                        <div className="text-xs text-gray-600 mb-1">{tr('Format')}</div>
+                        <div className="font-medium capitalize text-sm sm:text-base">{tr(match.format)}</div>
                     </div>
                     <div>
-                        <div className="text-xs text-gray-600 mb-1">Surface</div>
-                        <div className="font-medium text-sm sm:text-base">{match.surface}</div>
+                        <div className="text-xs text-gray-600 mb-1">{tr('Surface')}</div>
+                        <div className="font-medium text-sm sm:text-base">{tr(match.surface)}</div>
                     </div>
                     <div>
-                        <div className="text-xs text-gray-600 mb-1">Date</div>
-                        <div className="font-medium text-sm sm:text-base">{parseLocalDate(match.match_date).toLocaleDateString()}</div>
+                        <div className="text-xs text-gray-600 mb-1">{tr('Date')}</div>
+                        <div className="font-medium text-sm sm:text-base">{parseLocalDate(match.match_date).toLocaleDateString(dateLocale)}</div>
                     </div>
                     <div className="col-span-2 lg:col-span-1">
-                        <div className="text-xs text-gray-600 mb-1">Status</div>
+                        <div className="text-xs text-gray-600 mb-1">{tr('Status')}</div>
                         <select
                             value={status}
                             onChange={(e) => handleStatusChange(e.target.value as 'scheduled' | 'in_progress' | 'completed')}
                             disabled={updateStatusMutation.isPending}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm sm:text-base touch-manipulation disabled:opacity-50"
                         >
-                            <option value="scheduled">Scheduled</option>
-                            <option value="in_progress">In Progress</option>
-                            <option value="completed">Completed</option>
+                            <option value="scheduled">{tr('Scheduled')}</option>
+                            <option value="in_progress">{tr('In Progress')}</option>
+                            <option value="completed">{tr('Completed')}</option>
                         </select>
                     </div>
                 </div>
 
                 {/* Current Score - Larger on Desktop */}
                 <div className="bg-gray-50 rounded-lg p-4 sm:p-6">
-                    <div className="text-sm text-gray-600 mb-2">Current Score</div>
+                    <div className="text-sm text-gray-600 mb-2">{tr('Current Score')}</div>
                     <div className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">
                         {getMatchScore()}
                     </div>
@@ -161,13 +162,13 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
             {/* Quick Update Notes */}
             <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
                 <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-base sm:text-lg font-semibold text-gray-900">Match Notes</h3>
+                    <h3 className="text-base sm:text-lg font-semibold text-gray-900">{tr('Match Notes')}</h3>
                     {!isEditing && (
                         <button
                             onClick={() => setIsEditing(true)}
                             className="text-green-600 hover:text-green-700 font-medium text-sm touch-manipulation px-3 py-1"
                         >
-                            Edit
+                            {tr('Edit')}
                         </button>
                     )}
                 </div>
@@ -179,7 +180,7 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
                             onChange={(e) => setNotes(e.target.value)}
                             rows={4}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm sm:text-base"
-                            placeholder="Add match notes..."
+                            placeholder={tr('Add match notes...')}
                         />
                         <div className="flex gap-2">
                             <button
@@ -187,7 +188,7 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
                                 disabled={updateNotesMutation.isPending}
                                 className="flex-1 sm:flex-none bg-green-600 text-white px-4 sm:px-6 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 font-medium text-sm sm:text-base touch-manipulation"
                             >
-                                {updateNotesMutation.isPending ? 'Saving...' : 'Save'}
+                                {updateNotesMutation.isPending ? tr('Saving...') : tr('Save')}
                             </button>
                             <button
                                 onClick={() => {
@@ -196,14 +197,14 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
                                 }}
                                 className="flex-1 sm:flex-none bg-gray-200 text-gray-700 px-4 sm:px-6 py-2 rounded-lg hover:bg-gray-300 font-medium text-sm sm:text-base touch-manipulation"
                             >
-                                Cancel
+                                {tr('Cancel')}
                             </button>
                         </div>
                     </div>
                 ) : (
                     <div className="bg-gray-50 rounded-lg p-3 sm:p-4">
                         <p className="text-sm sm:text-base text-gray-600 whitespace-pre-wrap">
-                            {match.notes || 'No notes available. Click Edit to add notes.'}
+                            {match.notes || tr('No notes available. Click Edit to add notes.')}
                         </p>
                     </div>
                 )}
@@ -212,7 +213,7 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
             {/* Location & Tournament - Responsive Layout */}
             {(match.location || match.tournament_name) && (
                 <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
-                    <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-3">Location & Tournament</h3>
+                    <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-3">{tr('Location & Tournament')}</h3>
                     <div className="space-y-2 sm:space-y-3">
                         {match.location && (
                             <div className="flex items-center gap-2 sm:gap-3">
@@ -238,7 +239,7 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
             {/* Pre-Match Strategy */}
             {match.pre_match_strategy && (
                 <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
-                    <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-3">Pre-Match Strategy</h3>
+                    <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-3">{tr('Pre-Match Strategy')}</h3>
                     <div className="bg-blue-50 rounded-lg p-3 sm:p-4">
                         <p className="text-sm sm:text-base text-gray-700 whitespace-pre-wrap">
                             {match.pre_match_strategy}

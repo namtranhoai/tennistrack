@@ -1,4 +1,6 @@
+import { tr } from '@/lib/i18n';
 import type { ReactNode } from 'react';
+import { LanguageSelect } from '@/components/layout/LanguageSelect';
 
 /** The dark page with the logo and a white card, as on the login page. */
 export default function AuthCard({ children }: { children: ReactNode }) {
@@ -6,9 +8,10 @@ export default function AuthCard({ children }: { children: ReactNode }) {
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#132d24] to-[#1a3d32] px-4">
             <div className="max-w-md w-full">
                 <div className="text-center mb-6">
-                    <img src="/logo.png" alt="TenniTrack" className="h-24 mx-auto" />
+                    <img src="/logo.png" alt={tr('TenniTrack')} className="h-24 mx-auto" />
                 </div>
                 <div className="bg-white rounded-lg shadow-xl p-8">{children}</div>
+                <LanguageSelect className="mt-4 flex justify-center text-white/80" />
             </div>
         </div>
     );

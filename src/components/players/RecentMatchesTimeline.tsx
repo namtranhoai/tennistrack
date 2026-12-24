@@ -1,3 +1,4 @@
+import { dateLocale, tr } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,12 +16,12 @@ export function RecentMatchesTimeline({ recentMatches }: RecentMatchesTimelinePr
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <Clock className="h-5 w-5 text-indigo-500" />
-                        Recent Matches
+                        {tr('Recent Matches')}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
                     <p className="text-sm text-muted-foreground text-center py-4">
-                        No recent matches
+                        {tr('No recent matches')}
                     </p>
                 </CardContent>
             </Card>
@@ -32,7 +33,7 @@ export function RecentMatchesTimeline({ recentMatches }: RecentMatchesTimelinePr
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <Clock className="h-5 w-5 text-indigo-500" />
-                    Recent Matches
+                    {tr('Recent Matches')}
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -71,17 +72,17 @@ export function RecentMatchesTimeline({ recentMatches }: RecentMatchesTimelinePr
                                                 <Calendar className="h-3 w-3" />
                                                 <span>
                                                     {match.match_date
-                                                        ? parseLocalDate(match.match_date).toLocaleDateString('en-US', {
+                                                        ? parseLocalDate(match.match_date).toLocaleDateString(dateLocale ?? 'en-US', {
                                                             month: 'short',
                                                             day: 'numeric',
                                                             year: 'numeric',
                                                         })
-                                                        : 'No Date'}
+                                                        : tr('No Date')}
                                                 </span>
                                                 {match.surface && (
                                                     <>
                                                         <span>•</span>
-                                                        <span className="capitalize">{match.surface}</span>
+                                                        <span className="capitalize">{tr(match.surface)}</span>
                                                     </>
                                                 )}
                                             </div>
@@ -89,14 +90,14 @@ export function RecentMatchesTimeline({ recentMatches }: RecentMatchesTimelinePr
                                                 className={`font-bold text-sm ${isWin ? 'text-green-600' : 'text-red-600'
                                                     }`}
                                             >
-                                                {isWin ? 'W' : 'L'}
+                                                {isWin ? tr('W') : tr('L')}
                                             </div>
                                         </div>
                                         <p className="font-medium text-sm mb-1">
-                                            vs {opponentNames || 'Unknown'}
+                                            {tr('vs {opponentNames}', { opponentNames: opponentNames || tr('Unknown') })}
                                             {match.format === 'doubles' && (
                                                 <span className="ml-2 text-xs bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded-full">
-                                                    Doubles
+                                                    {tr('Doubles')}
                                                 </span>
                                             )}
                                         </p>

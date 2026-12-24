@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
 
@@ -49,7 +50,7 @@ export function MatchTimer({ startedAt, completedAt, status, className = '' }: M
                 {formatTime(elapsedTime)}
             </span>
             {status === 'completed' && (
-                <span className="text-muted-foreground text-xs">(Total Duration)</span>
+                <span className="text-muted-foreground text-xs">{tr('(Total Duration)')}</span>
             )}
         </div>
     );

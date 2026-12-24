@@ -1,3 +1,4 @@
+import { dateLocale, tr } from '@/lib/i18n';
 import { useParams, Link } from 'react-router-dom';
 import { useMatchComparison } from '@/hooks/useMatchComparison';
 import { Button } from '@/components/ui/button';
@@ -10,9 +11,9 @@ export default function MatchComparisonPage() {
     const matchId = parseInt(id || '0');
     const { data: comparison, isLoading, error } = useMatchComparison(matchId);
 
-    if (isLoading) return <div className="p-8">Loading comparison data...</div>;
-    if (error) return <div className="p-8 text-red-600">Error loading comparison: {(error as Error).message}</div>;
-    if (!comparison) return <div className="p-8">No comparison data available</div>;
+    if (isLoading) return <div className="p-8">{tr('Loading comparison data...')}</div>;
+    if (error) return <div className="p-8 text-red-600">{tr('Error loading comparison: {message}', { message: (error as Error).message })}</div>;
+    if (!comparison) return <div className="p-8">{tr('No comparison data available')}</div>;
 
     const isDoubles = comparison.matchType === 'doubles';
     const playerWithStats = comparison.players.find(p => p.stats);
@@ -31,9 +32,9 @@ export default function MatchComparisonPage() {
                     </Button>
                 </Link>
                 <div>
-                    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Performance Comparison</h2>
+                    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">{tr('Performance Comparison')}</h2>
                     <p className="text-muted-foreground">
-                        {isDoubles ? 'Doubles Match - 4 Players' : 'Singles Match - 2 Players'}
+                        {isDoubles ? tr('Doubles Match - 4 Players') : tr('Singles Match - 2 Players')}
                     </p>
                 </div>
             </div>
@@ -52,7 +53,7 @@ export default function MatchComparisonPage() {
                         </div>
                         <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-medium ${comparison.finalResult === 'win' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                             }`}>
-                            {comparison.finalResult?.toUpperCase()}
+                            {tr(comparison.finalResult ?? '').toUpperCase()}
                         </span>
                     </div>
                     <div className="text-center md:text-right">
@@ -65,19 +66,19 @@ export default function MatchComparisonPage() {
                 <div className="mt-6 pt-6 border-t grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                     <div className="flex items-center space-x-2 text-muted-foreground">
                         <Calendar className="h-4 w-4" />
-                        <span>{comparison.matchDate ? new Date(comparison.matchDate).toLocaleDateString() : '-'}</span>
+                        <span>{comparison.matchDate ? new Date(comparison.matchDate).toLocaleDateString(dateLocale) : '-'}</span>
                     </div>
                     <div className="flex items-center space-x-2 text-muted-foreground">
                         <MapPin className="h-4 w-4" />
-                        <span>{comparison.location || 'Unknown Location'}</span>
+                        <span>{comparison.location || tr('Unknown Location')}</span>
                     </div>
                     <div className="flex items-center space-x-2 text-muted-foreground">
                         <Trophy className="h-4 w-4" />
-                        <span className="capitalize">{comparison.matchType}</span>
+                        <span className="capitalize">{tr(comparison.matchType)}</span>
                     </div>
                     <div className="flex items-center space-x-2 text-muted-foreground">
-                        <span className="font-semibold">Surface:</span>
-                        <span className="capitalize">{comparison.surface || '-'}</span>
+                        <span className="font-semibold">{tr('Surface:')}</span>
+                        <span className="capitalize">{tr(comparison.surface || '-')}</span>
                     </div>
                 </div>
             </div>
@@ -92,13 +93,13 @@ export default function MatchComparisonPage() {
 
             {/* Player Cards */}
             <div>
-                <h3 className="text-xl font-semibold mb-4">Player Statistics</h3>
+                <h3 className="text-xl font-semibold mb-4">{tr('Player Statistics')}</h3>
 
                 {isDoubles ? (
                     <div className="space-y-8">
                         {/* Team 1 */}
                         <div>
-                            <h4 className="text-lg font-medium mb-3 text-indigo-600">Your Team</h4>
+                            <h4 className="text-lg font-medium mb-3 text-indigo-600">{tr('Your Team')}</h4>
                             <div className="grid md:grid-cols-2 gap-6">
                                 {team1.map((player, index) => (
                                     <PlayerComparisonCard
@@ -112,7 +113,7 @@ export default function MatchComparisonPage() {
 
                         {/* Team 2 */}
                         <div>
-                            <h4 className="text-lg font-medium mb-3 text-gray-600">Opponent Team</h4>
+                            <h4 className="text-lg font-medium mb-3 text-gray-600">{tr('Opponent Team')}</h4>
                             <div className="grid md:grid-cols-2 gap-6">
                                 {team2.map((player, index) => (
                                     <PlayerComparisonCard
@@ -143,8 +144,7 @@ export default function MatchComparisonPage() {
             {/* Info Note */}
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                 <p className="text-sm text-blue-800">
-                    <span className="font-semibold">Note:</span> Detailed statistics are only available for the main player.
-                    Opponent and partner statistics are not tracked in the current system.
+                    <span className="font-semibold">{tr('Note:')}</span> {tr('Detailed statistics are only available for the main player. Opponent and partner statistics are not tracked in the current system.')}
                 </p>
             </div>
         </div>

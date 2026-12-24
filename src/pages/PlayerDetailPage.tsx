@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -12,7 +13,7 @@ import { useTeamRole } from '@/hooks/useTeamRole';
 import type { PlayerProfile } from '@/services/playerProfileService';
 
 function errorText(e: unknown): string | null {
-    return e ? (e as Error).message || 'Something went wrong' : null;
+    return e ? (e as Error).message || tr('Something went wrong') : null;
 }
 
 const heroButton = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-60';
@@ -56,40 +57,40 @@ function ProfileActions({ profile }: { profile: PlayerProfile }) {
                 {canClaim && (
                     <button type="button" className={`${heroButton} bg-[#a3cf08] text-[#132d24] hover:bg-[#b5e01a]`}
                         disabled={claim.isPending} onClick={() => claim.mutate(playerId)}>
-                        <UserCheck className="h-4 w-4" />This is me
+                        <UserCheck className="h-4 w-4" />{tr('This is me')}
                     </button>
                 )}
                 {profile.canShare && (publicUrl ? (
                     <>
                         <button type="button" className={`${heroButton} bg-[#a3cf08] text-[#132d24] hover:bg-[#b5e01a]`} onClick={copy}>
-                            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? 'Link copied' : 'Copy public link'}
+                            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? tr('Link copied') : tr('Copy public link')}
                         </button>
                         <button type="button" className={`${heroButton} bg-white/10 hover:bg-white/20`} disabled={share.isPending}
                             onClick={() => share.mutate({ playerId, enabled: false })}>
-                            Stop sharing
+                            {tr('Stop sharing')}
                         </button>
                     </>
                 ) : (
                     <button type="button" className={`${heroButton} bg-white/10 hover:bg-white/20`} disabled={share.isPending}
                         onClick={() => share.mutate({ playerId, enabled: true })}>
-                        <Share2 className="h-4 w-4" />Share public profile
+                        <Share2 className="h-4 w-4" />{tr('Share public profile')}
                     </button>
                 ))}
                 {profile.isMe && !profile.canManageLink && (
                     <button type="button" className={`${heroButton} bg-white/10 hover:bg-white/20`} disabled={link.isPending}
                         onClick={() => link.mutate({ playerId, userId: null })}>
-                        This is not me
+                        {tr('This is not me')}
                     </button>
                 )}
                 {profile.canManageLink && !editingLink && (
                     <button type="button" className={`${heroButton} bg-white/10 hover:bg-white/20`} onClick={() => setEditingLink(true)}>
-                        <Link2 className="h-4 w-4" />{profile.link ? 'Change account' : 'Link to account'}
+                        <Link2 className="h-4 w-4" />{profile.link ? tr('Change account') : tr('Link to account')}
                     </button>
                 )}
             </div>
             {profile.canManageLink && editingLink && (
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <label htmlFor="link-account" className="text-white/80">Account:</label>
+                    <label htmlFor="link-account" className="text-white/80">{tr('Account:')}</label>
                     <select
                         id="link-account"
                         className="rounded-md bg-white text-gray-900 px-2 py-1.5 text-sm max-w-[16rem]"
@@ -97,15 +98,15 @@ function ProfileActions({ profile }: { profile: PlayerProfile }) {
                         disabled={link.isPending || members.isLoading}
                         onChange={e => link.mutate({ playerId, userId: e.target.value || null }, { onSuccess: () => setEditingLink(false) })}
                     >
-                        <option value="">— Not linked —</option>
+                        <option value="">{tr('— Not linked —')}</option>
                         {(members.data ?? []).filter(m => m.status === 'approved').map(m => (
                             <option key={m.user_id} value={m.user_id}>{m.full_name || m.email}</option>
                         ))}
                     </select>
-                    <button type="button" className="text-white/70 hover:text-white underline" onClick={() => setEditingLink(false)}>Done</button>
+                    <button type="button" className="text-white/70 hover:text-white underline" onClick={() => setEditingLink(false)}>{tr('Done')}</button>
                 </div>
             )}
-            {publicUrl && <p className="text-xs text-white/60">Anyone with the link can see this record, rating and recent matches (no notes or birth date).</p>}
+            {publicUrl && <p className="text-xs text-white/60">{tr('Anyone with the link can see this record, rating and recent matches (no notes or birth date).')}</p>}
             {err && <p className="text-sm text-red-200">{err}</p>}
         </div>
     );
@@ -124,26 +125,26 @@ export function PlayerProfileView({ playerId, backLink = true }: { playerId: num
     const deletePlayer = useDeletePlayer();
     const navigate = useNavigate();
 
-    if (isLoading) return <div className="p-8">Loading player...</div>;
-    if (error || !profile) return <div className="p-8">Player not found</div>;
+    if (isLoading) return <div className="p-8">{tr('Loading player...')}</div>;
+    if (error || !profile) return <div className="p-8">{tr('Player not found')}</div>;
     const p = profile.player;
 
     const handleDelete = () => {
-        if (!confirm(`Delete ${p.full_name}? Their profile and rating go away. Matches they played stay with the name only, and Elo ratings are recalculated. You can restore the player on the Team Admin page for 90 days.`)) return;
+        if (!confirm(tr('Delete {full_name}? Their profile and rating go away. Matches they played stay with the name only, and Elo ratings are recalculated. You can restore the player on the Team Admin page for 90 days.', { full_name: p.full_name }))) return;
         deletePlayer.mutate(playerId, { onSuccess: () => navigate('/dashboard/players', { replace: true }) });
     };
 
     const badge = profile.isMe
-        ? <span className="rounded-full bg-[#a3cf08] px-2.5 py-0.5 text-xs font-semibold text-[#132d24]">You</span>
+        ? <span className="rounded-full bg-[#a3cf08] px-2.5 py-0.5 text-xs font-semibold text-[#132d24]">{tr('You')}</span>
         : profile.link
-            ? <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs text-white/85">{profile.link.name ?? 'Linked account'}</span>
+            ? <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs text-white/85">{profile.link.name ?? tr('Linked account')}</span>
             : null;
 
     return (
         <div className="space-y-6">
             {backLink && <div className="flex items-center gap-2">
                 <Link to="/dashboard/players">
-                    <Button variant="ghost" size="sm" className="gap-1"><ArrowLeft className="h-4 w-4" />Players</Button>
+                    <Button variant="ghost" size="sm" className="gap-1"><ArrowLeft className="h-4 w-4" />{tr('Players')}</Button>
                 </Link>
             </div>}
 
@@ -155,19 +156,19 @@ export function PlayerProfileView({ playerId, backLink = true }: { playerId: num
             <PlayerDashboard playerId={playerId} detailOnly />
 
             <div className="rounded-xl border bg-card text-card-foreground shadow-sm p-6 space-y-4">
-                <h3 className="font-semibold text-lg">Profile</h3>
+                <h3 className="font-semibold text-lg">{tr('Profile')}</h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
-                    <div><p className="text-muted-foreground">Level</p><p className="font-medium">{p.level || '-'}</p></div>
-                    <div><p className="text-muted-foreground">Gender</p><p className="font-medium capitalize">{p.gender || '-'}</p></div>
-                    <div><p className="text-muted-foreground">Dominant Hand</p><p className="font-medium capitalize">{p.dominant_hand || '-'}</p></div>
-                    <div><p className="text-muted-foreground">Backhand</p><p className="font-medium capitalize">{p.backhand_type || '-'}</p></div>
-                    <div><p className="text-muted-foreground">Birth Date</p><p className="font-medium">{details?.birth_date || '-'}</p></div>
-                    <div><p className="text-muted-foreground">First match</p><p className="font-medium">{profile.summary.firstMatch || '-'}</p></div>
-                    <div><p className="text-muted-foreground">Sets / games</p><p className="font-medium tabular-nums">{profile.summary.setsWon}–{profile.summary.setsLost} / {profile.summary.gamesWon}–{profile.summary.gamesLost}</p></div>
+                    <div><p className="text-muted-foreground">{tr('Level')}</p><p className="font-medium">{p.level || '-'}</p></div>
+                    <div><p className="text-muted-foreground">{tr('Gender')}</p><p className="font-medium capitalize">{tr(p.gender || '-')}</p></div>
+                    <div><p className="text-muted-foreground">{tr('Dominant Hand')}</p><p className="font-medium capitalize">{tr(p.dominant_hand || '-')}</p></div>
+                    <div><p className="text-muted-foreground">{tr('Backhand')}</p><p className="font-medium capitalize">{tr(p.backhand_type || '-')}</p></div>
+                    <div><p className="text-muted-foreground">{tr('Birth Date')}</p><p className="font-medium">{details?.birth_date || '-'}</p></div>
+                    <div><p className="text-muted-foreground">{tr('First match')}</p><p className="font-medium">{profile.summary.firstMatch || '-'}</p></div>
+                    <div><p className="text-muted-foreground">{tr('Sets / games')}</p><p className="font-medium tabular-nums">{profile.summary.setsWon}–{profile.summary.setsLost} / {profile.summary.gamesWon}–{profile.summary.gamesLost}</p></div>
                 </div>
                 {details?.notes && (
                     <div className="pt-2">
-                        <p className="text-muted-foreground text-sm">Notes</p>
+                        <p className="text-muted-foreground text-sm">{tr('Notes')}</p>
                         <p className="text-sm mt-1 whitespace-pre-wrap">{details.notes}</p>
                     </div>
                 )}
@@ -176,7 +177,7 @@ export function PlayerProfileView({ playerId, backLink = true }: { playerId: num
             {backLink && isAdmin && (
                 <div className="flex flex-wrap items-center justify-end gap-3">
                     {deletePlayer.isError && (
-                        <p role="alert" className="text-sm text-red-600">Could not delete the player. Please try again.</p>
+                        <p role="alert" className="text-sm text-red-600">{tr('Could not delete the player. Please try again.')}</p>
                     )}
                     <Button
                         variant="outline"
@@ -185,7 +186,7 @@ export function PlayerProfileView({ playerId, backLink = true }: { playerId: num
                         disabled={deletePlayer.isPending}
                     >
                         <Trash2 className="h-4 w-4" />
-                        {deletePlayer.isPending ? 'Deleting...' : 'Delete Player'}
+                        {deletePlayer.isPending ? tr('Deleting...') : tr('Delete Player')}
                     </Button>
                 </div>
             )}

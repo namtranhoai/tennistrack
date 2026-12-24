@@ -58,7 +58,7 @@ test.describe('Live score', () => {
         await expect.poll(games).toBe('6-4 5-2');
 
         await page.getByRole('button', { name: /Match/ }).first().click();
-        await page.locator('select').first().selectOption('completed');
+        await page.locator('main select').first().selectOption('completed');
         await expect.poll(async () => (await rows(page, 'matches', '*', 'match_id', match.id))[0])
             .toMatchObject({ status: 'completed', final_result: 'win', score_line: '6-4 5-2' });
     });

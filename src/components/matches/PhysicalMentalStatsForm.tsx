@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { SetPhysicalMentalStatsRow } from '@/types/extended';
 import { Input } from '@/components/ui/input';
@@ -44,10 +45,10 @@ export default function PhysicalMentalStatsForm({ setId, matchPlayerId, initialD
         <form onSubmit={handleSubmit} className="space-y-6">
             {/* Physical Ratings */}
             <div className="space-y-4">
-                <h4 className="font-semibold text-indigo-600">Physical Performance</h4>
+                <h4 className="font-semibold text-indigo-600">{tr('Physical Performance')}</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label className="text-sm text-muted-foreground">Speed Rating (1-10)</label>
+                        <label className="text-sm text-muted-foreground">{tr('Speed Rating (1-10)')}</label>
                         <div className="flex items-center space-x-3">
                             <Input
                                 type="range"
@@ -61,7 +62,7 @@ export default function PhysicalMentalStatsForm({ setId, matchPlayerId, initialD
                         </div>
                     </div>
                     <div>
-                        <label className="text-sm text-muted-foreground">Recovery Rating (1-10)</label>
+                        <label className="text-sm text-muted-foreground">{tr('Recovery Rating (1-10)')}</label>
                         <div className="flex items-center space-x-3">
                             <Input
                                 type="range"
@@ -75,7 +76,7 @@ export default function PhysicalMentalStatsForm({ setId, matchPlayerId, initialD
                         </div>
                     </div>
                     <div>
-                        <label className="text-sm text-muted-foreground">Fatigue Errors</label>
+                        <label className="text-sm text-muted-foreground">{tr('Fatigue Errors')}</label>
                         <Input
                             type="number"
                             min="0"
@@ -88,10 +89,10 @@ export default function PhysicalMentalStatsForm({ setId, matchPlayerId, initialD
 
             {/* Mental Ratings */}
             <div className="space-y-4">
-                <h4 className="font-semibold text-indigo-600">Mental Performance</h4>
+                <h4 className="font-semibold text-indigo-600">{tr('Mental Performance')}</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label className="text-sm text-muted-foreground">Confidence Rating (1-10)</label>
+                        <label className="text-sm text-muted-foreground">{tr('Confidence Rating (1-10)')}</label>
                         <div className="flex items-center space-x-3">
                             <Input
                                 type="range"
@@ -105,7 +106,7 @@ export default function PhysicalMentalStatsForm({ setId, matchPlayerId, initialD
                         </div>
                     </div>
                     <div>
-                        <label className="text-sm text-muted-foreground">Emotion Control (1-10)</label>
+                        <label className="text-sm text-muted-foreground">{tr('Emotion Control (1-10)')}</label>
                         <div className="flex items-center space-x-3">
                             <Input
                                 type="range"
@@ -119,7 +120,7 @@ export default function PhysicalMentalStatsForm({ setId, matchPlayerId, initialD
                         </div>
                     </div>
                     <div>
-                        <label className="text-sm text-muted-foreground">Focus Rating (1-10)</label>
+                        <label className="text-sm text-muted-foreground">{tr('Focus Rating (1-10)')}</label>
                         <div className="flex items-center space-x-3">
                             <Input
                                 type="range"
@@ -133,7 +134,7 @@ export default function PhysicalMentalStatsForm({ setId, matchPlayerId, initialD
                         </div>
                     </div>
                     <div>
-                        <label className="text-sm text-muted-foreground">Tactical Adjustment (1-10)</label>
+                        <label className="text-sm text-muted-foreground">{tr('Tactical Adjustment (1-10)')}</label>
                         <div className="flex items-center space-x-3">
                             <Input
                                 type="range"
@@ -151,14 +152,14 @@ export default function PhysicalMentalStatsForm({ setId, matchPlayerId, initialD
 
             {/* Coach Notes */}
             <div className="space-y-4">
-                <h4 className="font-semibold text-indigo-600">Coach Notes</h4>
+                <h4 className="font-semibold text-indigo-600">{tr('Coach Notes')}</h4>
                 <div>
-                    <label className="text-sm text-muted-foreground">Notes</label>
+                    <label className="text-sm text-muted-foreground">{tr('Notes')}</label>
                     <textarea
                         className="w-full min-h-[100px] px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
                         value={formData.coach_notes}
                         onChange={(e) => handleChange('coach_notes', e.target.value)}
-                        placeholder="Add coach observations, mental state notes, or physical condition details..."
+                        placeholder={tr('Add coach observations, mental state notes, or physical condition details...')}
                     />
                 </div>
             </div>
@@ -167,17 +168,17 @@ export default function PhysicalMentalStatsForm({ setId, matchPlayerId, initialD
             <div className="flex justify-end space-x-3 pt-4 border-t">
                 {onCancel && (
                     <Button type="button" variant="outline" onClick={onCancel}>
-                        Cancel
+                        {tr('Cancel')}
                     </Button>
                 )}
                 <Button type="submit" disabled={updateMutation.isPending}>
-                    {updateMutation.isPending ? 'Saving...' : 'Save Changes'}
+                    {updateMutation.isPending ? tr('Saving...') : tr('Save Changes')}
                 </Button>
             </div>
 
             {updateMutation.isError && (
                 <div className="text-sm text-red-600">
-                    Failed to update physical/mental stats. Please try again.
+                    {tr('Failed to update physical/mental stats. Please try again.')}
                 </div>
             )}
         </form>

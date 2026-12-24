@@ -3,6 +3,7 @@
  * (/dashboard/players/:id) and the public page (/p/:token).
  * With `linked` off (public page) nothing links into the dashboard.
  */
+import { dateLocale, tr } from '@/lib/i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -17,7 +18,7 @@ const LIME = '#a3cf08';
 const GREEN = '#132d24';
 
 function formatDay(date: string, withYear = true): string {
-    return parseLocalDate(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) });
+    return parseLocalDate(date).toLocaleDateString(dateLocale ?? 'en-GB', { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) });
 }
 
 function Section({ title, icon, children, className, aside }: { title: string; icon?: ReactNode; children: ReactNode; className?: string; aside?: ReactNode }) {
@@ -34,9 +35,9 @@ function Section({ title, icon, children, className, aside }: { title: string; i
 
 /** W / L squares, newest first. Letters as well as colour. */
 export function FormPills({ form, size = 'md', dark = false }: { form: ('W' | 'L')[]; size?: 'sm' | 'md'; dark?: boolean }) {
-    if (!form.length) return <span className={cn('text-sm', dark ? 'text-white/60' : 'text-muted-foreground')}>No matches yet</span>;
+    if (!form.length) return <span className={cn('text-sm', dark ? 'text-white/60' : 'text-muted-foreground')}>{tr('No matches yet')}</span>;
     return (
-        <span className="inline-flex gap-1.5" aria-label={`Recent form, newest first: ${form.join(' ')}`}>
+        <span className="inline-flex gap-1.5" aria-label={tr('Recent form, newest first: {form}', { form: form.map(r => tr(r)).join(' ') })}>
             {form.map((r, i) => (
                 <span
                     key={i}
@@ -46,7 +47,7 @@ export function FormPills({ form, size = 'md', dark = false }: { form: ('W' | 'L
                         r === 'W' ? 'bg-[#a3cf08] text-[#132d24]' : dark ? 'bg-white/15 text-white' : 'bg-gray-200 text-gray-700'
                     )}
                 >
-                    {r}
+                    {tr(r)}
                 </span>
             ))}
         </span>
@@ -55,8 +56,8 @@ export function FormPills({ form, size = 'md', dark = false }: { form: ('W' | 'L
 
 export function ProfileHero({ profile, badge, actions }: { profile: PublicPlayerProfile; badge?: ReactNode; actions?: ReactNode }) {
     const { player, summary, rating } = profile;
-    const facts = [player.level && `Level ${player.level}`, player.dominant_hand && `${player.dominant_hand}-handed`,
-        player.backhand_type && `${player.backhand_type} backhand`].filter(Boolean) as string[];
+    const facts = [player.level && tr('Level {level}', { level: player.level }), player.dominant_hand && tr(`${player.dominant_hand}-handed`),
+        player.backhand_type && tr('{backhand_type} backhand', { backhand_type: tr(player.backhand_type) })].filter(Boolean) as string[];
     return (
         <div className="relative overflow-hidden rounded-2xl text-white shadow-sm" style={{ backgroundColor: GREEN }}>
             <div aria-hidden className="absolute -top-24 -right-20 h-72 w-72 rounded-full" style={{ background: `radial-gradient(circle, ${LIME}55, transparent 70%)` }} />
@@ -72,7 +73,7 @@ export function ProfileHero({ profile, badge, actions }: { profile: PublicPlayer
                         {facts.map(f => <span key={f}>· {f}</span>)}
                     </div>
                     <div className="flex flex-wrap items-center gap-3 pt-1">
-                        <span className="text-xs uppercase tracking-wider text-white/60">Last 5</span>
+                        <span className="text-xs uppercase tracking-wider text-white/60">{tr('Last 5')}</span>
                         <FormPills form={summary.form} dark />
                     </div>
                 </div>
@@ -80,13 +81,13 @@ export function ProfileHero({ profile, badge, actions }: { profile: PublicPlayer
                     {rating ? (
                         <>
                             <div>
-                                <div className="text-xs uppercase tracking-wider text-white/60">Elo</div>
+                                <div className="text-xs uppercase tracking-wider text-white/60">{tr('Elo')}</div>
                                 <div className="text-3xl font-extrabold tabular-nums" style={{ color: LIME }}>{Math.round(rating.current)}</div>
                             </div>
-                            <div className="text-sm text-white/80">#{rating.rank} of {rating.rankedPlayers}</div>
+                            <div className="text-sm text-white/80">{tr('#{rank} of {rankedPlayers}', { rank: rating.rank, rankedPlayers: rating.rankedPlayers })}</div>
                         </>
                     ) : (
-                        <div className="text-sm text-white/60">Not rated yet</div>
+                        <div className="text-sm text-white/60">{tr('Not rated yet')}</div>
                     )}
                 </div>
             </div>
@@ -111,29 +112,29 @@ export function StatTiles({ summary, rating }: { summary: PlayerSummary; rating:
     return (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <Tile
-                label="Record" icon={<Trophy className="h-3.5 w-3.5" />}
+                label={tr('Record')} icon={<Trophy className="h-3.5 w-3.5" />}
                 value={<>{summary.wins}<span className="text-muted-foreground font-medium">–</span>{summary.losses}</>}
-                sub={`${summary.played} matches · ${summary.winRate}% won`}
+                sub={tr('{played} matches · {winRate}% won', { played: summary.played, winRate: summary.winRate })}
             />
             <Tile
-                label="Singles / Doubles" icon={<Users className="h-3.5 w-3.5" />}
+                label={tr('Singles / Doubles')} icon={<Users className="h-3.5 w-3.5" />}
                 value={<span className="text-xl">{summary.singles.wins}–{summary.singles.losses} <span className="text-muted-foreground">/</span> {summary.doubles.wins}–{summary.doubles.losses}</span>}
-                sub={`${summary.singles.played ? summary.singles.winRate + '%' : '–'} · ${summary.doubles.played ? summary.doubles.winRate + '%' : '–'} won`}
+                sub={tr('{x} · {x2} won', { x: summary.singles.played ? summary.singles.winRate + '%' : '–', x2: summary.doubles.played ? summary.doubles.winRate + '%' : '–' })}
             />
             <Tile
-                label="Streak" icon={<Flame className="h-3.5 w-3.5" />}
-                value={streak ? `${streak.count} ${streak.result === 'win' ? (streak.count > 1 ? 'wins' : 'win') : (streak.count > 1 ? 'losses' : 'loss')}` : '–'}
-                sub={`Best win streak: ${summary.longestWinStreak}`}
+                label={tr('Streak')} icon={<Flame className="h-3.5 w-3.5" />}
+                value={streak ? `${streak.count} ${tr(streak.result === 'win' ? (streak.count > 1 ? 'wins' : 'win') : (streak.count > 1 ? 'losses' : 'loss'))}` : '–'}
+                sub={tr('Best win streak: {longestWinStreak}', { longestWinStreak: summary.longestWinStreak })}
             />
             <Tile
-                label="Rating" icon={<Medal className="h-3.5 w-3.5" />}
+                label={tr('Rating')} icon={<Medal className="h-3.5 w-3.5" />}
                 value={rating ? Math.round(rating.current) : '–'}
                 sub={rating ? (
                     <span className="inline-flex items-center gap-1">
                         {change > 0 ? <TrendingUp className="h-3 w-3 text-green-600" /> : change < 0 ? <TrendingDown className="h-3 w-3 text-red-600" /> : null}
-                        {change > 0 ? '+' : ''}{change} in 30 days · peak {Math.round(rating.peak)}
+                        {tr('{x}{change} in 30 days · peak {round}', { x: change > 0 ? '+' : '', change, round: Math.round(rating.peak) })}
                     </span>
-                ) : 'After the first rated match'}
+                ) : tr('After the first rated match')}
             />
         </div>
     );
@@ -151,11 +152,11 @@ export function RatingChart({ rating }: { rating: PlayerRating | null }) {
         return out;
     }, [data]);
     return (
-        <Section title="Rating history" icon={<TrendingUp className="h-4 w-4 text-emerald-600" />}>
+        <Section title={tr('Rating history')} icon={<TrendingUp className="h-4 w-4 text-emerald-600" />}>
             {data.length < 2 ? (
-                <p className="py-8 text-center text-sm text-muted-foreground">The chart appears after a few rated matches.</p>
+                <p className="py-8 text-center text-sm text-muted-foreground">{tr('The chart appears after a few rated matches.')}</p>
             ) : (
-                <div className="h-56" role="img" aria-label={`Elo rating over time, now ${data[data.length - 1].rating}`}>
+                <div className="h-56" role="img" aria-label={tr('Elo rating over time, now {rating}', { rating: data[data.length - 1].rating })}>
                     <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
                             <CartesianGrid vertical={false} stroke="#eef0f2" />
@@ -188,7 +189,7 @@ function PersonName({ p, linked }: { p: { player_id: number | null; name: string
 }
 
 const names = (people: MatchPerson[], linked: boolean) =>
-    people.length === 0 ? <span className="text-muted-foreground">Unknown</span> : people.map((p, i) => (
+    people.length === 0 ? <span className="text-muted-foreground">{tr('Unknown')}</span> : people.map((p, i) => (
         <span key={i}>{i > 0 && ' & '}<PersonName p={p} linked={linked} /></span>
     ));
 
@@ -197,13 +198,13 @@ export function MatchRow({ m, linked }: { m: PlayerMatch; linked: boolean }) {
         <div className="flex items-center gap-3 py-2.5">
             <span className={cn('inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-bold',
                 m.result === 'win' ? 'bg-[#a3cf08] text-[#132d24]' : 'bg-gray-200 text-gray-700')}>
-                {m.result === 'win' ? 'W' : 'L'}
+                {m.result === 'win' ? tr('W') : tr('L')}
             </span>
             <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium truncate">vs {names(m.opponents, false)}</div>
+                <div className="text-sm font-medium truncate">{tr('vs')} {names(m.opponents, false)}</div>
                 <div className="text-xs text-muted-foreground truncate">
                     {formatDay(m.date)}
-                    {m.partners.length > 0 && <> · with {m.partners.map(p => p.name).join(' & ')}</>}
+                    {m.partners.length > 0 && <> {tr('· with {map}', { map: m.partners.map(p => p.name).join(' & ') })}</>}
                     {m.tournament && <> · {m.tournament.name}</>}
                 </div>
             </div>
@@ -219,15 +220,15 @@ export function MatchHistory({ matches, linked, total, initial = 10 }: { matches
     const [showAll, setShowAll] = useState(false);
     const list = showAll ? matches : matches.slice(0, initial);
     return (
-        <Section title="Match history" icon={<Swords className="h-4 w-4 text-sky-600" />} aside={<span className="text-xs text-muted-foreground">{total > matches.length ? `Latest ${matches.length} of ${total}` : `${total} matches`}</span>}>
+        <Section title={tr('Match history')} icon={<Swords className="h-4 w-4 text-sky-600" />} aside={<span className="text-xs text-muted-foreground">{total > matches.length ? tr('Latest {n} of {total}', { n: matches.length, total }) : tr('{total} matches', { total })}</span>}>
             {matches.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">No completed matches yet.</p>
+                <p className="py-6 text-center text-sm text-muted-foreground">{tr('No completed matches yet.')}</p>
             ) : (
                 <>
                     <div className="divide-y">{list.map(m => <MatchRow key={m.match_id} m={m} linked={linked} />)}</div>
                     {matches.length > initial && (
                         <button type="button" onClick={() => setShowAll(s => !s)} className="mt-2 text-sm font-medium text-emerald-700 hover:underline">
-                            {showAll ? 'Show fewer' : `Show all ${matches.length}`}
+                            {showAll ? tr('Show fewer') : tr('Show all {n}', { n: matches.length })}
                         </button>
                     )}
                 </>
@@ -252,9 +253,9 @@ export function HeadToHead({ opponents, matches, linked, limit = 8 }: { opponent
     const list = showAll ? opponents : opponents.slice(0, limit);
     const keyOf = (p: MatchPerson) => (p.player_id != null ? String(p.player_id) : `name:${p.name.trim().toLowerCase()}`);
     return (
-        <Section title="Head-to-head" icon={<Users className="h-4 w-4 text-amber-600" />} aside={<span className="text-xs text-muted-foreground">Most played</span>}>
+        <Section title={tr('Head-to-head')} icon={<Users className="h-4 w-4 text-amber-600" />} aside={<span className="text-xs text-muted-foreground">{tr('Most played')}</span>}>
             {opponents.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">No opponents yet.</p>
+                <p className="py-6 text-center text-sm text-muted-foreground">{tr('No opponents yet.')}</p>
             ) : (
                 <div className="divide-y">
                     {list.map(o => {
@@ -276,13 +277,13 @@ export function HeadToHead({ opponents, matches, linked, limit = 8 }: { opponent
                                     </div>
                                     <div className="text-right shrink-0">
                                         <div className="text-sm font-semibold tabular-nums">{o.wins}–{o.losses}</div>
-                                        <div className="text-xs text-muted-foreground">{o.played} played</div>
+                                        <div className="text-xs text-muted-foreground">{tr('{played} played', { played: o.played })}</div>
                                     </div>
                                 </button>
                                 {isOpen && (
                                     <div className="ml-6 mb-2 rounded-lg bg-gray-50 px-3">
                                         {linked && o.player_id && (
-                                            <div className="pt-2 text-xs"><PersonName p={o} linked /> · <span className="text-muted-foreground">last played {formatDay(o.lastPlayed)}</span></div>
+                                            <div className="pt-2 text-xs"><PersonName p={o} linked /> · <span className="text-muted-foreground">{tr('last played {formatDay}', { formatDay: formatDay(o.lastPlayed) })}</span></div>
                                         )}
                                         <div className="divide-y">{games.map(m => <MatchRow key={m.match_id} m={m} linked={linked} />)}</div>
                                     </div>
@@ -292,7 +293,7 @@ export function HeadToHead({ opponents, matches, linked, limit = 8 }: { opponent
                     })}
                     {opponents.length > limit && (
                         <button type="button" onClick={() => setShowAll(s => !s)} className="pt-2 text-sm font-medium text-emerald-700 hover:underline">
-                            {showAll ? 'Show fewer' : `Show all ${opponents.length}`}
+                            {showAll ? tr('Show fewer') : tr('Show all {n}', { n: opponents.length })}
                         </button>
                     )}
                 </div>
@@ -304,7 +305,7 @@ export function HeadToHead({ opponents, matches, linked, limit = 8 }: { opponent
 export function Partners({ partners, linked }: { partners: PersonRecord[]; linked: boolean }) {
     if (partners.length === 0) return null;
     return (
-        <Section title="Doubles partners" icon={<Users className="h-4 w-4 text-violet-600" />}>
+        <Section title={tr('Doubles partners')} icon={<Users className="h-4 w-4 text-violet-600" />}>
             <div className="divide-y">
                 {partners.slice(0, 6).map(p => (
                     <div key={p.key} className="flex items-center gap-3 py-2">
@@ -322,7 +323,7 @@ export function Partners({ partners, linked }: { partners: PersonRecord[]; linke
 export function TournamentsPlayed({ tournaments, linked }: { tournaments: PlayerTournament[]; linked: boolean }) {
     if (tournaments.length === 0) return null;
     return (
-        <Section title="Tournaments" icon={<Trophy className="h-4 w-4 text-amber-500" />} aside={<span className="text-xs text-muted-foreground">{tournaments.length} played</span>}>
+        <Section title={tr('Tournaments')} icon={<Trophy className="h-4 w-4 text-amber-500" />} aside={<span className="text-xs text-muted-foreground">{tr('{n} played', { n: tournaments.length })}</span>}>
             <div className="divide-y">
                 {tournaments.map(t => (
                     <div key={t.id} className="flex items-center gap-3 py-2">

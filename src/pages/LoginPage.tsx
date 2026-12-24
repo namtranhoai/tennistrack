@@ -1,3 +1,5 @@
+import { LanguageSelect } from '@/components/layout/LanguageSelect';
+import { tr } from '@/lib/i18n';
 import { useState, FormEvent, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -47,12 +49,12 @@ export default function LoginPage() {
             console.error('[LoginPage] Login error:', err);
             if (err instanceof Error) {
                 if (err.message.includes('Email not confirmed')) {
-                    setError('Please verify your email address before logging in.');
+                    setError(tr('Please verify your email address before logging in.'));
                 } else {
                     setError(err.message);
                 }
             } else {
-                setError('An error occurred during login');
+                setError(tr('An error occurred during login'));
             }
         } finally {
             setLoading(false);
@@ -64,14 +66,14 @@ export default function LoginPage() {
             <div className="max-w-md w-full">
                 {/* Logo outside the box */}
                 <div className="text-center mb-6">
-                    <img src="/logo.png" alt="TenniTrack" className="h-24 mx-auto" />
+                    <img src="/logo.png" alt={tr('TenniTrack')} className="h-24 mx-auto" />
                 </div>
 
                 {/* White box */}
                 <div className="bg-white rounded-lg shadow-xl p-8">
                     <div className="text-center mb-8">
-                        <h1 className="text-3xl font-bold text-gray-900 mb-2">Welcome Back</h1>
-                        <p className="text-gray-600">Sign in to your TenniTrack account</p>
+                        <h1 className="text-3xl font-bold text-gray-900 mb-2">{tr('Welcome Back')}</h1>
+                        <p className="text-gray-600">{tr('Sign in to your TenniTrack account')}</p>
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-6">
@@ -83,7 +85,7 @@ export default function LoginPage() {
 
                         <div>
                             <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                                Email
+                                {tr('Email')}
                             </label>
                             <input
                                 id="email"
@@ -92,13 +94,13 @@ export default function LoginPage() {
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#a3cf08] focus:border-transparent"
-                                placeholder="you@example.com"
+                                placeholder={tr('you@example.com')}
                             />
                         </div>
 
                         <div>
                             <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-                                Password
+                                {tr('Password')}
                             </label>
                             <input
                                 id="password"
@@ -116,29 +118,30 @@ export default function LoginPage() {
                             disabled={loading}
                             className="w-full py-3 px-4 bg-[#a3cf08] text-[#132d24] font-semibold rounded-lg hover:bg-[#8fb507] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            {loading ? 'Signing In...' : 'Sign In'}
+                            {loading ? tr('Signing In...') : tr('Sign In')}
                         </button>
                     </form>
 
                     <p className="mt-4 text-center text-sm text-gray-500">
                         {resetByEmail ? (
                             <Link to="/forgot-password" className="font-semibold text-[#6d8a05] hover:text-[#4f6404]">
-                                Forgot your password?
+                                {tr('Forgot your password?')}
                             </Link>
                         ) : (
-                            'Forgot your password? Ask your team admin to reset it.'
+                            tr('Forgot your password? Ask your team admin to reset it.')
                         )}
                     </p>
 
                     <div className="mt-6 text-center">
                         <p className="text-gray-600">
-                            Don't have an account?{' '}
+                            {tr('Don\'t have an account?')}{' '}
                             <Link to="/signup" className="text-[#a3cf08] hover:text-[#8fb507] font-semibold">
-                                Sign up
+                                {tr('Sign up')}
                             </Link>
                         </p>
                     </div>
                 </div>
+                <LanguageSelect className="mt-4 flex justify-center text-white/80" />
             </div>
         </div>
     );

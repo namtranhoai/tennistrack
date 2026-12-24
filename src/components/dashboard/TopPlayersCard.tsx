@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Trophy } from 'lucide-react';
@@ -24,12 +25,12 @@ export function TopPlayersCard({ topPlayers }: TopPlayersCardProps) {
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <Trophy className="h-5 w-5 text-yellow-500" />
-                        Top Players
+                        {tr('Top Players')}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
                     <p className="text-sm text-muted-foreground text-center py-8">
-                        No players with 3+ matches yet
+                        {tr('No players with 3+ matches yet')}
                     </p>
                 </CardContent>
             </Card>
@@ -41,7 +42,7 @@ export function TopPlayersCard({ topPlayers }: TopPlayersCardProps) {
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <Trophy className="h-5 w-5 text-yellow-500" />
-                    Top Players
+                    {tr('Top Players')}
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -71,7 +72,7 @@ export function TopPlayersCard({ topPlayers }: TopPlayersCardProps) {
                                         {player.full_name}
                                     </p>
                                     <p className="text-xs text-muted-foreground">
-                                        {player.totalMatches} matches
+                                        {tr('{totalMatches} matches', { totalMatches: player.totalMatches })}
                                     </p>
                                 </div>
 
@@ -83,7 +84,7 @@ export function TopPlayersCard({ topPlayers }: TopPlayersCardProps) {
                                         <span className="text-red-600 font-medium">{player.losses}</span>
                                     </div>
                                     <div className="text-xs font-medium text-primary">
-                                        {player.winRate.toFixed(1)}% wins
+                                        {tr('{winRate}% wins', { winRate: player.winRate.toFixed(1) })}
                                     </div>
                                 </div>
                             </div>
@@ -94,7 +95,7 @@ export function TopPlayersCard({ topPlayers }: TopPlayersCardProps) {
                 {/* Summary */}
                 <div className="mt-4 pt-4 border-t text-center">
                     <p className="text-xs text-muted-foreground">
-                        Top 5 players with 3+ matches
+                        {tr('Top 5 players with 3+ matches')}
                     </p>
                 </div>
             </CardContent>

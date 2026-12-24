@@ -1,3 +1,4 @@
+import { dateLocale, tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Copy } from 'lucide-react';
@@ -8,11 +9,11 @@ import type { EntryStatus, RegisterInput, RegisterResult, Tournament, Tournament
 import { cn } from '@/lib/utils';
 
 export const ENTRY_STATUS: Record<EntryStatus, { label: string; tone: string }> = {
-    pending: { label: 'Waiting for approval', tone: 'bg-yellow-100 text-yellow-900' },
-    confirmed: { label: 'Confirmed', tone: 'bg-green-100 text-green-800' },
-    waitlist: { label: 'Waiting list', tone: 'bg-blue-100 text-blue-800' },
-    withdrawn: { label: 'Withdrawn', tone: 'bg-gray-100 text-gray-700' },
-    declined: { label: 'Not accepted', tone: 'bg-red-100 text-red-800' },
+    pending: { label: tr('Waiting for approval'), tone: 'bg-yellow-100 text-yellow-900' },
+    confirmed: { label: tr('Confirmed'), tone: 'bg-green-100 text-green-800' },
+    waitlist: { label: tr('Waiting list'), tone: 'bg-blue-100 text-blue-800' },
+    withdrawn: { label: tr('Withdrawn'), tone: 'bg-gray-100 text-gray-700' },
+    declined: { label: tr('Not accepted'), tone: 'bg-red-100 text-red-800' },
 };
 
 export function StatusPill({ status }: { status: EntryStatus }) {
@@ -28,7 +29,7 @@ export function registrationState(t: Tournament, events: TournamentEvent[]): 'op
 }
 
 export function deadlineLabel(iso: string): string {
-    return new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return new Date(iso).toLocaleString(dateLocale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 /** Sign-up form, used on the public page and inside the app (where the person is known). */
@@ -60,8 +61,8 @@ export default function RegisterForm({ bundle, onRegister, self }: {
     const submit = async (ev: React.FormEvent) => {
         ev.preventDefault();
         setError(null);
-        if (!event) return setError('Choose an event.');
-        if (!inApp && !email.trim() && !phone.trim()) return setError('Leave a phone number or an email so the organiser can reach you.');
+        if (!event) return setError(tr('Choose an event.'));
+        if (!inApp && !email.trim() && !phone.trim()) return setError(tr('Leave a phone number or an email so the organiser can reach you.'));
         setBusy(true);
         try {
             const needsPartner = event.format === 'doubles' && noPartner;
@@ -73,7 +74,7 @@ export default function RegisterForm({ bundle, onRegister, self }: {
             });
             setDone({ ...r, event, needsPartner });
         } catch (err: any) {
-            setError(err?.message || 'Could not register. Please try again.');
+            setError(err?.message || tr('Could not register. Please try again.'));
         } finally {
             setBusy(false);
         }
@@ -87,36 +88,36 @@ export default function RegisterForm({ bundle, onRegister, self }: {
                     <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-green-600" />
                     <div className="space-y-1">
                         <p className="text-lg font-semibold">
-                            {done.status === 'confirmed' ? "You're in!" : done.status === 'waitlist' ? "You're on the waiting list" : 'Registration received'}
+                            {done.status === 'confirmed' ? tr('You\'re in!') : done.status === 'waitlist' ? tr('You\'re on the waiting list') : tr('Registration received')}
                         </p>
                         <p className="text-sm text-muted-foreground">
                             {done.event.name}.{' '}
-                            {done.needsPartner ? 'The organiser will help you find a partner.'
-                                : done.status === 'waitlist' ? 'The event is full. You move up if a place opens.'
-                                : done.status === 'pending' ? 'The organiser will confirm your place.' : 'Your place is confirmed.'}
+                            {done.needsPartner ? tr('The organiser will help you find a partner.')
+                                : done.status === 'waitlist' ? tr('The event is full. You move up if a place opens.')
+                                : done.status === 'pending' ? tr('The organiser will confirm your place.') : tr('Your place is confirmed.')}
                         </p>
                     </div>
                 </div>
                 {(done.event.fee || t.registration_info) && done.status !== 'waitlist' && (
                     <div className="rounded-md bg-[#a3cf08]/10 p-3 text-sm">
-                        {done.event.fee && <p><strong>Entry fee:</strong> {done.event.fee}</p>}
+                        {done.event.fee && <p><strong>{tr('Entry fee:')}</strong> {done.event.fee}</p>}
                         {t.registration_info && <p className="whitespace-pre-line">{t.registration_info}</p>}
                     </div>
                 )}
                 {!inApp && (
                     <div className="space-y-2 rounded-md border p-3 text-sm">
-                        <p><strong>Keep this private link</strong> to check your status or withdraw{email.trim() ? '. We also try to email it to you' : ''}.</p>
+                        <p><strong>{tr('Keep this private link')}</strong> {tr('to check your status or withdraw{x}.', { x: email.trim() ? tr('. We also try to email it to you') : '' })}</p>
                         <p className="break-all text-xs text-muted-foreground">{link}</p>
                         <div className="flex flex-wrap gap-2">
-                            <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true), () => window.prompt('Copy this link:', link))}>
-                                <Copy className="mr-1 h-4 w-4" /> {copied ? 'Copied' : 'Copy link'}
+                            <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true), () => window.prompt(tr('Copy this link:'), link))}>
+                                <Copy className="mr-1 h-4 w-4" /> {copied ? tr('Copied') : tr('Copy link')}
                             </Button>
-                            <Button size="sm" variant="outline" asChild><Link to={`/entry/${done.manage_token}`}>Open</Link></Button>
+                            <Button size="sm" variant="outline" asChild><Link to={`/entry/${done.manage_token}`}>{tr('Open')}</Link></Button>
                         </div>
                     </div>
                 )}
                 <Button variant="ghost" size="sm" onClick={() => { setDone(null); setCopied(false); setPartner(''); setNote(''); setEventId(open.length === 1 ? open[0].id : null); }}>
-                    Register for another event
+                    {tr('Register for another event')}
                 </Button>
             </div>
         );
@@ -125,7 +126,7 @@ export default function RegisterForm({ bundle, onRegister, self }: {
     return (
         <form onSubmit={submit} className="space-y-5 rounded-xl border bg-white p-4 sm:p-5" data-testid="register-form">
             <fieldset className="space-y-2">
-                <legend className="mb-2 text-sm font-semibold">Event</legend>
+                <legend className="mb-2 text-sm font-semibold">{tr('Event')}</legend>
                 {open.map(e => {
                     const n = count(e);
                     const full = e.max_entries != null && n >= e.max_entries;
@@ -139,7 +140,7 @@ export default function RegisterForm({ bundle, onRegister, self }: {
                                 </span>
                             </span>
                             <span className={cn('shrink-0 text-xs', full ? 'font-medium text-blue-800' : 'text-muted-foreground')}>
-                                {full ? 'Full, waiting list' : e.max_entries ? `${e.max_entries - n} of ${e.max_entries} left` : `${n} entered`}
+                                {full ? tr('Full, waiting list') : e.max_entries ? tr('{x} of {max_entries} left', { x: e.max_entries - n, max_entries: e.max_entries }) : tr('{n} entered', { n })}
                             </span>
                         </label>
                     );
@@ -149,23 +150,23 @@ export default function RegisterForm({ bundle, onRegister, self }: {
             <div className="grid gap-4 sm:grid-cols-2">
                 {self ? (
                     <div className="space-y-1 text-sm">
-                        <p className="font-medium">Player</p>
+                        <p className="font-medium">{tr('Player')}</p>
                         <p className="flex h-10 items-center">{self}</p>
                     </div>
                 ) : (
                     <label className="block space-y-1">
-                        <span className="text-sm font-medium">Your full name</span>
+                        <span className="text-sm font-medium">{tr('Your full name')}</span>
                         <Input required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={e => setName(e.target.value)} />
                     </label>
                 )}
                 {event?.format === 'doubles' && (
                     <div className="space-y-1">
                         <label className="block space-y-1">
-                            <span className="text-sm font-medium">Partner's full name</span>
+                            <span className="text-sm font-medium">{tr('Partner\'s full name')}</span>
                             <Input required={!noPartner} disabled={noPartner} minLength={2} maxLength={80} value={noPartner ? '' : partner} onChange={e => setPartner(e.target.value)} />
                         </label>
                         <label className="inline-flex items-center gap-2 text-sm">
-                            <input type="checkbox" checked={noPartner} onChange={e => setNoPartner(e.target.checked)} /> I need a partner
+                            <input type="checkbox" checked={noPartner} onChange={e => setNoPartner(e.target.checked)} /> {tr('I need a partner')}
                         </label>
                     </div>
                 )}
@@ -173,24 +174,24 @@ export default function RegisterForm({ bundle, onRegister, self }: {
             {!inApp && (
                 <div className="grid gap-4 sm:grid-cols-2">
                     <label className="block space-y-1">
-                        <span className="text-sm font-medium">Phone</span>
+                        <span className="text-sm font-medium">{tr('Phone')}</span>
                         <Input type="tel" autoComplete="tel" maxLength={50} value={phone} onChange={e => setPhone(e.target.value)} />
                     </label>
                     <label className="block space-y-1">
-                        <span className="text-sm font-medium">Email</span>
+                        <span className="text-sm font-medium">{tr('Email')}</span>
                         <Input type="email" autoComplete="email" maxLength={200} value={email} onChange={e => setEmail(e.target.value)} />
                     </label>
-                    <p className="text-xs text-muted-foreground sm:col-span-2">At least one of the two. Only the organiser sees them; your name is shown in the list of entries.</p>
+                    <p className="text-xs text-muted-foreground sm:col-span-2">{tr('At least one of the two. Only the organiser sees them; your name is shown in the list of entries.')}</p>
                 </div>
             )}
             <label className="block space-y-1">
-                <span className="text-sm font-medium">Note to the organiser <span className="font-normal text-muted-foreground">(optional)</span></span>
-                <Input maxLength={500} value={note} onChange={e => setNote(e.target.value)} placeholder="Level, times you cannot play…" />
+                <span className="text-sm font-medium">{tr('Note to the organiser')} <span className="font-normal text-muted-foreground">{tr('(optional)')}</span></span>
+                <Input maxLength={500} value={note} onChange={e => setNote(e.target.value)} placeholder={tr('Level, times you cannot play…')} />
             </label>
             {/* Bots fill this in; people never see it */}
             <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px" value={website} onChange={e => setWebsite(e.target.value)} />
             {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-            <Button type="submit" size="lg" className="w-full" disabled={busy || !event}>{busy ? 'Sending…' : 'Register'}</Button>
+            <Button type="submit" size="lg" className="w-full" disabled={busy || !event}>{busy ? tr('Sending…') : tr('Register')}</Button>
         </form>
     );
 }

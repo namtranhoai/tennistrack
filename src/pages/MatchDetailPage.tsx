@@ -1,3 +1,4 @@
+import { dateLocale, tr } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/utils';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useDeleteMatch, useMatch } from '@/hooks/useMatches';
@@ -34,8 +35,8 @@ export default function MatchDetailPage() {
         }
     }, [match, selectedPlayerId]);
 
-    if (isLoading) return <div className="p-8">Loading match details...</div>;
-    if (!match) return <div className="p-8">Match not found</div>;
+    if (isLoading) return <div className="p-8">{tr('Loading match details...')}</div>;
+    if (!match) return <div className="p-8">{tr('Match not found')}</div>;
 
     const canEdit = canEditMatch(match);
     const sets = match.sets || [];
@@ -69,7 +70,7 @@ export default function MatchDetailPage() {
     };
 
     const handleDeleteSet = async (setId: number) => {
-        if (!confirm('Are you sure you want to delete this set? This action cannot be undone.')) {
+        if (!confirm(tr('Are you sure you want to delete this set? This action cannot be undone.'))) {
             return;
         }
         try {
@@ -83,7 +84,7 @@ export default function MatchDetailPage() {
     };
 
     const handleDeleteMatch = () => {
-        if (!confirm('Delete this match with all its sets and stats? Elo ratings are recalculated. You can restore it on the Team Admin page for 90 days.')) return;
+        if (!confirm(tr('Delete this match with all its sets and stats? Elo ratings are recalculated. You can restore it on the Team Admin page for 90 days.'))) return;
         deleteMatchMutation.mutate(match.match_id, {
             onSuccess: () => navigate('/dashboard/matches', { replace: true }),
         });
@@ -98,7 +99,7 @@ export default function MatchDetailPage() {
                             <ArrowLeft className="h-4 w-4" />
                         </Button>
                     </Link>
-                    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Match Details</h2>
+                    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">{tr('Match Details')}</h2>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {canEdit && <Link to={`/dashboard/matches/${matchId}/edit`}>
@@ -106,13 +107,13 @@ export default function MatchDetailPage() {
                             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                             </svg>
-                            Edit Match
+                            {tr('Edit Match')}
                         </Button>
                     </Link>}
                     <Link to={`/dashboard/matches/${matchId}/compare`}>
                         <Button variant="outline" className="gap-2">
                             <BarChart3 className="h-4 w-4" />
-                            Compare Performance
+                            {tr('Compare Performance')}
                         </Button>
                     </Link>
                     {/* A tournament match belongs to its draw, so it is managed on the tournament page */}
@@ -124,7 +125,7 @@ export default function MatchDetailPage() {
                             disabled={deleteMatchMutation.isPending}
                         >
                             <Trash2 className="h-4 w-4" />
-                            {deleteMatchMutation.isPending ? 'Deleting...' : 'Delete Match'}
+                            {deleteMatchMutation.isPending ? tr('Deleting...') : tr('Delete Match')}
                         </Button>
                     )}
                 </div>
@@ -132,7 +133,7 @@ export default function MatchDetailPage() {
 
             {deleteMatchMutation.isError && (
                 <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-                    Could not delete the match. Please try again.
+                    {tr('Could not delete the match. Please try again.')}
                 </p>
             )}
 
@@ -141,8 +142,8 @@ export default function MatchDetailPage() {
                 <div className="grid md:grid-cols-3 gap-6 items-center">
                     <div className="text-center md:text-left">
                         <div className="flex items-center justify-center md:justify-start gap-2 mb-1">
-                            <p className="text-sm text-muted-foreground">Your Team</p>
-                            {isDoubles && <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">Doubles</span>}
+                            <p className="text-sm text-muted-foreground">{tr('Your Team')}</p>
+                            {isDoubles && <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">{tr('Doubles')}</span>}
                         </div>
                         <div className="space-y-1">
                             {teamPlayers.length > 0 ? (
@@ -152,7 +153,7 @@ export default function MatchDetailPage() {
                                     </h3>
                                 ))
                             ) : (
-                                <h3 className="text-2xl font-bold text-indigo-600">Unknown</h3>
+                                <h3 className="text-2xl font-bold text-indigo-600">{tr('Unknown')}</h3>
                             )}
                         </div>
                     </div>
@@ -162,37 +163,37 @@ export default function MatchDetailPage() {
                         </div>
                         <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-medium ${match.final_result === 'win' ? 'bg-green-100 text-green-800' : match.final_result === 'loss' ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-800'
                             }`}>
-                            {match.final_result?.toUpperCase() || 'NO RESULT YET'}
+                            {tr(match.final_result ?? '').toUpperCase() || tr('NO RESULT YET')}
                         </span>
                     </div>
                     <div className="text-center md:text-right">
-                        <p className="text-sm text-muted-foreground mb-1">Opponent{isDoubles ? 's' : ''}</p>
-                        <h3 className="text-2xl font-bold text-gray-700">{opponentNames || 'Unknown'}</h3>
+                        <p className="text-sm text-muted-foreground mb-1">{tr('Opponent{x}', { x: isDoubles ? 's' : '' })}</p>
+                        <h3 className="text-2xl font-bold text-gray-700">{opponentNames || tr('Unknown')}</h3>
                     </div>
                 </div>
 
                 <div className="mt-6 pt-6 border-t grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                     <div className="flex items-center space-x-2 text-muted-foreground">
                         <Calendar className="h-4 w-4" />
-                        <span>{match.match_date ? parseLocalDate(match.match_date).toLocaleDateString() : '-'}</span>
+                        <span>{match.match_date ? parseLocalDate(match.match_date).toLocaleDateString(dateLocale) : '-'}</span>
                     </div>
                     <div className="flex items-center space-x-2 text-muted-foreground">
                         <MapPin className="h-4 w-4" />
-                        <span>{match.location || 'Unknown Location'}</span>
+                        <span>{match.location || tr('Unknown Location')}</span>
                     </div>
                     <div className="flex items-center space-x-2 text-muted-foreground">
                         <Trophy className="h-4 w-4" />
-                        <span className="capitalize">{match.format || '-'}</span>
+                        <span className="capitalize">{tr(match.format || '-')}</span>
                     </div>
                     <div className="flex items-center space-x-2 text-muted-foreground">
-                        <span className="font-semibold">Surface:</span>
-                        <span className="capitalize">{match.surface || '-'}</span>
+                        <span className="font-semibold">{tr('Surface:')}</span>
+                        <span className="capitalize">{tr(match.surface || '-')}</span>
                     </div>
                 </div>
 
                 {match.notes && !match.notes.startsWith('Partner:') && (
                     <div className="mt-4 pt-4 border-t text-sm text-muted-foreground">
-                        <span className="font-semibold text-gray-700">Notes:</span> {match.notes.replace(/Partner: .*\n?/, '')}
+                        <span className="font-semibold text-gray-700">{tr('Notes:')}</span> {match.notes.replace(/Partner: .*\n?/, '')}
                     </div>
                 )}
             </div>
@@ -216,7 +217,7 @@ export default function MatchDetailPage() {
                             }`}
                     >
                         <Users className="w-4 h-4" />
-                        Your Team
+                        {tr('Your Team')}
                     </button>
                     <button
                         onClick={() => {
@@ -231,7 +232,7 @@ export default function MatchDetailPage() {
                             }`}
                     >
                         <Users className="w-4 h-4" />
-                        Opponents
+                        {tr('Opponents')}
                     </button>
                 </div>
 
@@ -259,11 +260,11 @@ export default function MatchDetailPage() {
                 {selectedPlayer && (
                     <div className="text-center">
                         <p className="text-sm text-muted-foreground">
-                            Viewing stats for{' '}
+                            {tr('Viewing stats for')}{' '}
                             <span className={`font-semibold ${viewMode === 'team' ? 'text-indigo-600' : 'text-orange-600'}`}>
                                 {selectedPlayer.players?.full_name || selectedPlayer.display_name}
                             </span>
-                            {' '}({viewMode === 'team' ? 'Your Team' : 'Opponent'})
+                            {' '}({viewMode === 'team' ? tr('Your Team') : tr('Opponent')})
                         </p>
                     </div>
                 )}
@@ -283,7 +284,7 @@ export default function MatchDetailPage() {
                                         : 'bg-white border text-gray-600 hover:bg-gray-50'
                                         }`}
                                 >
-                                    Set {set.set_number} ({set.games_side_a}-{set.games_side_b})
+                                    {tr('Set {set_number} ({games_side_a}-{games_side_b})', { set_number: set.set_number, games_side_a: set.games_side_a, games_side_b: set.games_side_b })}
                                 </button>
                             ))}
                         </div>
@@ -294,7 +295,7 @@ export default function MatchDetailPage() {
                             disabled={createSetMutation.isPending}
                         >
                             <Plus className="h-4 w-4 mr-1" />
-                            Add Set
+                            {tr('Add Set')}
                         </Button>}
                     </div>
 
@@ -318,7 +319,7 @@ export default function MatchDetailPage() {
                                     className={viewMode === 'opponents' ? 'border-orange-300 hover:bg-orange-50' : ''}
                                 >
                                     <Edit className="h-4 w-4 mr-1" />
-                                    Edit Stats for {selectedPlayer?.players?.full_name || selectedPlayer?.display_name || 'Player'}
+                                    {tr('Edit Stats for {full_name}', { full_name: selectedPlayer?.players?.full_name || selectedPlayer?.display_name || tr('Player') })}
                                 </Button>
                                 <Button
                                     onClick={() => handleDeleteSet(currentSet?.set_id)}
@@ -328,7 +329,7 @@ export default function MatchDetailPage() {
                                     disabled={deleteSetMutation.isPending || sets.length === 1}
                                 >
                                     <Trash2 className="h-4 w-4 mr-1" />
-                                    Delete Set
+                                    {tr('Delete Set')}
                                 </Button>
                             </div>}
 
@@ -340,10 +341,10 @@ export default function MatchDetailPage() {
 
             {sets.length === 0 && (
                 <div className="text-center py-12 bg-white rounded-xl border">
-                    <p className="text-muted-foreground mb-4">No sets recorded for this match yet.</p>
+                    <p className="text-muted-foreground mb-4">{tr('No sets recorded for this match yet.')}</p>
                     {canEdit && <Button onClick={handleAddSet} disabled={createSetMutation.isPending}>
                         <Plus className="h-4 w-4 mr-1" />
-                        Add First Set
+                        {tr('Add First Set')}
                     </Button>}
                 </div>
             )}

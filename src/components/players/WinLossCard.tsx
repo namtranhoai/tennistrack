@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Trophy, Target } from 'lucide-react';
 
@@ -16,7 +17,7 @@ export function WinLossCard({ wins, losses, totalMatches, winRate, singleStats, 
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <Trophy className="h-5 w-5 text-yellow-500" />
-                    Win/Loss Record
+                    {tr('Win/Loss Record')}
                 </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -27,7 +28,7 @@ export function WinLossCard({ wins, losses, totalMatches, winRate, singleStats, 
                         <span className="text-gray-400 mx-2">-</span>
                         <span className="text-red-600">{losses}</span>
                     </div>
-                    <p className="text-sm text-muted-foreground">Total Matches: {totalMatches}</p>
+                    <p className="text-sm text-muted-foreground">{tr('Total Matches: {totalMatches}', { totalMatches })}</p>
                 </div>
 
                 {/* Win Rate Circle */}
@@ -59,7 +60,7 @@ export function WinLossCard({ wins, losses, totalMatches, winRate, singleStats, 
                         <div className="absolute inset-0 flex items-center justify-center">
                             <div className="text-center">
                                 <div className="text-2xl font-bold">{winRate.toFixed(1)}%</div>
-                                <div className="text-xs text-muted-foreground">Win Rate</div>
+                                <div className="text-xs text-muted-foreground">{tr('Win Rate')}</div>
                             </div>
                         </div>
                     </div>
@@ -70,7 +71,7 @@ export function WinLossCard({ wins, losses, totalMatches, winRate, singleStats, 
                     <div className="flex items-center justify-between text-sm">
                         <div className="flex items-center gap-2">
                             <Target className="h-4 w-4 text-blue-500" />
-                            <span className="font-medium">Singles</span>
+                            <span className="font-medium">{tr('Singles')}</span>
                         </div>
                         <div className="flex items-center gap-2">
                             <span className="text-green-600 font-medium">{singleStats.wins}</span>
@@ -86,7 +87,7 @@ export function WinLossCard({ wins, losses, totalMatches, winRate, singleStats, 
                     <div className="flex items-center justify-between text-sm">
                         <div className="flex items-center gap-2">
                             <Target className="h-4 w-4 text-purple-500" />
-                            <span className="font-medium">Doubles</span>
+                            <span className="font-medium">{tr('Doubles')}</span>
                         </div>
                         <div className="flex items-center gap-2">
                             <span className="text-green-600 font-medium">{doublesStats.wins}</span>

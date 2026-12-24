@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { ChangeEvent, Fragment, ReactNode, useRef, useState } from 'react';
 import { Award, ImagePlus, Loader2, Phone, ScrollText, Trash2, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -125,7 +126,7 @@ export function PosterImage({ url, alt, className }: { url: string; alt: string;
                 type="button"
                 onClick={() => setOpen(true)}
                 className={cn('block w-full overflow-hidden rounded-xl bg-[#132d24] print:hidden', className)}
-                aria-label="Open poster full size"
+                aria-label={tr('Open poster full size')}
             >
                 <img src={src} alt={alt} className="mx-auto max-h-[70vh] w-auto max-w-full object-contain" loading="lazy" data-testid="tournament-poster" />
             </button>
@@ -134,11 +135,11 @@ export function PosterImage({ url, alt, className }: { url: string; alt: string;
             {open && (
                 <div
                     role="dialog"
-                    aria-label="Poster"
+                    aria-label={tr('Poster')}
                     className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-3"
                     onClick={() => setOpen(false)}
                 >
-                    <button type="button" className="absolute right-3 top-[calc(0.75rem+env(safe-area-inset-top))] rounded-full bg-white/15 p-2 text-white" aria-label="Close">
+                    <button type="button" className="absolute right-3 top-[calc(0.75rem+env(safe-area-inset-top))] rounded-full bg-white/15 p-2 text-white" aria-label={tr('Close')}>
                         <X className="h-5 w-5" />
                     </button>
                     <img src={src} alt={alt} className="max-h-full max-w-full object-contain" />
@@ -170,7 +171,7 @@ export function PosterUploader({
         try {
             onChange(await uploadPoster(teamId, file));
         } catch (err: any) {
-            setError(err?.message || 'Failed to upload poster');
+            setError(err?.message || tr('Failed to upload poster'));
         } finally {
             setBusy(false);
         }
@@ -180,7 +181,7 @@ export function PosterUploader({
         <div className="space-y-2">
             {value ? (
                 <div className="relative overflow-hidden rounded-lg border bg-[#132d24]">
-                    <img src={assetUrl(value)!} alt="Poster preview" className="mx-auto max-h-72 object-contain" />
+                    <img src={assetUrl(value)!} alt={tr('Poster preview')} className="mx-auto max-h-72 object-contain" />
                 </div>
             ) : (
                 <button
@@ -190,18 +191,18 @@ export function PosterUploader({
                     className="flex w-full flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-sm text-muted-foreground hover:border-[#a3cf08] hover:bg-[#a3cf08]/5"
                 >
                     {busy ? <Loader2 className="h-6 w-6 animate-spin" /> : <ImagePlus className="h-6 w-6" />}
-                    <span className="font-medium text-gray-700">{busy ? 'Uploading…' : 'Add a poster'}</span>
-                    <span className="text-xs">JPG, PNG or WebP, up to 5MB. Big photos are shrunk automatically.</span>
+                    <span className="font-medium text-gray-700">{busy ? tr('Uploading…') : tr('Add a poster')}</span>
+                    <span className="text-xs">{tr('JPG, PNG or WebP, up to 5MB. Big photos are shrunk automatically.')}</span>
                 </button>
             )}
             <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={pick} data-testid="poster-input" />
             {value && (
                 <div className="flex gap-2">
                     <Button type="button" size="sm" variant="outline" onClick={() => inputRef.current?.click()} disabled={busy}>
-                        {busy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <ImagePlus className="h-4 w-4 mr-1" />} Replace
+                        {busy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <ImagePlus className="h-4 w-4 mr-1" />} {tr('Replace')}
                     </Button>
                     <Button type="button" size="sm" variant="ghost" onClick={() => onChange(null)} disabled={busy}>
-                        <Trash2 className="h-4 w-4 mr-1" /> Remove
+                        <Trash2 className="h-4 w-4 mr-1" /> {tr('Remove')}
                     </Button>
                 </div>
             )}
@@ -228,39 +229,39 @@ export function TournamentInfoFields({
     return (
         <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-1 md:col-span-2">
-                <label className="text-sm font-medium">Poster</label>
+                <label className="text-sm font-medium">{tr('Poster')}</label>
                 <PosterUploader teamId={teamId} value={value.poster_url} onChange={set('poster_url')} />
             </div>
             <div className="space-y-1 md:col-span-2">
-                <label className="text-sm font-medium" htmlFor="t-rules">Rules / format</label>
+                <label className="text-sm font-medium" htmlFor="t-rules">{tr('Rules / format')}</label>
                 <textarea
                     id="t-rules"
                     className={cn(textareaClass, 'min-h-[160px]')}
                     maxLength={20000}
-                    placeholder={'# Format\n- Round robin, every pair plays every pair\n- 1 set to 6, tiebreak at 6-6, no-ad\n\n# Rules\n1. Check in 15 minutes before your first match\n2. Bring a new can of balls'}
+                    placeholder={tr('# Format\n- Round robin, every pair plays every pair\n- 1 set to 6, tiebreak at 6-6, no-ad\n\n# Rules\n1. Check in 15 minutes before your first match\n2. Bring a new can of balls')}
                     value={value.rules ?? ''}
                     onChange={e => set('rules')(e.target.value || null)}
                 />
-                <p className="text-xs text-muted-foreground">Start a line with "- " for a bullet, "1." for a numbered list, "# " for a heading. Links become clickable.</p>
+                <p className="text-xs text-muted-foreground">{tr('Start a line with "- " for a bullet, "1." for a numbered list, "# " for a heading. Links become clickable.')}</p>
             </div>
             <div className="space-y-1 md:col-span-2">
-                <label className="text-sm font-medium" htmlFor="t-prizes">Prizes</label>
+                <label className="text-sm font-medium" htmlFor="t-prizes">{tr('Prizes')}</label>
                 <textarea
                     id="t-prizes"
                     className={cn(textareaClass, 'min-h-[72px]')}
                     maxLength={2000}
-                    placeholder={'- Champion: cup + 2,000,000đ\n- Runner-up: medals'}
+                    placeholder={tr('- Champion: cup + 2,000,000đ\n- Runner-up: medals')}
                     value={value.prizes ?? ''}
                     onChange={e => set('prizes')(e.target.value || null)}
                 />
             </div>
             <div className="space-y-1">
-                <label className="text-sm font-medium" htmlFor="t-organizer">Organiser</label>
-                <Input id="t-organizer" maxLength={200} placeholder="Club or person" value={value.organizer ?? ''} onChange={e => set('organizer')(e.target.value || null)} />
+                <label className="text-sm font-medium" htmlFor="t-organizer">{tr('Organiser')}</label>
+                <Input id="t-organizer" maxLength={200} placeholder={tr('Club or person')} value={value.organizer ?? ''} onChange={e => set('organizer')(e.target.value || null)} />
             </div>
             <div className="space-y-1">
-                <label className="text-sm font-medium" htmlFor="t-contact">Contact / registration</label>
-                <Input id="t-contact" maxLength={500} placeholder="Phone, Zalo or a sign-up link" value={value.contact ?? ''} onChange={e => set('contact')(e.target.value || null)} />
+                <label className="text-sm font-medium" htmlFor="t-contact">{tr('Contact / registration')}</label>
+                <Input id="t-contact" maxLength={500} placeholder={tr('Phone, Zalo or a sign-up link')} value={value.contact ?? ''} onChange={e => set('contact')(e.target.value || null)} />
             </div>
         </div>
     );
@@ -297,26 +298,26 @@ export function TournamentInfoView({ tournament, showPoster = true }: { tourname
     const t = tournament;
     return (
         <div className="space-y-4" data-testid="tournament-info">
-            {showPoster && t.poster_url && <PosterImage url={t.poster_url} alt={`Poster: ${t.name}`} />}
+            {showPoster && t.poster_url && <PosterImage url={t.poster_url} alt={tr('Poster: {name}', { name: t.name })} />}
             {t.rules && (
-                <Section icon={<ScrollText className="h-4 w-4" />} title="Rules & format">
+                <Section icon={<ScrollText className="h-4 w-4" />} title={tr('Rules & format')}>
                     <FormattedText text={t.rules} />
                 </Section>
             )}
             {t.prizes && (
-                <Section icon={<Award className="h-4 w-4" />} title="Prizes">
+                <Section icon={<Award className="h-4 w-4" />} title={tr('Prizes')}>
                     <FormattedText text={t.prizes} />
                 </Section>
             )}
             {(t.organizer || t.contact) && (
                 <div className="grid gap-4 sm:grid-cols-2">
                     {t.organizer && (
-                        <Section icon={<Users className="h-4 w-4" />} title="Organiser">
+                        <Section icon={<Users className="h-4 w-4" />} title={tr('Organiser')}>
                             <FormattedText text={t.organizer} />
                         </Section>
                     )}
                     {t.contact && (
-                        <Section icon={<Phone className="h-4 w-4" />} title="Contact / registration">
+                        <Section icon={<Phone className="h-4 w-4" />} title={tr('Contact / registration')}>
                             <FormattedText text={t.contact} />
                         </Section>
                     )}

@@ -1,31 +1,33 @@
+import { tr } from '@/lib/i18n';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Users, Trophy, Menu, X, GitCompare, LogOut, Settings, KeyRound, Radio, Medal, Swords, Plus, Activity, ShieldCheck, Bell, UserCircle } from 'lucide-react';
 import { Suspense, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import PageLoader from './PageLoader';
+import { LanguageSelect } from './LanguageSelect';
 import { useTeamRole } from '@/hooks/useTeamRole';
 import { useActivityAccess } from '@/hooks/useActivityAccess';
 import { useSystemAccess } from '@/hooks/useSystemAccess';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 
 const navigation = [
-    { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-    { name: 'My Profile', href: '/dashboard/me', icon: UserCircle },
-    { name: 'Rankings', href: '/dashboard/rankings', icon: Medal },
-    { name: 'Tournaments', href: '/dashboard/tournaments', icon: Swords },
-    { name: 'Matches', href: '/dashboard/matches', icon: Trophy },
-    { name: 'Players', href: '/dashboard/players', icon: Users },
-    { name: 'Live Tracking', href: '/dashboard/live', icon: Radio },
-    { name: 'Compare Players', href: '/dashboard/compare', icon: GitCompare },
+    { name: tr('Dashboard'), href: '/dashboard', icon: LayoutDashboard },
+    { name: tr('My Profile'), href: '/dashboard/me', icon: UserCircle },
+    { name: tr('Rankings'), href: '/dashboard/rankings', icon: Medal },
+    { name: tr('Tournaments'), href: '/dashboard/tournaments', icon: Swords },
+    { name: tr('Matches'), href: '/dashboard/matches', icon: Trophy },
+    { name: tr('Players'), href: '/dashboard/players', icon: Users },
+    { name: tr('Live Tracking'), href: '/dashboard/live', icon: Radio },
+    { name: tr('Compare Players'), href: '/dashboard/compare', icon: GitCompare },
 ];
 
 /** The phone bottom bar: the four places used courtside, plus the main action. */
 const bottomTabs = [
-    { name: 'Home', href: '/dashboard', icon: LayoutDashboard },
-    { name: 'Rankings', href: '/dashboard/rankings', icon: Medal },
-    { name: 'Result', href: '/dashboard/matches/quick', icon: Plus, primary: true },
-    { name: 'Events', href: '/dashboard/tournaments', icon: Swords },
+    { name: tr('Home'), href: '/dashboard', icon: LayoutDashboard },
+    { name: tr('Rankings'), href: '/dashboard/rankings', icon: Medal },
+    { name: tr('Result'), href: '/dashboard/matches/quick', icon: Plus, primary: true },
+    { name: tr('Events##tournaments'), href: '/dashboard/tournaments', icon: Swords },
 ];
 
 function isActivePath(pathname: string, href: string) {
@@ -68,9 +70,9 @@ export default function MainLayout() {
 
     const navItems = [
         ...navigation,
-        ...(isAdmin ? [{ name: 'Team Admin', href: '/dashboard/team/admin', icon: Settings }] : []),
-        ...(activityAccess.data?.allowed ? [{ name: 'Activity', href: '/dashboard/activity', icon: Activity }] : []),
-        ...(isSystemAdmin ? [{ name: 'System Admin', href: '/system', icon: ShieldCheck }] : []),
+        ...(isAdmin ? [{ name: tr('Team Admin'), href: '/dashboard/team/admin', icon: Settings }] : []),
+        ...(activityAccess.data?.allowed ? [{ name: tr('Activity'), href: '/dashboard/activity', icon: Activity }] : []),
+        ...(isSystemAdmin ? [{ name: tr('System Admin'), href: '/system', icon: ShieldCheck }] : []),
     ];
 
     return (
@@ -93,13 +95,13 @@ export default function MainLayout() {
                 )}
             >
                 <div className="flex items-center justify-center h-16 px-6 border-b border-gray-200 relative">
-                    <Link to="/dashboard"><img src="/logo.png" alt="TennisCoach" className="h-12" /></Link>
+                    <Link to="/dashboard"><img src="/logo.png" alt={tr('TennisCoach')} className="h-12" /></Link>
                     <div className="hidden lg:block absolute right-3">
                         <NotificationBell align="left" />
                     </div>
                     <button
                         onClick={() => setIsSidebarOpen(false)}
-                        aria-label="Close menu"
+                        aria-label={tr('Close menu')}
                         className="lg:hidden p-2 rounded-md hover:bg-gray-100 absolute right-3"
                     >
                         <X className="w-6 h-6 text-gray-500" />
@@ -110,7 +112,7 @@ export default function MainLayout() {
                         to="/dashboard/matches/quick"
                         className="mb-3 flex items-center justify-center gap-2 rounded-lg bg-[#a3cf08] px-4 py-3 text-sm font-semibold text-[#132d24] hover:bg-[#b5e01a] transition-colors"
                     >
-                        <Plus className="h-5 w-5" /> Enter a result
+                        <Plus className="h-5 w-5" /> {tr('Enter a result')}
                     </Link>}
                     {navItems.map(item => {
                         const isActive = isActivePath(location.pathname, item.href);
@@ -141,41 +143,42 @@ export default function MainLayout() {
                         </div>
                         <div className="min-w-0">
                             <p className="text-sm font-semibold text-gray-900 truncate">
-                                {profile?.full_name || user?.email || 'User'}
+                                {profile?.full_name || user?.email || tr('User')}
                                 {isAdmin && (
                                     <span className="ml-2 align-middle px-1.5 py-0.5 text-[10px] font-semibold bg-[#a3cf08] text-[#132d24] rounded">
-                                        Admin
+                                        {tr('Admin')}
                                     </span>
                                 )}
                                 {role === 'viewer' && (
                                     <span className="ml-2 align-middle px-1.5 py-0.5 text-[10px] font-semibold bg-gray-200 text-gray-700 rounded">
-                                        Viewer
+                                        {tr('Viewer')}
                                     </span>
                                 )}
                             </p>
-                            <p className="text-xs text-gray-500 truncate">{teamMembership?.teams?.name || 'No Team'}</p>
+                            <p className="text-xs text-gray-500 truncate">{teamMembership?.teams?.name || tr('No Team')}</p>
                         </div>
                     </div>
+                    <LanguageSelect className="mb-1 w-full justify-center text-gray-700" />
                     <Link
                         to="/dashboard/settings/notifications"
                         className="mb-1 w-full flex items-center justify-center px-4 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"
                     >
                         <Bell className="w-4 h-4 mr-2" />
-                        Notifications
+                        {tr('Notifications')}
                     </Link>
                     <Link
                         to="/change-password"
                         className="mb-2 w-full flex items-center justify-center px-4 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"
                     >
                         <KeyRound className="w-4 h-4 mr-2" />
-                        Change password
+                        {tr('Change password')}
                     </Link>
                     <button
                         onClick={handleSignOut}
                         className="w-full flex items-center justify-center px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
                     >
                         <LogOut className="w-4 h-4 mr-2" />
-                        Sign Out
+                        {tr('Sign Out')}
                     </button>
                 </div>
             </aside>
@@ -186,13 +189,13 @@ export default function MainLayout() {
                     <div className="flex items-center justify-between h-14 px-2">
                         <button
                             onClick={() => setIsSidebarOpen(true)}
-                            aria-label="Open menu"
+                            aria-label={tr('Open menu')}
                             className="p-2 rounded-md hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-[#a3cf08]"
                         >
                             <Menu className="w-6 h-6" />
                         </button>
                         <Link to="/dashboard" className="min-w-0 px-2 text-center">
-                            <p className="truncate text-sm font-semibold">{teamMembership?.teams?.name || 'TennisTrack'}</p>
+                            <p className="truncate text-sm font-semibold">{teamMembership?.teams?.name || tr('TennisTrack')}</p>
                         </Link>
                         <NotificationBell variant="dark" />
                     </div>
@@ -210,7 +213,7 @@ export default function MainLayout() {
 
             {/* Bottom tab bar (phones / tablets) */}
             <nav
-                aria-label="Main"
+                aria-label={tr('Main')}
                 className="print:hidden fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 backdrop-blur lg:hidden pb-[env(safe-area-inset-bottom)]"
             >
                 <div className={cn('mx-auto grid max-w-lg', tabs.length === 4 ? 'grid-cols-5' : 'grid-cols-4')}>
@@ -218,7 +221,7 @@ export default function MainLayout() {
                         const active = isActivePath(location.pathname, tab.href);
                         if (tab.primary) {
                             return (
-                                <Link key={tab.name} to={tab.href} className="flex flex-col items-center justify-center py-1.5" aria-label="Enter a result">
+                                <Link key={tab.name} to={tab.href} className="flex flex-col items-center justify-center py-1.5" aria-label={tr('Enter a result')}>
                                     <span className={cn(
                                         'grid h-11 w-11 place-items-center rounded-full shadow-md transition-transform active:scale-95',
                                         active ? 'bg-[#132d24] text-[#a3cf08]' : 'bg-[#a3cf08] text-[#132d24]'
@@ -248,7 +251,7 @@ export default function MainLayout() {
                         className="flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium text-gray-500"
                     >
                         <Menu className="h-6 w-6" strokeWidth={1.8} />
-                        More
+                        {tr('More')}
                     </button>
                 </div>
             </nav>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Pencil, Plus, Shuffle, Trash2, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,7 @@ export default function EventsTab({ bundle, actions, onDone }: { bundle: Tournam
                                 value={toInput(e)} drawn={matches.length > 0} played={played}
                                 busy={actions.updateEvent.isPending} error={actions.updateEvent.error?.message}
                                 onCancel={() => setEditing(null)}
-                                onSave={v => actions.updateEvent.mutate({ id: e.id, patch: v }, { onSuccess: () => { setEditing(null); onDone('Event saved'); } })}
+                                onSave={v => actions.updateEvent.mutate({ id: e.id, patch: v }, { onSuccess: () => { setEditing(null); onDone(tr('Event saved')); } })}
                             />
                         </div>
                     );
@@ -53,19 +54,18 @@ export default function EventsTab({ bundle, actions, onDone }: { bundle: Tournam
                             <div className="min-w-0 flex-1">
                                 <h3 className="font-semibold leading-snug">{e.name}</h3>
                                 <p className="text-sm text-muted-foreground">
-                                    {[e.format === 'singles' ? 'Singles' : 'Doubles', describeDraw(e.draw_type, e.settings), describeScoring(normalizeScoring(e.scoring))].join(' · ')}
+                                    {[e.format === 'singles' ? tr('Singles') : tr('Doubles'), describeDraw(e.draw_type, e.settings), describeScoring(normalizeScoring(e.scoring))].join(' · ')}
                                 </p>
                                 <p className="text-sm text-muted-foreground">
-                                    {entries.length}{e.max_entries ? ` of ${e.max_entries}` : ''} confirmed{waiting ? `, ${waiting} waiting for you` : ''}
-                                    {e.fee ? ` · ${e.fee}` : ''}{e.eligibility ? ` · ${e.eligibility}` : ''}
+                                    {tr('{n}{x} confirmed{x2}{x3}{x4}', { n: entries.length, x: e.max_entries ? tr(' of {max_entries}', { max_entries: e.max_entries }) : '', x2: waiting ? tr(', {waiting} waiting for you', { waiting }) : '', x3: e.fee ? ` · ${e.fee}` : '', x4: e.eligibility ? ` · ${e.eligibility}` : '' })}
                                 </p>
                             </div>
-                            <Button size="icon" variant="ghost" aria-label={`Edit ${e.name}`} onClick={() => { actions.updateEvent.reset(); setEditing(e.id); }}><Pencil className="h-4 w-4" /></Button>
+                            <Button size="icon" variant="ghost" aria-label={tr('Edit {name}', { name: e.name })} onClick={() => { actions.updateEvent.reset(); setEditing(e.id); }}><Pencil className="h-4 w-4" /></Button>
                             <Button
-                                size="icon" variant="ghost" aria-label={`Delete ${e.name}`} disabled={actions.deleteEvent.isPending}
+                                size="icon" variant="ghost" aria-label={tr('Delete {name}', { name: e.name })} disabled={actions.deleteEvent.isPending}
                                 onClick={() => {
-                                    const what = [matches.length && `${matches.length} matches${played ? ' and their results' : ''}`, `${bundle.pairs.filter(p => p.event_id === e.id).length} entries`].filter(Boolean).join(', ');
-                                    if (window.confirm(`Delete "${e.name}" with ${what}? This cannot be undone.`)) actions.deleteEvent.mutate({ id: e.id, hadResults: played });
+                                    const what = [matches.length && tr('{n} matches{x}', { n: matches.length, x: played ? tr(' and their results') : '' }), tr('{n} entries', { n: bundle.pairs.filter(p => p.event_id === e.id).length })].filter(Boolean).join(', ');
+                                    if (window.confirm(tr('Delete "{name}" with {what}? This cannot be undone.', { name: e.name, what }))) actions.deleteEvent.mutate({ id: e.id, hadResults: played });
                                 }}
                             >
                                 <Trash2 className="h-4 w-4 text-gray-400" />
@@ -73,14 +73,14 @@ export default function EventsTab({ bundle, actions, onDone }: { bundle: Tournam
                         </div>
                         {matches.length > 0 ? (
                             <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-                                <span className="text-sm font-medium text-green-700">Draw made: {matches.length} matches</span>
-                                <Button size="sm" variant="outline" onClick={() => onDone('', 'results')}>See the draw</Button>
+                                <span className="text-sm font-medium text-green-700">{tr('Draw made: {n} matches', { n: matches.length })}</span>
+                                <Button size="sm" variant="outline" onClick={() => onDone('', 'results')}>{tr('See the draw')}</Button>
                                 {!started && (
                                     <Button
                                         size="sm" variant="ghost" disabled={actions.removeDraw.isPending}
-                                        onClick={() => window.confirm(`Remove the draw of "${e.name}"? Its matches are deleted; the entries stay.`) && actions.removeDraw.mutate(e.id, { onSuccess: () => onDone('Draw removed') })}
+                                        onClick={() => window.confirm(tr('Remove the draw of "{name}"? Its matches are deleted; the entries stay.', { name: e.name })) && actions.removeDraw.mutate(e.id, { onSuccess: () => onDone(tr('Draw removed')) })}
                                     >
-                                        Remove draw
+                                        {tr('Remove draw')}
                                     </Button>
                                 )}
                                 {actions.removeDraw.error && <p className="w-full text-sm text-red-700">{actions.removeDraw.error.message}</p>}
@@ -88,15 +88,15 @@ export default function EventsTab({ bundle, actions, onDone }: { bundle: Tournam
                         ) : drawing === e.id ? (
                             <DrawPanel
                                 key={entries.map(p => p.id).sort((a, b) => a - b).join()} event={e} entries={entries} actions={actions} onCancel={() => setDrawing(null)}
-                                onSaved={() => { setDrawing(null); onDone(`Draw of ${e.name} saved`, 'schedule'); }}
+                                onSaved={() => { setDrawing(null); onDone(tr('Draw of {name} saved', { name: e.name }), 'schedule'); }}
                             />
                         ) : (
                             <div className="flex flex-wrap items-center gap-3 border-t pt-3">
                                 <Button size="sm" disabled={!!drawProblem(e.draw_type, entries.length, normalizeDrawSettings(e.settings))} onClick={() => { actions.saveDraw.reset(); setDrawing(e.id); }}>
-                                    <Shuffle className="mr-1 h-4 w-4" /> Make the draw
+                                    <Shuffle className="mr-1 h-4 w-4" /> {tr('Make the draw')}
                                 </Button>
                                 <span className="text-sm text-muted-foreground">
-                                    {drawProblem(e.draw_type, entries.length, normalizeDrawSettings(e.settings)) ?? 'Seeds and groups can be checked before saving.'}
+                                    {drawProblem(e.draw_type, entries.length, normalizeDrawSettings(e.settings)) ?? tr('Seeds and groups can be checked before saving.')}
                                 </span>
                             </div>
                         )}
@@ -109,12 +109,12 @@ export default function EventsTab({ bundle, actions, onDone }: { bundle: Tournam
                     <EventForm
                         key={draft.name} value={draft} saveLabel="Add event" busy={actions.createEvent.isPending} error={actions.createEvent.error?.message}
                         onCancel={() => setEditing(null)}
-                        onSave={v => actions.createEvent.mutate(v, { onSuccess: () => { setEditing(null); onDone('Event added'); } })}
+                        onSave={v => actions.createEvent.mutate(v, { onSuccess: () => { setEditing(null); onDone(tr('Event added')); } })}
                     />
                 </div>
             ) : (
                 <div className="space-y-2 rounded-xl border border-dashed bg-white p-4">
-                    <p className="text-sm font-medium">Add an event</p>
+                    <p className="text-sm font-medium">{tr('Add an event')}</p>
                     <div className="flex flex-wrap gap-2">
                         {EVENT_PRESETS.filter(p => !bundle.events.some(e => e.name === p.name)).map(p => (
                             <Button key={p.name} size="sm" variant="outline" onClick={() => startNew(p)}><Plus className="mr-1 h-4 w-4" />{p.name}</Button>
@@ -146,7 +146,7 @@ function DrawPanel({ event, entries, actions, onCancel, onSaved }: { event: Tour
         [next[i], next[i + d]] = [next[i + d], next[i]];
         return next;
     });
-    const name = (id: number | null, source: string | null) => (id ? pairLabel(byId.get(id)) : sourceLabel(source) ?? 'Winner of an earlier match');
+    const name = (id: number | null, source: string | null) => (id ? pairLabel(byId.get(id)) : sourceLabel(source) ?? tr('Winner of an earlier match'));
 
     const firstRound = draw.matches.filter(m => m.stage === 'knockout' && (m.a !== null || m.b !== null));
     const rounds = Math.max(0, ...draw.matches.map(m => (m.stage === 'knockout' ? m.bracket_round ?? 0 : 0)));
@@ -155,15 +155,15 @@ function DrawPanel({ event, entries, actions, onCancel, onSaved }: { event: Tour
         <div className="space-y-4 border-t pt-3" data-testid="draw-panel">
             <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                    <p className="text-sm font-medium">1. Order, strongest first</p>
+                    <p className="text-sm font-medium">{tr('1. Order, strongest first')}</p>
                     <div className="flex flex-wrap items-center gap-2">
                         <Button size="sm" variant="outline" onClick={() => setOrder(prev => prev.slice().sort((a, b) => elo(b) - elo(a)))}>
-                            <TrendingUp className="mr-1 h-4 w-4" /> Sort by Elo
+                            <TrendingUp className="mr-1 h-4 w-4" /> {tr('Sort by Elo')}
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => setOrder(prev => shuffleUnseeded(prev, seeded))}>
-                            <Shuffle className="mr-1 h-4 w-4" /> Draw lots
+                            <Shuffle className="mr-1 h-4 w-4" /> {tr('Draw lots')}
                         </Button>
-                        <label className="inline-flex items-center gap-1 text-sm">keep the top
+                        <label className="inline-flex items-center gap-1 text-sm">{tr('keep the top')}
                             <select className="h-9 rounded-md border border-input bg-background px-1 text-sm" value={seeded} onChange={e => setSeeded(Number(e.target.value))}>
                                 {Array.from({ length: Math.min(entries.length, 16) + 1 }, (_, i) => <option key={i} value={i}>{i}</option>)}
                             </select>
@@ -175,19 +175,19 @@ function DrawPanel({ event, entries, actions, onCancel, onSaved }: { event: Tour
                                 <span className="w-6 shrink-0 text-center font-semibold">{i + 1}</span>
                                 <span className="min-w-0 flex-1 leading-snug">{pairLabel(p)}</span>
                                 <span className="text-xs tabular-nums text-muted-foreground">{Math.round(elo(p))}</span>
-                                <Button size="icon" variant="ghost" className="h-8 w-8" disabled={i === 0} aria-label={`Move ${pairLabel(p)} up`} onClick={() => move(i, -1)}><ArrowUp className="h-4 w-4" /></Button>
-                                <Button size="icon" variant="ghost" className="h-8 w-8" disabled={i === order.length - 1} aria-label={`Move ${pairLabel(p)} down`} onClick={() => move(i, 1)}><ArrowDown className="h-4 w-4" /></Button>
+                                <Button size="icon" variant="ghost" className="h-8 w-8" disabled={i === 0} aria-label={tr('Move {pairLabel} up', { pairLabel: pairLabel(p) })} onClick={() => move(i, -1)}><ArrowUp className="h-4 w-4" /></Button>
+                                <Button size="icon" variant="ghost" className="h-8 w-8" disabled={i === order.length - 1} aria-label={tr('Move {pairLabel} down', { pairLabel: pairLabel(p) })} onClick={() => move(i, 1)}><ArrowDown className="h-4 w-4" /></Button>
                             </li>
                         ))}
                     </ol>
                 </div>
                 <div className="space-y-2">
-                    <p className="text-sm font-medium">2. Check the draw ({draw.matches.length} matches)</p>
+                    <p className="text-sm font-medium">{tr('2. Check the draw ({n} matches)', { n: draw.matches.length })}</p>
                     {event.draw_type === 'groups_knockout' && (
                         <div className="grid gap-2 sm:grid-cols-2">
                             {Array.from({ length: settings.groups }, (_, i) => i + 1).map(g => (
                                 <div key={g} className="rounded-lg border p-2 text-sm">
-                                    <p className="font-semibold">Group {groupName(g)}</p>
+                                    <p className="font-semibold">{tr('Group {groupName}', { groupName: groupName(g) })}</p>
                                     {draw.entries.filter(e => e.group_no === g).map(e => <p key={e.pair_id} className="leading-snug">{e.seed}. {pairLabel(byId.get(e.pair_id))}</p>)}
                                 </div>
                             ))}
@@ -204,14 +204,14 @@ function DrawPanel({ event, entries, actions, onCancel, onSaved }: { event: Tour
                             ))}
                         </div>
                     )}
-                    {event.draw_type === 'round_robin' && <p className="text-sm text-muted-foreground">Everyone plays everyone{settings.legs === 2 ? ' twice' : ''}. The order only sets the numbers and the last tie-breaker.</p>}
+                    {event.draw_type === 'round_robin' && <p className="text-sm text-muted-foreground">{tr('Everyone plays everyone{x}. The order only sets the numbers and the last tie-breaker.', { x: settings.legs === 2 ? tr(' twice') : '' })}</p>}
                 </div>
             </div>
             {actions.saveDraw.error && <p className="text-sm text-red-700">{actions.saveDraw.error.message}</p>}
             <div className="flex justify-end gap-2">
-                <Button variant="ghost" onClick={onCancel}>Cancel</Button>
+                <Button variant="ghost" onClick={onCancel}>{tr('Cancel')}</Button>
                 <Button disabled={actions.saveDraw.isPending} onClick={() => actions.saveDraw.mutate({ eventId: event.id, draw }, { onSuccess: onSaved })}>
-                    {actions.saveDraw.isPending ? 'Saving…' : 'Save draw'}
+                    {actions.saveDraw.isPending ? tr('Saving…') : tr('Save draw')}
                 </Button>
             </div>
         </div>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -84,13 +85,13 @@ export default function TournamentDetailPage() {
         return () => clearTimeout(timer);
     }, [qualifierKey, refreshQualifiers]);
 
-    if (isLoading) return <div className="p-8 text-center text-muted-foreground">Loading tournament…</div>;
+    if (isLoading) return <div className="p-8 text-center text-muted-foreground">{tr('Loading tournament…')}</div>;
     if (error || !bundle) {
         return (
             <div className="p-8 text-center space-y-2">
-                <p className="text-red-600">Could not load this tournament.</p>
+                <p className="text-red-600">{tr('Could not load this tournament.')}</p>
                 <p className="text-xs text-muted-foreground">{(error as any)?.message}</p>
-                <Button variant="outline" onClick={() => navigate('/dashboard/tournaments')}>Back to tournaments</Button>
+                <Button variant="outline" onClick={() => navigate('/dashboard/tournaments')}>{tr('Back to tournaments')}</Button>
             </div>
         );
     }
@@ -113,7 +114,7 @@ export default function TournamentDetailPage() {
             await navigator.clipboard.writeText(text);
             setFlash(message);
         } catch {
-            window.prompt('Copy this:', text);
+            window.prompt(tr('Copy this:'), text);
         }
     };
 
@@ -125,22 +126,22 @@ export default function TournamentDetailPage() {
 
     const togglePublic = () => {
         const enabling = !t.public_token;
-        if (!enabling && !window.confirm('Turn off the public link? People who have it will no longer see the tournament.')) return;
+        if (!enabling && !window.confirm(tr('Turn off the public link? People who have it will no longer see the tournament.'))) return;
         setPublicLink.mutate(
             { id: t.id, enabled: enabling },
-            { onSuccess: token => token && copy(publicUrl(token), 'Public link created and copied') }
+            { onSuccess: token => token && copy(publicUrl(token), tr('Public link created and copied')) }
         );
     };
 
     const handleDelete = () => {
-        if (!window.confirm(`Delete "${t.name}" with all ${bundle.matches.length} matches and their results? Elo ratings are recalculated. This cannot be undone.`)) return;
+        if (!window.confirm(tr('Delete "{name}" with all {n} matches and their results? Elo ratings are recalculated. This cannot be undone.', { name: t.name, n: bundle.matches.length }))) return;
         deleteTournament.mutate(t.id, { onSuccess: () => navigate('/dashboard/tournaments') });
     };
 
     return (
         <div className="max-w-4xl mx-auto space-y-6 pb-12">
             <div className="flex items-start gap-2 sm:gap-4">
-                <Button variant="ghost" size="icon" className="-ml-2 shrink-0 print:hidden" aria-label="Back to tournaments" onClick={() => navigate('/dashboard/tournaments')}>
+                <Button variant="ghost" size="icon" className="-ml-2 shrink-0 print:hidden" aria-label={tr('Back to tournaments')} onClick={() => navigate('/dashboard/tournaments')}>
                     <ArrowLeft className="h-5 w-5" />
                 </Button>
                 <div className="flex-1 min-w-0">
@@ -153,10 +154,10 @@ export default function TournamentDetailPage() {
                         {t.location && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{t.location}</span>}
                         {event ? (
                             <>
-                                <span className="capitalize">{event.format}</span>
+                                <span className="capitalize">{tr(event.format)}</span>
                                 <span>{describeScoring(normalizeScoring(event.scoring))}</span>
                             </>
-                        ) : <span>{bundle.events.length} events</span>}
+                        ) : <span>{tr('{n} events', { n: bundle.events.length })}</span>}
                     </div>
                     {t.notes && <p className="mt-2 rounded-md bg-[#a3cf08]/10 px-3 py-2 text-sm">{t.notes}</p>}
                 </div>
@@ -165,7 +166,7 @@ export default function TournamentDetailPage() {
                         type="button"
                         onClick={() => setTab('info')}
                         className="shrink-0 overflow-hidden rounded-lg border bg-[#132d24] print:hidden"
-                        aria-label="Show poster and info"
+                        aria-label={tr('Show poster and info')}
                     >
                         <img src={assetUrl(t.poster_url)!} alt="" className="h-20 w-16 sm:h-28 sm:w-20 object-cover" />
                     </button>
@@ -184,7 +185,7 @@ export default function TournamentDetailPage() {
                     )}>
                         {STATUS_LABEL[t.status]}
                     </span>
-                    <span className="text-muted-foreground tabular-nums">{done} of {bundle.matches.length} matches played</span>
+                    <span className="text-muted-foreground tabular-nums">{tr('{done} of {n} matches played', { done, n: bundle.matches.length })}</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-gray-200">
                     <div className="h-full rounded-full bg-[#a3cf08] transition-all" style={{ width: `${bundle.matches.length ? (done / bundle.matches.length) * 100 : 0}%` }} />
@@ -195,27 +196,27 @@ export default function TournamentDetailPage() {
             <div className="-mx-4 px-4 flex items-center gap-2 overflow-x-auto no-scrollbar sm:mx-0 sm:px-0 sm:flex-wrap print:hidden">
                 {t.public_token ? (
                     <>
-                        <Button size="sm" className="shrink-0" onClick={() => copy(publicUrl(t.public_token!), 'Public link copied')}>
-                            <Link2 className="h-4 w-4 mr-1" /> Copy public link
+                        <Button size="sm" className="shrink-0" onClick={() => copy(publicUrl(t.public_token!), tr('Public link copied'))}>
+                            <Link2 className="h-4 w-4 mr-1" /> {tr('Copy public link')}
                         </Button>
                         <a href={publicUrl(t.public_token)} target="_blank" rel="noreferrer" className="shrink-0 inline-flex h-9 items-center rounded-md border bg-white px-3 text-sm hover:bg-gray-50">
-                            <ExternalLink className="h-4 w-4 mr-1" /> Open
+                            <ExternalLink className="h-4 w-4 mr-1" /> {tr('Open')}
                         </a>
                     </>
                 ) : canEdit ? (
                     <Button size="sm" variant="outline" className="shrink-0" onClick={togglePublic} disabled={setPublicLink.isPending}>
-                        <Link2 className="h-4 w-4 mr-1" /> Create public link
+                        <Link2 className="h-4 w-4 mr-1" /> {tr('Create public link')}
                     </Button>
                 ) : null}
-                <Button size="sm" variant="outline" className="shrink-0" onClick={() => copy(tournamentAsText(bundle), 'Schedule copied as text')}>
-                    <Copy className="h-4 w-4 mr-1" /> Copy as text
+                <Button size="sm" variant="outline" className="shrink-0" onClick={() => copy(tournamentAsText(bundle), tr('Schedule copied as text'))}>
+                    <Copy className="h-4 w-4 mr-1" /> {tr('Copy as text')}
                 </Button>
                 <Button size="sm" variant="outline" className="shrink-0" onClick={() => window.print()}>
-                    <Printer className="h-4 w-4 mr-1" /> Print / PDF
+                    <Printer className="h-4 w-4 mr-1" /> {tr('Print / PDF')}
                 </Button>
                 {canEdit && t.public_token && (
                     <Button size="sm" variant="ghost" className="shrink-0" onClick={togglePublic} disabled={setPublicLink.isPending}>
-                        <Link2Off className="h-4 w-4 mr-1" /> Turn off link
+                        <Link2Off className="h-4 w-4 mr-1" /> {tr('Turn off link')}
                     </Button>
                 )}
             </div>
@@ -227,8 +228,8 @@ export default function TournamentDetailPage() {
 
             {actions.refreshQualifiers.error && (
                 <div role="alert" className="flex flex-wrap items-center gap-3 rounded-md border border-yellow-300 bg-yellow-50 p-3 text-sm text-yellow-900 print:hidden">
-                    <span className="flex-1">The group results changed, but the bracket could not follow: {actions.refreshQualifiers.error.message}</span>
-                    <Button size="sm" variant="outline" disabled={actions.refreshQualifiers.isPending} onClick={() => refreshQualifiers()}>Try again</Button>
+                    <span className="flex-1">{tr('The group results changed, but the bracket could not follow: {message}', { message: actions.refreshQualifiers.error.message })}</span>
+                    <Button size="sm" variant="outline" disabled={actions.refreshQualifiers.isPending} onClick={() => refreshQualifiers()}>{tr('Try again')}</Button>
                 </div>
             )}
 
@@ -245,7 +246,7 @@ export default function TournamentDetailPage() {
                                 tab === key ? 'bg-white text-[#132d24] shadow-sm' : 'text-gray-600'
                             )}
                         >
-                            {key}
+                            {tr(key)}
                             {key === 'entries' && canEdit && pending > 0 && <span aria-hidden="true" className="ml-1 rounded-full bg-yellow-300 px-1.5 text-xs text-yellow-950">{pending}</span>}
                         </button>
                     ))}
@@ -257,11 +258,11 @@ export default function TournamentDetailPage() {
                     <EventsTab bundle={bundle} actions={actions} onDone={(message, goTo) => { finish(message); if (goTo) setTab(goTo); }} />
                     {(isAdmin || t.created_by === user?.id) && <div className="rounded-xl border border-red-200 bg-white p-4 flex flex-wrap items-center gap-3">
                         <div className="flex-1 min-w-[12rem]">
-                            <p className="text-sm font-medium">Delete tournament</p>
-                            <p className="text-xs text-muted-foreground">Removes every entry, match and result. Elo is recalculated.</p>
+                            <p className="text-sm font-medium">{tr('Delete tournament')}</p>
+                            <p className="text-xs text-muted-foreground">{tr('Removes every entry, match and result. Elo is recalculated.')}</p>
                         </div>
                         <Button size="sm" variant="outline" className="border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={handleDelete} disabled={deleteTournament.isPending}>
-                            <Trash2 className="h-4 w-4 mr-1" /> Delete
+                            <Trash2 className="h-4 w-4 mr-1" /> {tr('Delete')}
                         </Button>
                     </div>}
                 </div>
@@ -271,7 +272,7 @@ export default function TournamentDetailPage() {
                 <div className="print:hidden">
                     <EntriesTab
                         bundle={bundle} actions={actions} canEdit={canEdit} onDone={finish}
-                        onPublicLink={() => (t.public_token ? copy(publicUrl(t.public_token), 'Public link copied') : togglePublic())}
+                        onPublicLink={() => (t.public_token ? copy(publicUrl(t.public_token), tr('Public link copied')) : togglePublic())}
                     />
                 </div>
             )}
@@ -289,14 +290,14 @@ export default function TournamentDetailPage() {
             <div className="hidden space-y-4 print:block">
                 {bundle.events.filter(e => bundle.matches.some(m => m.event_id === e.id)).map(e => (
                     <section key={e.id} className="space-y-2">
-                        <h3 className="text-lg font-semibold">{bundle.events.length > 1 ? e.name : 'Standings'}</h3>
+                        <h3 className="text-lg font-semibold">{bundle.events.length > 1 ? e.name : tr('Standings')}</h3>
                         <EventResults bundle={bundle} event={e} />
                     </section>
                 ))}
             </div>
 
             <div className={cn(tab === 'schedule' ? 'block' : 'hidden', 'print:block')}>
-                <h3 className="hidden print:block text-lg font-semibold my-2">Schedule</h3>
+                <h3 className="hidden print:block text-lg font-semibold my-2">{tr('Schedule')}</h3>
                 <div className="mb-4 print:hidden">
                     <UpNextCard bundle={bundle} onMatchClick={openInSchedule} />
                 </div>
@@ -320,13 +321,13 @@ export default function TournamentDetailPage() {
                 />
                 {bundle.matches.some(m => m.status === 'completed') && (
                     <p className="mt-3 text-xs text-muted-foreground print:hidden">
-                        Results count for team Elo like any other match. See <Link to="/dashboard/rankings" className="underline">Rankings</Link>.
+                        {tr('Results count for team Elo like any other match. See')} <Link to="/dashboard/rankings" className="underline">{tr('Rankings')}</Link>.
                     </p>
                 )}
             </div>
 
             <div className={cn(tab === 'info' ? 'block' : 'hidden', hasInfo(t) && 'print:block')}>
-                <h3 className="hidden print:block text-lg font-semibold my-2">Info</h3>
+                <h3 className="hidden print:block text-lg font-semibold my-2">{tr('Info')}</h3>
                 {editingInfo && canEdit ? (
                     <TournamentInfoEditor
                         tournament={t}
@@ -340,17 +341,17 @@ export default function TournamentDetailPage() {
                         {canEdit && (
                             <div className="flex items-center justify-between gap-3 print:hidden">
                                 <p className="text-sm text-muted-foreground">
-                                    {hasInfo(t) ? 'Shown on the public page too.' : 'Add a poster, rules and prizes. They show on the public page too.'}
+                                    {hasInfo(t) ? tr('Shown on the public page too.') : tr('Add a poster, rules and prizes. They show on the public page too.')}
                                 </p>
                                 <Button size="sm" variant="outline" className="shrink-0" onClick={() => setEditingInfo(true)}>
-                                    <Pencil className="h-4 w-4 mr-1" /> Edit info
+                                    <Pencil className="h-4 w-4 mr-1" /> {tr('Edit info')}
                                 </Button>
                             </div>
                         )}
                         {hasInfo(t) ? (
                             <TournamentInfoView tournament={t} />
                         ) : (
-                            !canEdit && <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">No poster or rules yet.</p>
+                            !canEdit && <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">{tr('No poster or rules yet.')}</p>
                         )}
                     </div>
                 )}

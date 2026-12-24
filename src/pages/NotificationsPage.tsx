@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -28,8 +29,8 @@ export default function NotificationsPage() {
         <div className="mx-auto max-w-2xl space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900">Notifications</h1>
-                    <p className="text-sm text-gray-500">{unread ? `${unread} unread` : 'All caught up'}</p>
+                    <h1 className="text-2xl font-bold text-gray-900">{tr('Notifications')}</h1>
+                    <p className="text-sm text-gray-500">{unread ? tr('{unread} unread', { unread }) : tr('All caught up')}</p>
                 </div>
                 <div className="flex items-center gap-2">
                     <button
@@ -38,13 +39,13 @@ export default function NotificationsPage() {
                         onClick={() => markRead.mutate('all')}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
                     >
-                        <CheckCheck className="h-4 w-4" /> Mark all read
+                        <CheckCheck className="h-4 w-4" /> {tr('Mark all read')}
                     </button>
                     <Link
                         to="/dashboard/settings/notifications"
                         className="inline-flex items-center gap-1.5 rounded-lg bg-[#132d24] px-3 py-2 text-sm font-medium text-white hover:bg-[#1d4134]"
                     >
-                        <Settings className="h-4 w-4" /> Settings
+                        <Settings className="h-4 w-4" /> {tr('Settings')}
                     </Link>
                 </div>
             </div>
@@ -58,20 +59,20 @@ export default function NotificationsPage() {
                         aria-pressed={filter === f}
                         className={`rounded-md px-3 py-1.5 font-medium ${filter === f ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'}`}
                     >
-                        {f === 'all' ? 'All' : 'Unread'}
+                        {f === 'all' ? tr('All') : tr('Unread')}
                     </button>
                 ))}
             </div>
 
             <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
                 {q.isLoading ? (
-                    <p className="px-4 py-10 text-center text-sm text-gray-500">Loading…</p>
+                    <p className="px-4 py-10 text-center text-sm text-gray-500">{tr('Loading…')}</p>
                 ) : items.length === 0 ? (
                     <div className="px-6 py-14 text-center">
                         <Bell className="mx-auto h-10 w-10 text-gray-300" />
-                        <p className="mt-3 font-medium text-gray-700">{filter === 'unread' ? 'No unread notifications' : 'No notifications yet'}</p>
+                        <p className="mt-3 font-medium text-gray-700">{filter === 'unread' ? tr('No unread notifications') : tr('No notifications yet')}</p>
                         <p className="mt-1 text-sm text-gray-500">
-                            Your match results, ranking changes and tournament reminders will show up here.
+                            {tr('Your match results, ranking changes and tournament reminders will show up here.')}
                         </p>
                     </div>
                 ) : (
@@ -87,7 +88,7 @@ export default function NotificationsPage() {
                         disabled={q.isFetchingNextPage}
                         className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                     >
-                        {q.isFetchingNextPage ? 'Loading…' : 'Load older'}
+                        {q.isFetchingNextPage ? tr('Loading…') : tr('Load older')}
                     </button>
                 </div>
             )}

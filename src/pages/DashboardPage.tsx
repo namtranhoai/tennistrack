@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useDashboardStats } from '@/hooks/useDashboardStats';
 import { OverallStatsCards } from '@/components/dashboard/OverallStatsCards';
 import { MatchTypeDistribution } from '@/components/dashboard/MatchTypeDistribution';
@@ -20,7 +21,7 @@ export default function DashboardPage() {
             <div className="flex items-center justify-center min-h-[400px]">
                 <div className="text-center">
                     <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary border-r-transparent mb-4"></div>
-                    <p className="text-muted-foreground">Loading dashboard...</p>
+                    <p className="text-muted-foreground">{tr('Loading dashboard...')}</p>
                 </div>
             </div>
         );
@@ -30,8 +31,8 @@ export default function DashboardPage() {
         return (
             <div className="flex items-center justify-center min-h-[400px]">
                 <div className="text-center">
-                    <p className="text-red-600 font-medium mb-2">Error loading dashboard</p>
-                    <p className="text-sm text-muted-foreground">Please try refreshing the page</p>
+                    <p className="text-red-600 font-medium mb-2">{tr('Error loading dashboard')}</p>
+                    <p className="text-sm text-muted-foreground">{tr('Please try refreshing the page')}</p>
                 </div>
             </div>
         );
@@ -52,14 +53,14 @@ export default function DashboardPage() {
                             <LayoutDashboard className="h-6 w-6 sm:h-8 sm:w-8" />
                         </div>
                         <div>
-                            <h1 className="text-2xl sm:text-4xl font-bold tracking-tight">Dashboard</h1>
+                            <h1 className="text-2xl sm:text-4xl font-bold tracking-tight">{tr('Dashboard')}</h1>
                             <p className="text-[#a3cf08] mt-1 font-medium">
-                                Tennis Performance Analytics
+                                {tr('Tennis Performance Analytics')}
                             </p>
                         </div>
                     </div>
                     <p className="hidden sm:block text-white/90 max-w-2xl">
-                        Track your progress, analyze your performance, and discover insights to improve your game.
+                        {tr('Track your progress, analyze your performance, and discover insights to improve your game.')}
                     </p>
                 </div>
             </div>
@@ -74,10 +75,10 @@ export default function DashboardPage() {
                         <Swords className="h-5 w-5" />
                     </div>
                     <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-green-700">Tournament in progress</p>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-green-700">{tr('Tournament in progress')}</p>
                         <p className="font-semibold leading-snug">{liveTournament.name}</p>
                         <p className="text-xs text-muted-foreground">
-                            {liveTournament.completed_count}/{liveTournament.match_count} matches played · tap to enter scores
+                            {tr('{completed_count}/{match_count} matches played · tap to enter scores', { completed_count: liveTournament.completed_count, match_count: liveTournament.match_count })}
                         </p>
                     </div>
                     <ChevronRight className="h-5 w-5 shrink-0 text-gray-400" />
@@ -114,7 +115,7 @@ export default function DashboardPage() {
 
             {/* Footer Info */}
             <div className="text-center text-sm text-muted-foreground pb-8">
-                <p>Data updates in real-time as you add matches and players</p>
+                <p>{tr('Data updates in real-time as you add matches and players')}</p>
             </div>
         </div>
     );

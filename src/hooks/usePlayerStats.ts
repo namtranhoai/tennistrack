@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { db } from '../lib/db';
 import { MatchWithPlayer, SetRow, SetTechStatsRow } from '../types/extended';
@@ -173,7 +174,7 @@ export function computePlayerStats(matchesData: PlayerMatch[], playerId: number)
         }
 
         // By Surface
-        const surface = match.surface || 'Unknown';
+        const surface = match.surface || tr('Unknown');
         if (!stats.matchesBySurface[surface]) {
             stats.matchesBySurface[surface] = { wins: 0, losses: 0, total: 0, winRate: 0 };
         }
@@ -302,7 +303,7 @@ export function usePlayerStats(playerId: number, dateRange: DateRange = '6months
     return useQuery<PlayerStats>({
         queryKey: ['playerStats', playerId, dateRange, teamId],
         queryFn: async () => {
-            if (!teamId) throw new Error('No team membership found');
+            if (!teamId) throw new Error(tr('No team membership found'));
 
 
             // First verify the player belongs to this team
@@ -312,9 +313,9 @@ export function usePlayerStats(playerId: number, dateRange: DateRange = '6months
                 .eq('player_id', playerId)
                 .single() as { data: { team_id: string } | null; error: any };
 
-            if (playerError || !player) throw playerError || new Error('Player not found');
+            if (playerError || !player) throw playerError || new Error(tr('Player not found'));
             if (player.team_id !== teamId) {
-                throw new Error('Player does not belong to your team');
+                throw new Error(tr('Player does not belong to your team'));
             }
 
 

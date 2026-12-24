@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { api, db } from '../lib/db';
 import { unwrap } from '../lib/query';
 import { recomputeTeamRatingsSafe } from './ratingService';
@@ -263,7 +264,7 @@ export async function createQuickTournament(
 
     try {
         const event = await createEvent(tournamentId, {
-            position: 1, name: input.format === 'singles' ? 'Singles' : 'Doubles', format: input.format, category: 'open', draw_type: 'round_robin',
+            position: 1, name: input.format === 'singles' ? tr('Singles') : tr('Doubles'), format: input.format, category: 'open', draw_type: 'round_robin',
             settings: {}, scoring: input.scoring, points_for_win: input.points_for_win, slot_minutes: input.slot_minutes, max_entries: null, fee: null, eligibility: null,
         });
         unwrap(await db.from('tournament_events').update({ drawn_at: new Date().toISOString() }).eq('id', event.id));
@@ -591,7 +592,7 @@ async function afterResult(teamId: string, tournamentId: number): Promise<string
     try {
         await syncQualifiers(teamId, tournamentId);
     } catch (err) {
-        warning = `The result is saved, but the bracket did not change: ${(err as Error).message}`;
+        warning = tr('The result is saved, but the bracket did not change: {message}', { message: (err as Error).message });
     }
     await recomputeTeamRatingsSafe(teamId);
     return warning;

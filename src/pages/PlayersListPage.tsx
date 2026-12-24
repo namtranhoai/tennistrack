@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState, useMemo } from 'react';
 import { usePlayers, useCreatePlayer, useUpdatePlayer } from '@/hooks/usePlayers';
 import { Button } from '@/components/ui/button';
@@ -98,9 +99,9 @@ export default function PlayersListPage() {
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Players</h2>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">{tr('Players')}</h2>
                 {canEdit && <Button onClick={handleAdd}>
-                    <Plus className="mr-2 h-4 w-4" /> Add Player
+                    <Plus className="mr-2 h-4 w-4" /> {tr('Add Player')}
                 </Button>}
             </div>
 
@@ -110,7 +111,7 @@ export default function PlayersListPage() {
                 <div className="relative flex-1">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
-                        placeholder="Search players..."
+                        placeholder={tr('Search players...')}
                         className="pl-8"
                         value={searchTerm}
                         onChange={(e) => handleSearchChange(e.target.value)}
@@ -130,10 +131,10 @@ export default function PlayersListPage() {
                             setCurrentPage(1);
                         }}
                     >
-                        <option value="name-asc">Name A-Z</option>
-                        <option value="name-desc">Name Z-A</option>
-                        <option value="elo-desc">Elo high-low</option>
-                        <option value="elo-asc">Elo low-high</option>
+                        <option value="name-asc">{tr('Name A-Z')}</option>
+                        <option value="name-desc">{tr('Name Z-A')}</option>
+                        <option value="elo-desc">{tr('Elo high-low')}</option>
+                        <option value="elo-asc">{tr('Elo low-high')}</option>
                     </select>
                 </div>
             </div>
@@ -158,7 +159,7 @@ export default function PlayersListPage() {
 
             {!isLoading && processedPlayers.length === 0 && players && players.length > 0 && (
                 <div className="text-center py-12 text-muted-foreground">
-                    No players found matching your search.
+                    {tr('No players found matching your search.')}
                 </div>
             )}
 
@@ -196,7 +197,7 @@ function PlayerModal({ onClose, initialData }: { onClose: () => void, initialDat
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
             <div className="bg-white p-6 rounded-lg w-full max-w-md space-y-4">
-                <h3 className="text-lg font-bold">{isEditing ? 'Edit Player' : 'Add New Player'}</h3>
+                <h3 className="text-lg font-bold">{isEditing ? tr('Edit Player') : tr('Add New Player')}</h3>
                 <PlayerForm
                     onSubmit={onSubmit}
                     onCancel={onClose}

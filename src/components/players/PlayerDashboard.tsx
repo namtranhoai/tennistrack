@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { usePlayerStats, DateRange } from '@/hooks/usePlayerStats';
 import { WinLossCard } from './WinLossCard';
@@ -18,17 +19,17 @@ export function PlayerDashboard({ playerId, detailOnly = false }: PlayerDashboar
     const { data: stats, isLoading, error } = usePlayerStats(playerId, dateRange);
 
     const dateRangeOptions: { value: DateRange; label: string }[] = [
-        { value: '1month', label: '1 Month' },
-        { value: '3months', label: '3 Months' },
-        { value: '6months', label: '6 Months' },
-        { value: '1year', label: '1 Year' },
-        { value: 'all', label: 'All Time' },
+        { value: '1month', label: tr('1 Month') },
+        { value: '3months', label: tr('3 Months') },
+        { value: '6months', label: tr('6 Months') },
+        { value: '1year', label: tr('1 Year') },
+        { value: 'all', label: tr('All Time') },
     ];
 
     if (isLoading) {
         return (
             <div className="rounded-xl border bg-card text-card-foreground shadow-sm p-8">
-                <p className="text-center text-muted-foreground">Loading dashboard...</p>
+                <p className="text-center text-muted-foreground">{tr('Loading dashboard...')}</p>
             </div>
         );
     }
@@ -36,7 +37,7 @@ export function PlayerDashboard({ playerId, detailOnly = false }: PlayerDashboar
     if (error) {
         return (
             <div className="rounded-xl border bg-card text-card-foreground shadow-sm p-8">
-                <p className="text-center text-red-600">Error loading dashboard</p>
+                <p className="text-center text-red-600">{tr('Error loading dashboard')}</p>
             </div>
         );
     }
@@ -50,9 +51,9 @@ export function PlayerDashboard({ playerId, detailOnly = false }: PlayerDashboar
             {/* Header with Date Range Selector */}
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h3 className="text-2xl font-bold tracking-tight">{detailOnly ? 'Detailed stats' : 'Performance Dashboard'}</h3>
+                    <h3 className="text-2xl font-bold tracking-tight">{detailOnly ? tr('Detailed stats') : tr('Performance Dashboard')}</h3>
                     <p className="text-sm text-muted-foreground mt-1">
-                        {detailOnly ? 'Trends, surfaces and shot stats from tracked matches' : 'Overview of player statistics and trends'}
+                        {detailOnly ? tr('Trends, surfaces and shot stats from tracked matches') : tr('Overview of player statistics and trends')}
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -73,9 +74,9 @@ export function PlayerDashboard({ playerId, detailOnly = false }: PlayerDashboar
             {stats.totalMatches === 0 ? (
                 <div className="rounded-xl border bg-card text-card-foreground shadow-sm p-12">
                     <div className="text-center">
-                        <p className="text-lg font-medium mb-2">No matches found</p>
+                        <p className="text-lg font-medium mb-2">{tr('No matches found')}</p>
                         <p className="text-sm text-muted-foreground">
-                            No matches recorded for the selected time period. Try selecting a different date range.
+                            {tr('No matches recorded for the selected time period. Try selecting a different date range.')}
                         </p>
                     </div>
                 </div>

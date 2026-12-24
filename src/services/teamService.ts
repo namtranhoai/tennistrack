@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { api, db, NOT_SINGLE_ROW } from '../lib/db';
 import type { Tables, TablesInsert } from '../types/db';
 
@@ -13,13 +14,13 @@ export async function createTeamAndSetAdmin(teamName: string, userId: string): P
     // Check if user already has a team membership
     const existingMembership = await getUserTeamMembership(userId);
     if (existingMembership) {
-        throw new Error('You already have a team membership. Each user can only belong to one team.');
+        throw new Error(tr('You already have a team membership. Each user can only belong to one team.'));
     }
 
     // Also check for pending memberships
     const pendingMembership = await getUserPendingMembership(userId);
     if (pendingMembership) {
-        throw new Error('You already have a pending team membership request. Please wait for approval or cancel it first.');
+        throw new Error(tr('You already have a pending team membership request. Please wait for approval or cancel it first.'));
     }
 
     // Start a transaction by creating the team first
@@ -68,13 +69,13 @@ export async function requestJoinTeam(teamId: string, userId: string): Promise<T
     // Check if user already has an approved team membership
     const existingMembership = await getUserTeamMembership(userId);
     if (existingMembership) {
-        throw new Error('You already have a team membership. Each user can only belong to one team.');
+        throw new Error(tr('You already have a team membership. Each user can only belong to one team.'));
     }
 
     // Check if user already has a pending request
     const pendingMembership = await getUserPendingMembership(userId);
     if (pendingMembership) {
-        throw new Error('You already have a pending team membership request. Please wait for approval or cancel it first.');
+        throw new Error(tr('You already have a pending team membership request. Please wait for approval or cancel it first.'));
     }
 
     const membershipData: TeamMemberInsert = {
@@ -93,7 +94,7 @@ export async function requestJoinTeam(teamId: string, userId: string): Promise<T
     if (error) {
         // Check if it's a unique constraint violation
         if (error.code === '23505') {
-            throw new Error('You already have a pending or approved membership request.');
+            throw new Error(tr('You already have a pending or approved membership request.'));
         }
         throw error;
     }
@@ -216,15 +217,15 @@ export async function cancelMembershipRequest(membershipId: string): Promise<voi
 export type TeamRole = 'admin' | 'member' | 'viewer';
 
 export const ROLE_LABELS: Record<TeamRole, string> = {
-    admin: 'Admin',
-    member: 'Member',
-    viewer: 'Viewer',
+    admin: tr('Admin'),
+    member: tr('Member'),
+    viewer: tr('Viewer'),
 };
 
 export const ROLE_DESCRIPTIONS: Record<TeamRole, string> = {
-    admin: 'Manages members, roles and passwords; adds and edits all data',
-    member: 'Adds players, matches and tournaments; edits only the matches they entered',
-    viewer: 'Can only view the team\'s data',
+    admin: tr('Manages members, roles and passwords; adds and edits all data'),
+    member: tr('Adds players, matches and tournaments; edits only the matches they entered'),
+    viewer: tr('Can only view the team\'s data'),
 };
 
 export interface ManagedMember {

@@ -1,3 +1,5 @@
+import { LanguageSelect } from '@/components/layout/LanguageSelect';
+import { tr } from '@/lib/i18n';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -62,7 +64,7 @@ export default function WaitingForApprovalPage() {
             }
         } catch (err) {
             console.error('[WaitingForApprovalPage] Error loading pending membership:', err);
-            setError('Failed to load membership information. Please try again.');
+            setError(tr('Failed to load membership information. Please try again.'));
         } finally {
             setLoading(false);
         }
@@ -76,7 +78,7 @@ export default function WaitingForApprovalPage() {
             navigate('/choose-team');
         } catch (err) {
             console.error('[WaitingForApprovalPage] Error canceling request:', err);
-            setError('Failed to cancel request. Please try again.');
+            setError(tr('Failed to cancel request. Please try again.'));
         }
     };
 
@@ -85,7 +87,7 @@ export default function WaitingForApprovalPage() {
             <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#132d24] to-[#1a3d32]">
                 <div className="text-center">
                     <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-white mb-4"></div>
-                    <p className="text-white text-sm">Loading...</p>
+                    <p className="text-white text-sm">{tr('Loading...')}</p>
                 </div>
             </div>
         );
@@ -96,7 +98,7 @@ export default function WaitingForApprovalPage() {
             <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#132d24] to-[#1a3d32] px-4">
                 <div className="max-w-md w-full">
                     <div className="text-center mb-6">
-                        <img src="/logo.png" alt="TenniTrack" className="h-24 mx-auto" />
+                        <img src="/logo.png" alt={tr('TenniTrack')} className="h-24 mx-auto" />
                     </div>
                     <div className="bg-white rounded-lg shadow-xl p-8 text-center">
                         <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mb-4">
@@ -104,9 +106,9 @@ export default function WaitingForApprovalPage() {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
                         </div>
-                        <h2 className="text-2xl font-bold text-gray-900 mb-2">Error Loading</h2>
+                        <h2 className="text-2xl font-bold text-gray-900 mb-2">{tr('Error Loading')}</h2>
                         <p className="text-gray-600 mb-6">
-                            {error || 'Failed to load membership information. Please try again.'}
+                            {error || tr('Failed to load membership information. Please try again.')}
                         </p>
                         <button
                             onClick={() => {
@@ -117,7 +119,7 @@ export default function WaitingForApprovalPage() {
                             }}
                             className="w-full py-3 px-4 bg-[#a3cf08] text-[#132d24] font-semibold rounded-lg hover:bg-[#8fb507] transition-colors"
                         >
-                            Retry
+                            {tr('Retry')}
                         </button>
                     </div>
                 </div>
@@ -129,7 +131,7 @@ export default function WaitingForApprovalPage() {
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#132d24] to-[#1a3d32] px-4">
             <div className="max-w-md w-full">
                 <div className="text-center mb-6">
-                    <img src="/logo.png" alt="TenniTrack" className="h-24 mx-auto" />
+                    <img src="/logo.png" alt={tr('TenniTrack')} className="h-24 mx-auto" />
                 </div>
                 <div className="bg-white rounded-lg shadow-xl p-8">
                     <div className="text-center">
@@ -139,18 +141,17 @@ export default function WaitingForApprovalPage() {
                             </svg>
                         </div>
 
-                        <h2 className="text-2xl font-bold text-gray-900 mb-2">Waiting for Approval</h2>
+                        <h2 className="text-2xl font-bold text-gray-900 mb-2">{tr('Waiting for Approval')}</h2>
 
                         {team && (
                             <p className="text-gray-600 mb-6">
-                                Your request to join <strong>{team.name}</strong> is pending approval from the team admin.
+                                {tr('Your request to join')} <strong>{team.name}</strong> {tr('is pending approval from the team admin.')}
                             </p>
                         )}
 
                         <div className="bg-gray-50 rounded-lg p-4 mb-6">
                             <p className="text-sm text-gray-600">
-                                You'll be automatically redirected once your request is approved.
-                                You can also refresh this page to check the status.
+                                {tr('You\'ll be automatically redirected once your request is approved. You can also refresh this page to check the status.')}
                             </p>
                         </div>
 
@@ -158,10 +159,11 @@ export default function WaitingForApprovalPage() {
                             onClick={handleCancelRequest}
                             className="w-full py-2 px-4 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 transition-colors"
                         >
-                            Cancel Request
+                            {tr('Cancel Request')}
                         </button>
                     </div>
                 </div>
+                <LanguageSelect className="mt-4 flex justify-center text-white/80" />
             </div>
         </div>
     );

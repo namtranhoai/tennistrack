@@ -1,4 +1,5 @@
 /** Reading an event's state from its matches: winners, group tables, who goes through, final places. Pure functions only. */
+import { tr } from '../i18n';
 import type { TournamentEvent, TournamentMatch, TournamentPair } from '../../services/tournamentService';
 import { bracketRoundName, groupName, sourceLabel } from './draw';
 import type { PlanMatch } from './planner';
@@ -102,14 +103,14 @@ const placeOf = (place: number, pair_id: number | null): EventPlace | null => (p
 
 /** "Final", "Group B", "Round 2"... */
 export function matchStageLabel(m: TournamentMatch, matches: TournamentMatch[]): string {
-    if (m.stage === 'third_place') return '3rd place';
+    if (m.stage === 'third_place') return tr('3rd place');
     if (m.stage === 'knockout') {
         const total = Math.max(...matches.filter(x => x.event_id === m.event_id && x.stage === 'knockout').map(x => x.bracket_round ?? 1));
         const name = bracketRoundName(m.bracket_round ?? 1, total);
         return name.replace('finals', 'final');
     }
-    if (m.group_no != null) return `Group ${groupName(m.group_no)}`;
-    return m.round_no ? `Round ${m.round_no}` : '';
+    if (m.group_no != null) return tr('Group {groupName}', { groupName: groupName(m.group_no) });
+    return m.round_no ? tr('Round {round_no}', { round_no: m.round_no }) : '';
 }
 
 /** What to show for a side nobody has reached yet: "Winner of match 7", "1st of group B". */
@@ -117,9 +118,9 @@ export function sideSource(m: TournamentMatch, side: 'A' | 'B', matches: Tournam
     const fromGroup = sourceLabel(side === 'A' ? m.source_a : m.source_b);
     if (fromGroup) return fromGroup;
     const w = matches.find(x => x.next_match_id === m.match_id && x.next_slot === side);
-    if (w) return `Winner of match ${w.match_no}`;
+    if (w) return tr('Winner of match {match_no}', { match_no: w.match_no });
     const l = matches.find(x => x.loser_next_match_id === m.match_id && x.loser_next_slot === side);
-    return l ? `Loser of match ${l.match_no}` : null;
+    return l ? tr('Loser of match {match_no}', { match_no: l.match_no }) : null;
 }
 
 /** The people of an entry, by a key that is the same in every event they play. */

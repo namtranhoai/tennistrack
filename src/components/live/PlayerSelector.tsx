@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { MatchPlayer } from '../../types/live';
 
 interface PlayerSelectorProps {
@@ -41,7 +42,7 @@ export default function PlayerSelector({ players, selectedPlayerId, onSelectPlay
 
                 <div className="flex-1 text-left">
                     <div className="font-bold text-gray-900 text-base sm:text-sm">{player.display_name}</div>
-                    <div className="text-sm text-gray-600 capitalize">{player.role.replace('_', ' ')}</div>
+                    <div className="text-sm text-gray-600 capitalize">{tr(player.role.replace('_', ' '))}</div>
                 </div>
 
                 {isSelected && (
@@ -57,12 +58,12 @@ export default function PlayerSelector({ players, selectedPlayerId, onSelectPlay
 
     return (
         <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
-            <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-4">Select Player to Track</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-4">{tr('Select Player to Track')}</h2>
 
             <div className="grid gap-4 sm:gap-6 sm:grid-cols-2">
                 {/* Side A */}
                 <div>
-                    <h3 className="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wide">Side A</h3>
+                    <h3 className="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wide">{tr('Side A')}</h3>
                     <div className="space-y-3">
                         {sideA.map(renderPlayer)}
                     </div>
@@ -70,7 +71,7 @@ export default function PlayerSelector({ players, selectedPlayerId, onSelectPlay
 
                 {/* Side B */}
                 <div>
-                    <h3 className="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wide">Side B</h3>
+                    <h3 className="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wide">{tr('Side B')}</h3>
                     <div className="space-y-3">
                         {sideB.map(renderPlayer)}
                     </div>

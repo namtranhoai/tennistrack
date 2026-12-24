@@ -1,3 +1,5 @@
+import { LanguageSelect } from '@/components/layout/LanguageSelect';
+import { dateLocale, tr } from '@/lib/i18n';
 import { useState, useEffect, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -44,7 +46,7 @@ export default function ChooseTeamPage() {
             setTeams(allTeams);
         } catch (err) {
             console.error('Error loading teams:', err);
-            setError('Failed to load teams');
+            setError(tr('Failed to load teams'));
         } finally {
             setLoadingTeams(false);
         }
@@ -63,13 +65,9 @@ export default function ChooseTeamPage() {
             navigate('/dashboard');
         } catch (err: unknown) {
             if (err instanceof Error) {
-                if (err.message.includes('already have')) {
-                    setError('You already have a team membership. Each user can only belong to one team.');
-                } else {
-                    setError(err.message);
-                }
+                setError(err.message);
             } else {
-                setError('Failed to create team');
+                setError(tr('Failed to create team'));
             }
         } finally {
             setLoading(false);
@@ -90,7 +88,7 @@ export default function ChooseTeamPage() {
             if (err instanceof Error) {
                 setError(err.message);
             } else {
-                setError('Failed to join team');
+                setError(tr('Failed to join team'));
             }
         } finally {
             setLoading(false);
@@ -102,7 +100,7 @@ export default function ChooseTeamPage() {
             <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#132d24] to-[#1a3d32]">
                 <div className="text-center">
                     <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-white mb-4"></div>
-                    <p className="text-white text-sm">Loading...</p>
+                    <p className="text-white text-sm">{tr('Loading...')}</p>
                 </div>
             </div>
         );
@@ -113,12 +111,12 @@ export default function ChooseTeamPage() {
             <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#132d24] to-[#1a3d32] px-4">
                 <div className="max-w-2xl w-full">
                     <div className="text-center mb-6">
-                        <img src="/logo.png" alt="TenniTrack" className="h-24 mx-auto" />
+                        <img src="/logo.png" alt={tr('TenniTrack')} className="h-24 mx-auto" />
                     </div>
                     <div className="bg-white rounded-lg shadow-xl p-8">
                         <div className="text-center mb-8">
-                            <h1 className="text-3xl font-bold text-gray-900 mb-2">Choose Your Team</h1>
-                            <p className="text-gray-600">Create a new team or join an existing one</p>
+                            <h1 className="text-3xl font-bold text-gray-900 mb-2">{tr('Choose Your Team')}</h1>
+                            <p className="text-gray-600">{tr('Create a new team or join an existing one')}</p>
                         </div>
 
                         {isSystemAdmin && (
@@ -126,7 +124,7 @@ export default function ChooseTeamPage() {
                                 to="/system"
                                 className="mb-6 block rounded-lg border border-[#132d24] bg-[#132d24]/5 px-4 py-3 text-center text-sm font-semibold text-[#132d24] hover:bg-[#132d24]/10"
                             >
-                                You are a system admin: open the System Admin console
+                                {tr('You are a system admin: open the System Admin console')}
                             </Link>
                         )}
 
@@ -141,8 +139,8 @@ export default function ChooseTeamPage() {
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
                                         </svg>
                                     </div>
-                                    <h2 className="text-xl font-bold text-gray-900 mb-2">Create New Team</h2>
-                                    <p className="text-gray-600">Start your own team and invite others</p>
+                                    <h2 className="text-xl font-bold text-gray-900 mb-2">{tr('Create New Team')}</h2>
+                                    <p className="text-gray-600">{tr('Start your own team and invite others')}</p>
                                 </div>
                             </button>
 
@@ -156,8 +154,8 @@ export default function ChooseTeamPage() {
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                                         </svg>
                                     </div>
-                                    <h2 className="text-xl font-bold text-gray-900 mb-2">Join Existing Team</h2>
-                                    <p className="text-gray-600">Request to join a team</p>
+                                    <h2 className="text-xl font-bold text-gray-900 mb-2">{tr('Join Existing Team')}</h2>
+                                    <p className="text-gray-600">{tr('Request to join a team')}</p>
                                 </div>
                             </button>
                         </div>
@@ -172,7 +170,7 @@ export default function ChooseTeamPage() {
             <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#132d24] to-[#1a3d32] px-4">
                 <div className="max-w-md w-full">
                     <div className="text-center mb-6">
-                        <img src="/logo.png" alt="TenniTrack" className="h-24 mx-auto" />
+                        <img src="/logo.png" alt={tr('TenniTrack')} className="h-24 mx-auto" />
                     </div>
                     <div className="bg-white rounded-lg shadow-xl p-8">
                         <button
@@ -182,12 +180,12 @@ export default function ChooseTeamPage() {
                             <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
                             </svg>
-                            Back
+                            {tr('Back')}
                         </button>
 
                         <div className="text-center mb-8">
-                            <h1 className="text-3xl font-bold text-gray-900 mb-2">Create New Team</h1>
-                            <p className="text-gray-600">You'll be the team admin</p>
+                            <h1 className="text-3xl font-bold text-gray-900 mb-2">{tr('Create New Team')}</h1>
+                            <p className="text-gray-600">{tr('You\'ll be the team admin')}</p>
                         </div>
 
                         <form onSubmit={handleCreateTeam} className="space-y-6">
@@ -199,7 +197,7 @@ export default function ChooseTeamPage() {
 
                             <div>
                                 <label htmlFor="teamName" className="block text-sm font-medium text-gray-700 mb-2">
-                                    Team Name
+                                    {tr('Team Name')}
                                 </label>
                                 <input
                                     id="teamName"
@@ -208,7 +206,7 @@ export default function ChooseTeamPage() {
                                     value={newTeamName}
                                     onChange={(e) => setNewTeamName(e.target.value)}
                                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#a3cf08] focus:border-transparent"
-                                    placeholder="Tennis Academy"
+                                    placeholder={tr('Tennis Academy')}
                                 />
                             </div>
 
@@ -217,7 +215,7 @@ export default function ChooseTeamPage() {
                                 disabled={loading}
                                 className="w-full py-3 px-4 bg-[#a3cf08] text-[#132d24] font-semibold rounded-lg hover:bg-[#8fb507] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                {loading ? 'Creating Team...' : 'Create Team'}
+                                {loading ? tr('Creating Team...') : tr('Create Team')}
                             </button>
                         </form>
                     </div>
@@ -231,7 +229,7 @@ export default function ChooseTeamPage() {
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#132d24] to-[#1a3d32] px-4">
             <div className="max-w-2xl w-full">
                 <div className="text-center mb-6">
-                    <img src="/logo.png" alt="TenniTrack" className="h-24 mx-auto" />
+                    <img src="/logo.png" alt={tr('TenniTrack')} className="h-24 mx-auto" />
                 </div>
                 <div className="bg-white rounded-lg shadow-xl p-8">
                     <button
@@ -241,12 +239,12 @@ export default function ChooseTeamPage() {
                         <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
                         </svg>
-                        Back
+                        {tr('Back')}
                     </button>
 
                     <div className="text-center mb-8">
-                        <h1 className="text-3xl font-bold text-gray-900 mb-2">Join a Team</h1>
-                        <p className="text-gray-600">Select a team to request membership</p>
+                        <h1 className="text-3xl font-bold text-gray-900 mb-2">{tr('Join a Team')}</h1>
+                        <p className="text-gray-600">{tr('Select a team to request membership')}</p>
                     </div>
 
                     {error && (
@@ -258,11 +256,11 @@ export default function ChooseTeamPage() {
                     {loadingTeams ? (
                         <div className="text-center py-12">
                             <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-[#a3cf08]"></div>
-                            <p className="mt-4 text-gray-600">Loading teams...</p>
+                            <p className="mt-4 text-gray-600">{tr('Loading teams...')}</p>
                         </div>
                     ) : teams.length === 0 ? (
                         <div className="text-center py-12">
-                            <p className="text-gray-600">No teams available. Create your own team instead!</p>
+                            <p className="text-gray-600">{tr('No teams available. Create your own team instead!')}</p>
                         </div>
                     ) : (
                         <form onSubmit={handleJoinTeam} className="space-y-6">
@@ -287,7 +285,7 @@ export default function ChooseTeamPage() {
                                             <div>
                                                 <h3 className="font-semibold text-gray-900">{team.name}</h3>
                                                 <p className="text-sm text-gray-500">
-                                                    Created {new Date(team.created_at).toLocaleDateString()}
+                                                    {tr('Created {created_at}', { created_at: new Date(team.created_at).toLocaleDateString(dateLocale) })}
                                                 </p>
                                             </div>
                                             {selectedTeamId === team.id && (
@@ -305,11 +303,12 @@ export default function ChooseTeamPage() {
                                 disabled={loading || !selectedTeamId}
                                 className="w-full py-3 px-4 bg-[#a3cf08] text-[#132d24] font-semibold rounded-lg hover:bg-[#8fb507] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                {loading ? 'Sending Request...' : 'Request to Join'}
+                                {loading ? tr('Sending Request...') : tr('Request to Join')}
                             </button>
                         </form>
                     )}
                 </div>
+                <LanguageSelect className="mt-4 flex justify-center text-white/80" />
             </div>
         </div>
     );

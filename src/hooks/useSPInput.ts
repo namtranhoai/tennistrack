@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { db } from '../lib/db';
@@ -303,7 +304,7 @@ export function useSPInput(setId: number | null, matchPlayerId: number | null) {
      */
     const saveDetailedStatsMutation = useMutation({
         mutationFn: async () => {
-            if (!setId || !matchPlayerId) throw new Error('Set and player must be selected');
+            if (!setId || !matchPlayerId) throw new Error(tr('Set and player must be selected'));
 
             // Merge event counters into stats before saving
             const statsToSave = mergeEventCounters(state.eventCounters, state.detailedStats) as DetailedStats;
