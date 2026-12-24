@@ -118,6 +118,14 @@ Nếu có thay đổi schema, chạy lại lệnh ở bước 3b (an toàn khi c
 - Người chơi đã liên kết tài khoản ở phía bên kia được hỏi kết quả có đúng không (trận trong 30 ngày gần nhất, trừ trận của giải đấu). Họ xác nhận hoặc báo sai trên trang trận đấu.
 - Khi có báo sai, người nhập trận và admin nhận thông báo. Sửa kết quả thì đối thủ được hỏi lại; admin cũng có thể giữ nguyên kết quả. Elo vẫn tính theo kết quả đang lưu, không chờ xác nhận.
 
+## Dùng khi mạng yếu
+
+- Thứ tự: `git pull`, chạy lại `schema.sql` (cột `matches.client_id`), rồi `docker compose up -d --build`.
+- Ai đã mở app bằng trình duyệt đó một lần thì lần sau mở được cả khi mất mạng, với dữ liệu xem lần trước (giữ tối đa 14 ngày, đăng xuất là xoá). Chỉ chạy qua HTTPS.
+- Tỷ số, set mới, số liệu trực tiếp và **Quick Result** được ghi trên máy trước, rồi tự gửi khi có mạng. Tạo trận bằng form đầy đủ, sửa trận và giải đấu vẫn cần mạng.
+- Hai người cùng ghi số liệu của một người chơi trong một set thì bản gửi sau cùng được giữ.
+- `/sw.js` phải luôn được tải mới (nginx đã gửi `Cache-Control: no-cache`). Nếu Cloudflare có luật cache mọi thứ thì loại `/sw.js` ra.
+
 ## Tổ chức giải đấu
 
 - Cần chạy lại `schema.sql` (bảng `tournament_events`, `tournament_entry_contacts`, cột mới của `tournaments`, `tournament_pairs`, `matches`). Giải cũ được chuyển sang cấu trúc mới tự động, giữ nguyên cặp đấu, lịch và kết quả. Sau đó build lại cả web và api.

@@ -1,7 +1,7 @@
 /**
  * Small helpers shared by the data hooks and services.
  */
-import { db, type DbResult } from './db';
+import { db, NOT_SINGLE_ROW, type DbResult } from './db';
 
 /** Returns the result's data, or throws its error. */
 export function unwrap<T>(result: DbResult<T>): T {
@@ -20,16 +20,18 @@ export function requireTeamId(teamId: string | null): string {
  * the cached team id so they always act on the user's current membership.
  */
 export async function fetchCurrentTeamId(): Promise<string> {
-    const { data: { user } } = await db.auth.getUser();
+    const { data: { user }, error: userError } = await db.auth.getUser();
+    if (userError) throw userError;
     if (!user) throw new Error('User not authenticated');
 
-    const { data: membership } = await db
+    const { data: membership, error } = await db
         .from<{ team_id: string } | null>('team_members')
         .select('team_id')
         .eq('user_id', user.id)
         .eq('status', 'approved')
         .single();
 
+    if (error && error.code !== NOT_SINGLE_ROW) throw error;
     if (!membership) throw new Error('No approved team membership found');
     return membership.team_id;
 }

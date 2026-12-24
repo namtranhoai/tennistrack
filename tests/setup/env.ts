@@ -24,6 +24,8 @@ if (fs.existsSync(envFile)) {
 /** When set, tests run against an app that is already running there (no servers are started, no data is seeded). */
 export const EXTERNAL_BASE_URL = process.env.E2E_BASE_URL || '';
 export const BASE_URL = EXTERNAL_BASE_URL || 'http://localhost:5173';
+/** The built app (vite preview), for what only exists there: the service worker. */
+export const BUILT_BASE_URL = 'http://localhost:4173';
 
 export const TEST_USER = {
     email: process.env.E2E_USER_EMAIL || 'e2e-admin@tennistrack.test',

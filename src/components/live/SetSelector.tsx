@@ -1,5 +1,8 @@
 import { tr } from '@/lib/i18n';
 import { useCreateNextSet } from '../../hooks/useSetStats';
+import { isReachable } from '../../lib/connection';
+import { isConnectionError } from '../../lib/db';
+import { enqueue } from '../../lib/outbox';
 import { SetWithStatus } from '../../types/live';
 
 interface SetSelectorProps {
@@ -12,11 +15,26 @@ interface SetSelectorProps {
 export default function SetSelector({ matchId, sets, selectedSetId, onSelectSet }: SetSelectorProps) {
     const createSet = useCreateNextSet();
 
+    /** Without a connection the set starts on this device, with a temporary id below 0 */
+    const createOnDevice = () => {
+        const setId = -Date.now();
+        const set_number = Math.max(0, ...sets.map(s => s.set_number)) + 1;
+        const row = {
+            set_id: setId, match_id: matchId, set_number, games_side_a: 0, games_side_b: 0,
+            tiebreak_played: false, tiebreak_score: null, notes: null,
+            started_at: new Date().toISOString(), completed_at: null,
+        };
+        enqueue({ kind: 'newSet', matchId, setId, row }, tr('Set {n}', { n: set_number }));
+        onSelectSet(setId);
+    };
+
     const handleCreateSet = async () => {
+        if (!isReachable()) return createOnDevice();
         try {
             const newSet = await createSet.mutateAsync({ matchId });
             onSelectSet(newSet.set_id);
         } catch (err) {
+            if (isConnectionError(err)) return createOnDevice();
             console.error('Error creating set:', err);
             alert(tr('Failed to create set'));
         }

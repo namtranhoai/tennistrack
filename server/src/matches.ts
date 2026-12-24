@@ -3,18 +3,22 @@
  * nothing is, also when the connection drops halfway.
  *
  *   POST /api/matches      { match, players, sets: [{ set, techStats, tacticalStats, pmStats }] }
+ *                          match.client_id (a UUID, optional) names this request: sending it
+ *                          again returns the match that was saved the first time
  *   PUT  /api/matches/:id  { match, players }  players with match_player_id are changed in place
  *
  * Every row goes through the same column checks and access rules as /api/query.
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { ApiError, runWrites, type QueryRequest, type WriteInfo } from './query.js';
+import { ApiError, executeQuery, runWrites, type QueryRequest, type WriteInfo } from './query.js';
 import { requireUser } from './auth.js';
 import { logWrite } from './activity.js';
 import { queueFromWrite } from './notifyEvents.js';
 import { recomputeRatingsSafe } from './ratings.js';
 
 type Row = Record<string, unknown>;
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 const isRow = (v: unknown): v is Row => typeof v === 'object' && v !== null && !Array.isArray(v);
 function rowList(v: unknown, name: string, max: number): Row[] {
@@ -43,6 +47,20 @@ export async function registerMatchRoutes(app: FastifyInstance) {
         const sets = rowList(b.sets, 'sets', 20);
         const { match_id: _generated, ...values } = b.match;
 
+        const clientId = values.client_id ?? null;
+        if (clientId !== null && !(typeof clientId === 'string' && UUID.test(clientId))) throw new ApiError(400, 'Invalid client_id');
+        const savedBefore = async () => {
+            if (clientId === null) return undefined;
+            const rows = (await executeQuery(userId, {
+                table: 'matches', action: 'select', select: '*',
+                filters: [{ column: 'created_by', op: 'eq', value: userId }, { column: 'client_id', op: 'eq', value: clientId }],
+            })) as Row[];
+            return rows.at(0);
+        };
+        const before = await savedBefore();
+        if (before) return { data: before };
+        let repeated = false;
+
         const match = await runWrites(userId, async run => {
             const row = (await run({ table: 'matches', action: 'insert', values, returning: true, select: '*', single: 'one' })) as Row;
             const match_id = row.match_id;
@@ -62,8 +80,14 @@ export async function registerMatchRoutes(app: FastifyInstance) {
                 }
             }
             return row;
+        }).catch(async err => {
+            // The same request, sent twice at once: the other one saved it
+            const other = await savedBefore();
+            if (!other) throw err;
+            repeated = true;
+            return other;
         });
-        await saved(request, userId, 'insert', match, values);
+        if (!repeated) await saved(request, userId, 'insert', match, values);
         return { data: match };
     });
 

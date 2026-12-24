@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import PageLoader from './PageLoader';
+import ConnectionStatus from './ConnectionStatus';
 import { LanguageSelect } from './LanguageSelect';
 import { useTeamRole } from '@/hooks/useTeamRole';
 import { useActivityAccess } from '@/hooks/useActivityAccess';
@@ -64,7 +65,12 @@ export default function MainLayout() {
     }, [isSidebarOpen]);
 
     const handleSignOut = async () => {
-        await signOut();
+        try {
+            await signOut();
+        } catch (err) {
+            alert((err as Error).message);
+            return;
+        }
         navigate('/login');
     };
 
@@ -200,6 +206,8 @@ export default function MainLayout() {
                         <NotificationBell variant="dark" />
                     </div>
                 </header>
+
+                <ConnectionStatus />
 
                 <main
                     id="main-scroll"

@@ -1,6 +1,10 @@
-import { useState, useEffect, ReactNode } from 'react';
+import { useCallback, useState, useEffect, ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { AppUser as User } from '../lib/db';
 import { db } from '../lib/db';
+import { isReachable, subscribeConnection } from '../lib/connection';
+import { clearOfflineCache, readSession, saveSession, startOfflineCache } from '../lib/offlineCache';
+import { setOutboxUser } from '../lib/outbox';
 import { AuthContext, AuthContextType } from './AuthContext';
 import type { Tables } from '../types/db';
 import * as authService from '../services/authService';
@@ -13,104 +17,143 @@ interface AuthProviderProps {
     children: ReactNode;
 }
 
+const LOAD_TIMEOUT_MS = 5_000;
+/** How long a slow connection may keep the app closed when it was used on this device before */
+const SAVED_SESSION_AFTER_MS = 4_000;
+
+// Helper to timeout a promise
+const withTimeout = <T,>(promise: Promise<T>, ms: number, label: string): Promise<T> => {
+    return Promise.race([
+        promise,
+        new Promise<T>((_, reject) =>
+            setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms)
+        )
+    ]);
+};
+
 export function AuthProvider({ children }: AuthProviderProps) {
+    const queryClient = useQueryClient();
     const [user, setUser] = useState<User | null>(null);
     const [profile, setProfile] = useState<Profile | null>(null);
     const [teamMembership, setTeamMembership] = useState<TeamMemberWithTeam | null>(null);
     const [loading, setLoading] = useState(true);
 
-    // Helper to timeout a promise
-    const withTimeout = <T,>(promise: Promise<T>, ms: number, label: string): Promise<T> => {
-        return Promise.race([
-            promise,
-            new Promise<T>((_, reject) =>
-                setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms)
-            )
-        ]);
-    };
-
     // Load user profile and team membership
-    const loadUserData = async (currentUser: User) => {
+    const loadUserData = useCallback(async (currentUser: User) => {
         try {
             // Load profile with timeout
-            const userProfile = await withTimeout(
+            let userProfile = await withTimeout(
                 authService.getProfile(currentUser.id),
-                5000,
+                LOAD_TIMEOUT_MS,
                 'Profile fetch'
             );
 
             // If no profile exists, create one from auth metadata
             if (!userProfile) {
                 const fullName = currentUser.user_metadata?.full_name || currentUser.email || 'User';
-                const newProfile = await withTimeout(
+                userProfile = await withTimeout(
                     authService.createProfile(currentUser.id, fullName),
-                    5000,
+                    LOAD_TIMEOUT_MS,
                     'Profile creation'
                 );
-                setProfile(newProfile);
-            } else {
-                setProfile(userProfile);
             }
+            setProfile(userProfile);
 
             // Load team membership
             const membership = await withTimeout(
                 teamService.getUserTeamMembership(currentUser.id),
-                5000,
+                LOAD_TIMEOUT_MS,
                 'Team membership fetch'
             );
             setTeamMembership(membership);
+            saveSession({ user: currentUser, profile: userProfile, teamMembership: membership });
         } catch (error) {
             console.error('[AuthProvider] Error loading user data:', error);
-            // Set profile and membership to null on error to allow app to continue
-            // We don't reset user here, as they are still authenticated
+            // Still signed in: on a bad connection go on with what was saved on this device
+            const saved = readSession();
+            if (saved?.user.id === currentUser.id) {
+                setProfile(current => current ?? saved.profile);
+                setTeamMembership(current => current ?? saved.teamMembership);
+            }
         }
-    };
+    }, []);
+
+    const forget = useCallback(() => {
+        setUser(null);
+        setProfile(null);
+        setTeamMembership(null);
+        saveSession(null);
+        clearOfflineCache(queryClient).catch(err => console.warn('Offline copy not deleted', err));
+    }, [queryClient]);
 
     // Initialize auth state
     useEffect(() => {
+        // Without an answer from the server, open the app as the person who used it last.
+        // Anything sent to the server is still checked against the real session.
+        const openSaved = () => {
+            const saved = readSession();
+            if (!saved) return;
+            setUser(current => current ?? saved.user);
+            setProfile(current => current ?? saved.profile);
+            setTeamMembership(current => current ?? saved.teamMembership);
+            setLoading(false);
+        };
+        const savedTimeoutId = setTimeout(openSaved, SAVED_SESSION_AFTER_MS);
         // Set a timeout to ensure loading state doesn't hang forever
         const timeoutId = setTimeout(() => {
             console.warn('[AuthProvider] Auth initialization timeout - forcing loading to false');
             setLoading(false);
         }, 10000); // 10 second timeout
 
-        // Get initial session
-        db.auth.getSession()
-            .then(({ data: { session } }) => {
-                if (session?.user) {
-                    setUser(session.user);
-                    return loadUserData(session.user);
-                }
-            })
-            .catch((error) => {
-                console.error('[AuthProvider] Error getting initial session:', error);
-            })
-            .finally(() => {
-                clearTimeout(timeoutId);
-                setLoading(false);
-            });
+        let confirmed = false;
+        const askServer = async () => {
+            const { data: { session }, error } = await db.auth.getSession();
+            if (error) {
+                console.error('[AuthProvider] Error getting session:', error);
+                openSaved();
+                return;
+            }
+            confirmed = true;
+            if (session?.user) {
+                setUser(session.user);
+                await loadUserData(session.user);
+            } else if (readSession()) {
+                forget();
+            }
+        };
+        askServer().finally(() => {
+            clearTimeout(savedTimeoutId);
+            clearTimeout(timeoutId);
+            setLoading(false);
+        });
+        const unsubscribeConnection = subscribeConnection(() => {
+            if (isReachable() && !confirmed) void askServer();
+        });
 
         // Listen for auth changes
         const { data: { subscription } } = db.auth.onAuthStateChange(async (_event, session) => {
-            setUser(session?.user ?? null);
-
+            confirmed = true;
             if (session?.user) {
-                try {
-                    await loadUserData(session.user);
-                } catch (error) {
-                    console.error('[AuthProvider] Error in auth state change handler:', error);
-                }
+                setUser(session.user);
+                await loadUserData(session.user);
             } else {
-                setProfile(null);
-                setTeamMembership(null);
+                forget();
             }
         });
 
         return () => {
+            clearTimeout(savedTimeoutId);
             clearTimeout(timeoutId);
+            unsubscribeConnection();
             subscription.unsubscribe();
         };
-    }, []);
+    }, [loadUserData, forget]);
+
+    const userId = user?.id ?? null;
+    useEffect(() => {
+        setOutboxUser(userId);
+        return userId ? startOfflineCache(queryClient, userId) : undefined;
+    }, [userId, queryClient]);
 
     // Auth methods
     const signUp = async (email: string, password: string, fullName: string) => {
@@ -128,9 +171,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     const signOut = async () => {
         await authService.signOut();
-        setUser(null);
-        setProfile(null);
-        setTeamMembership(null);
     };
 
     const changePassword = async (currentPassword: string, newPassword: string) => {

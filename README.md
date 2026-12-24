@@ -34,7 +34,8 @@ A comprehensive React application for tracking tennis match statistics, player p
   - Long Rallies Won/Lost
   - Volley Winners/Errors
 - **Player Context Display**: Shows player avatar, name, and current set number
-- **Auto-Save**: Automatically saves stats when switching between players
+- **Auto-Save**: Every tap is kept on the device at once and sent within a few seconds
+- **Works offline**: Scores, new sets, stats and quick results wait on the device (`src/lib/outbox.ts`) and are sent when the connection is back; the app itself opens offline (`src/sw.js`, `src/lib/offlineCache.ts`)
 - **Live Indicator**: Visual "LIVE" badge with animation
 - **Summary Totals**: Real-time display of total winners and errors
 

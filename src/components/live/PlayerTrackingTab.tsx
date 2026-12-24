@@ -1,5 +1,6 @@
 import { tr } from '@/lib/i18n';
 import { LiveMatchDetails, MatchPlayer, SetWithStatus } from '../../types/live';
+import { resolveSetId } from '../../lib/outbox';
 import PlayerSelector from './PlayerSelector';
 import SPInputPanel from './SPInputPanel';
 
@@ -20,7 +21,7 @@ export default function PlayerTrackingTab({
     const selectedPlayer = match.match_players.find((p: MatchPlayer) => p.match_player_id === selectedPlayerId);
 
     // Find selected set info
-    const selectedSet = match.sets?.find((s: SetWithStatus) => s.set_id === selectedSetId);
+    const selectedSet = match.sets?.find((s: SetWithStatus) => s.set_id === resolveSetId(selectedSetId));
     const setNumber = selectedSet ? match.sets!.indexOf(selectedSet) + 1 : undefined;
 
     return (

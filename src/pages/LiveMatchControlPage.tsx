@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useCanEditMatch } from '../hooks/useTeamRole';
 import { useLiveMatch } from '../hooks/useLiveMatch';
+import { resolveSetId } from '../lib/outbox';
 import { formatMatchName } from '../lib/spInputHelpers';
 import TabNavigation, { Tab } from '../components/live/TabNavigation';
 import MatchInfoTab from '../components/live/MatchInfoTab';
@@ -24,6 +25,9 @@ export default function LiveMatchControlPage() {
     const [activeTab, setActiveTab] = useState<TabId>('match');
     const [selectedSetId, setSelectedSetId] = useState<number | null>(null);
     const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null);
+
+    // A set created offline keeps its temporary id until the server has given it a real one
+    const currentSetId = resolveSetId(selectedSetId);
 
     // Define tabs
     const tabs: Tab[] = [
@@ -57,7 +61,7 @@ export default function LiveMatchControlPage() {
         );
     }
 
-    if (error || !match || !canEditMatch(match)) {
+    if (!match || !canEditMatch(match)) {
         return (
             <div className="max-w-7xl mx-auto p-6">
                 <div className="bg-red-50 border border-red-200 rounded-lg p-4">
@@ -124,7 +128,7 @@ export default function LiveMatchControlPage() {
                 {activeTab === 'sets' && (
                     <SetManagementTab
                         match={match}
-                        selectedSetId={selectedSetId}
+                        selectedSetId={currentSetId}
                         onSelectSet={setSelectedSetId}
                     />
                 )}

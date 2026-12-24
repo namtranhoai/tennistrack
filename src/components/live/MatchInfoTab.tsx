@@ -1,20 +1,17 @@
 import { dateLocale, tr } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/utils';
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { db } from '../../lib/db';
+import { enqueue } from '../../lib/outbox';
+import { formatMatchName } from '../../lib/spInputHelpers';
 import { LiveMatchDetails, MatchPlayer } from '../../types/live';
-import type { Tables } from '../../types/db';
+import type { Tables, TablesUpdate } from '../../types/db';
 import { winnerOf } from '../../lib/elo';
-import { recomputeTeamRatingsSafe } from '../../services/ratingService';
 
 interface MatchInfoTabProps {
     match: LiveMatchDetails;
 }
 
 export default function MatchInfoTab({ match }: MatchInfoTabProps) {
-    const queryClient = useQueryClient();
-    const [status, setStatus] = useState<'scheduled' | 'in_progress' | 'completed'>(match.status);
     const [notes, setNotes] = useState(match.notes || '');
     const [isEditing, setIsEditing] = useState(false);
 
@@ -35,69 +32,31 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
         }).join(', ');
     };
 
-    // Update match status
-    const updateStatusMutation = useMutation({
-        mutationFn: async (newStatus: 'scheduled' | 'in_progress' | 'completed') => {
-            const updates: any = { status: newStatus };
-
-            if (newStatus === 'in_progress' && !match.started_at) {
-                updates.started_at = new Date().toISOString();
-            } else if (newStatus === 'completed' && !match.completed_at) {
-                updates.completed_at = new Date().toISOString();
-            }
-
-            // The sets tracked here are the result. Tournament results are entered on the tournament page.
-            const setsWinner = winnerOf({ ...match, final_result: null });
-            if (newStatus === 'completed' && match.tournament_id == null && setsWinner) {
-                updates.final_result = setsWinner === 'A' ? 'win' : 'loss';
-                updates.score_line = match.sets.map(s => `${s.games_side_a ?? 0}-${s.games_side_b ?? 0}`).join(' ');
-            }
-
-            const query = db
-                .from('matches')
-                .update(updates)
-                .eq('match_id', match.match_id);
-
-            const { error } = await query;
-
-            if (error) throw error;
-
-            // Status changes in or out of 'completed' affect Elo
-            if (newStatus === 'completed' || match.status === 'completed') {
-                await recomputeTeamRatingsSafe(match.team_id);
-            }
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['liveMatch', match.match_id] });
-            queryClient.invalidateQueries({ queryKey: ['ratings'] });
-        },
-    });
-
-    // Update match notes
-    const updateNotesMutation = useMutation({
-        mutationFn: async (newNotes: string) => {
-            const query = db
-                .from('matches')
-                .update({ notes: newNotes })
-                .eq('match_id', match.match_id);
-
-            const { error } = await query;
-
-            if (error) throw error;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['liveMatch', match.match_id] });
-            setIsEditing(false);
-        },
-    });
+    // On this device at once (useLiveMatch shows it), then to the server, which also updates the ratings
+    const save = (values: TablesUpdate<'matches'>) =>
+        enqueue({ kind: 'match', matchId: match.match_id, values }, formatMatchName(match.match_players));
 
     const handleStatusChange = (newStatus: 'scheduled' | 'in_progress' | 'completed') => {
-        setStatus(newStatus);
-        updateStatusMutation.mutate(newStatus);
+        const updates: TablesUpdate<'matches'> = { status: newStatus };
+
+        if (newStatus === 'in_progress' && !match.started_at) {
+            updates.started_at = new Date().toISOString();
+        } else if (newStatus === 'completed' && !match.completed_at) {
+            updates.completed_at = new Date().toISOString();
+        }
+
+        // The sets tracked here are the result. Tournament results are entered on the tournament page.
+        const setsWinner = winnerOf({ ...match, final_result: null });
+        if (newStatus === 'completed' && match.tournament_id == null && setsWinner) {
+            updates.final_result = setsWinner === 'A' ? 'win' : 'loss';
+            updates.score_line = match.sets.map(s => `${s.games_side_a ?? 0}-${s.games_side_b ?? 0}`).join(' ');
+        }
+        save(updates);
     };
 
     const handleSaveNotes = () => {
-        updateNotesMutation.mutate(notes);
+        save({ notes });
+        setIsEditing(false);
     };
 
     return (
@@ -138,9 +97,8 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
                     <div className="col-span-2 lg:col-span-1">
                         <div className="text-xs text-gray-600 mb-1">{tr('Status')}</div>
                         <select
-                            value={status}
+                            value={match.status}
                             onChange={(e) => handleStatusChange(e.target.value as 'scheduled' | 'in_progress' | 'completed')}
-                            disabled={updateStatusMutation.isPending}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm sm:text-base touch-manipulation disabled:opacity-50"
                         >
                             <option value="scheduled">{tr('Scheduled')}</option>
@@ -185,10 +143,9 @@ export default function MatchInfoTab({ match }: MatchInfoTabProps) {
                         <div className="flex gap-2">
                             <button
                                 onClick={handleSaveNotes}
-                                disabled={updateNotesMutation.isPending}
                                 className="flex-1 sm:flex-none bg-green-600 text-white px-4 sm:px-6 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 font-medium text-sm sm:text-base touch-manipulation"
                             >
-                                {updateNotesMutation.isPending ? tr('Saving...') : tr('Save')}
+                                {tr('Save')}
                             </button>
                             <button
                                 onClick={() => {

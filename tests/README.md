@@ -10,7 +10,8 @@ By default `npm test`:
 1. Starts the API (`tests/setup/start-api.mjs`) against a **throwaway** PostgreSQL database
    given in `E2E_DATABASE_URL`. That database is **wiped and re-created** from
    `server/db/schema.sql` on every run, so its name must contain `test` or `e2e`.
-2. Starts the Vite dev server on http://localhost:5173 (it proxies `/api` to the API on port 3001).
+2. Starts the Vite dev server on http://localhost:5173 (it proxies `/api` to the API on port 3001),
+   and a production build on http://localhost:4173 for the offline tests (the service worker only exists there).
 3. Runs `tests/setup/global-setup.ts`, which signs up a test admin, creates the team
    "E2E Team" with a second member and a pending join request, two players
    (Alex Nguyen, Binh Tran), a completed match and an in-progress match, and saves the

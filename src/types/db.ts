@@ -148,6 +148,7 @@ export interface Database {
                     created_by?: never // set by the API
                     match_id?: number
                     match_date: string
+                    client_id?: string
                     location?: string | null
                     surface: string
                     weather?: string | null
