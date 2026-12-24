@@ -7,6 +7,7 @@ import { ArrowLeft, Calendar, MapPin, Trophy, Edit, Plus, Trash2, BarChart3, Use
 import { useState, useEffect } from 'react';
 import SetStatsEditor from '@/components/matches/SetStatsEditor';
 import SetStatsSummary from '@/components/matches/SetStatsSummary';
+import { ResultConfirmation } from '@/components/matches/ResultConfirmation';
 import { useCanEditMatch, useTeamRole } from '@/hooks/useTeamRole';
 
 export default function MatchDetailPage() {
@@ -195,6 +196,8 @@ export default function MatchDetailPage() {
                     </div>
                 )}
             </div>
+
+            <ResultConfirmation matchId={match.match_id} canEdit={canEdit} />
 
             {/* View Mode Toggle and Player Selection */}
             <div className="bg-white rounded-xl border shadow-sm p-4 space-y-4">

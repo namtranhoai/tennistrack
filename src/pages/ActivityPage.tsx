@@ -167,6 +167,10 @@ function describe(e: ActivityEvent): string {
             return `Sent match${ref} back to the queue`;
         case 'match.result':
             return `Entered the result of match${ref}`;
+        case 'match.confirmed':
+            return `Confirmed the result of match${ref}`;
+        case 'match.disputed':
+            return `Reported a mistake in the result of match${ref}`;
         case 'match.result_removed':
             return `Removed the result of match${ref}`;
         case 'results.publish':

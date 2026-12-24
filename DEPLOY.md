@@ -112,6 +112,12 @@ Nếu có thay đổi schema, chạy lại lệnh ở bước 3b (an toàn khi c
 - Trận và người chơi đã xoá nằm ở **Recently deleted** trên trang Team Admin, admin khôi phục được trong 90 ngày. Xoá cả giải đấu thì không khôi phục được.
 - Elo do server tính lại sau mỗi lần lưu, trình duyệt không ghi được Elo nữa.
 
+## Xác nhận kết quả
+
+- Thứ tự: `git pull`, chạy lại `schema.sql` (bảng `match_confirmations`), rồi `docker compose up -d --build`.
+- Người chơi đã liên kết tài khoản ở phía bên kia được hỏi kết quả có đúng không (trận trong 30 ngày gần nhất, trừ trận của giải đấu). Họ xác nhận hoặc báo sai trên trang trận đấu.
+- Khi có báo sai, người nhập trận và admin nhận thông báo. Sửa kết quả thì đối thủ được hỏi lại; admin cũng có thể giữ nguyên kết quả. Elo vẫn tính theo kết quả đang lưu, không chờ xác nhận.
+
 ## Tổ chức giải đấu
 
 - Cần chạy lại `schema.sql` (bảng `tournament_events`, `tournament_entry_contacts`, cột mới của `tournaments`, `tournament_pairs`, `matches`). Giải cũ được chuyển sang cấu trúc mới tự động, giữ nguyên cặp đấu, lịch và kết quả. Sau đó build lại cả web và api.

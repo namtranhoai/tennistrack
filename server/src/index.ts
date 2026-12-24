@@ -21,6 +21,7 @@ import { registerNotificationRoutes } from './notify.js';
 import { queueFromWrite } from './notifyEvents.js';
 import { recomputeRatings } from './ratings.js';
 import { registerMatchRoutes } from './matches.js';
+import { registerConfirmationRoutes } from './confirmations.js';
 import { registerTrashRoutes } from './trash.js';
 import { registerDigestRoutes, startNotificationWorker } from './notifyWorker.js';
 
@@ -88,6 +89,7 @@ await registerPasswordResetRoutes(app);
 await registerShareRoutes(app);
 await registerPlayerRoutes(app);
 await registerMatchRoutes(app);
+await registerConfirmationRoutes(app);
 await registerTrashRoutes(app);
 await registerTournamentRoutes(app);
 await registerNotificationRoutes(app);

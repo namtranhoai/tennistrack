@@ -309,6 +309,55 @@ async function run(db) {
         assert.equal(sent.filter(m => m.idem === `notification-${row.id}`).length, 1);
     });
 
+    await check('the other side confirms or reports a result; an admin settles it; a correction asks again', async () => {
+        const m = await addMatch(utcDate(), [[6, 0], [6, 1]]);
+        const get = async s => (await s.call('GET', `/api/matches/${m}/confirmation`)).json.data;
+        const say = (s, status, key, note) => s.call('POST', `/api/matches/${m}/confirmation`, { status, key, note });
+        const listed = async s => (await s.call('GET', '/api/confirmations')).json.data.find(i => i.match_id === m);
+        let c = await get(B);
+        assert.deepEqual([c.state, c.can_answer], ['pending', true]);
+        assert.equal((await get(A)).can_answer, false, 'not the person who entered it');
+        assert.equal((await say(A, 'confirmed', c.key)).status, 403);
+        assert.equal((await anon.call('GET', `/api/matches/${m}/confirmation`)).status, 401);
+        assert.equal((await listed(B)).kind, 'confirm');
+        assert.equal(await listed(A), undefined);
+        const asked = await until(async () => (await notes(B)).items.find(i => i.link === `/dashboard/matches/${m}` && i.type === 'match_result'));
+        assert.match(asked.body, /Is this right\?/);
+
+        assert.equal((await say(B, 'disputed', 'old-key')).status, 409);
+        let r = await say(B, 'disputed', c.key, 'It was 6-4 in the second set');
+        assert.equal(r.json.data.state, 'disputed', JSON.stringify(r.json));
+        const told = await until(async () => (await notes(A)).items.find(i => i.type === 'match_dispute'));
+        assert.equal(told.title, 'Bob Tran says a result is wrong');
+        assert.match(told.body, /Alice Nguyen vs Bob Tran 6-0 6-1.*\n“It was 6-4 in the second set”/);
+        assert.equal((await listed(A)).kind, 'disputed');
+        assert.equal((await get(B)).can_settle, false);
+
+        // The admin keeps it
+        assert.equal((await say(A, 'confirmed', c.key)).json.data.state, 'confirmed');
+        await until(async () => (await notes(B)).items.find(i => i.type === 'match_dispute' && /kept it/.test(i.title)));
+        assert.equal(await listed(A), undefined);
+
+        // Correcting the score asks Bob again
+        await A.q({ table: 'sets', action: 'update', values: { games_side_b: 4 }, filters: [{ column: 'match_id', op: 'eq', value: m }, { column: 'set_number', op: 'eq', value: 2 }] });
+        c = await get(B);
+        assert.deepEqual([c.state, c.answers.length], ['pending', 0]);
+        await say(B, 'disputed', c.key);
+        await A.q({ table: 'sets', action: 'update', values: { games_side_b: 3 }, filters: [{ column: 'match_id', op: 'eq', value: m }, { column: 'set_number', op: 'eq', value: 2 }] });
+        await until(async () => (await notes(B)).items.find(i => i.title === 'Corrected: You lost 0-6 3-6 vs Alice Nguyen'));
+        c = await get(B);
+        assert.equal((await say(B, 'confirmed', c.key)).json.data.state, 'confirmed');
+        assert.equal(await listed(B), undefined);
+    });
+
+    await check('nobody is asked about old matches', async () => {
+        const old = await addMatch(addDays(utcDate(), -60), [[6, 0]]);
+        const r = await B.call('GET', `/api/matches/${old}/confirmation`);
+        assert.deepEqual([r.json.data.state, r.json.data.can_answer], ['none', false]);
+        assert.equal((await B.call('POST', `/api/matches/${old}/confirmation`, { status: 'confirmed', key: r.json.data.key })).status, 403);
+        assert.equal((await B.call('GET', '/api/matches/999999/confirmation')).status, 404);
+    });
+
     await check('summary preview and test send for the signed-in user', async () => {
         const html = await A.call('GET', '/api/notifications/digest/preview?period=week');
         assert.equal(html.status, 200);

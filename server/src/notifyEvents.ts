@@ -12,7 +12,8 @@
 import { pool } from './db.js';
 import type { QueryRequest } from './query.js';
 import { notify, type NewNotification } from './notify.js';
-import { addDays, linkedUsers, loadMatch, localParts, resultFor, shortDate, teamStandings, type Standing } from './notifyData.js';
+import { loadConfirmations } from './confirmations.js';
+import { addDays, linkedUsers, loadMatch, localParts, resultFor, scoreFor, shortDate, teamStandings, type MatchView, type Standing } from './notifyData.js';
 
 /** Seconds to wait after the last change to a match before notifying. */
 export const MATCH_DELAY_SECONDS = Number(process.env.NOTIFY_MATCH_DELAY_SECONDS ?? 90);
@@ -55,7 +56,8 @@ export async function runJob(kind: string, ref: string): Promise<void> {
 }
 
 async function matchResult(matchId: number) {
-    const m = await loadMatch(matchId);
+    const confirmation = (await loadConfirmations([matchId])).get(matchId);
+    const m = confirmation?.match;
     if (!m || m.status !== 'completed' || !m.winner) return;
     const ids = m.players.map(p => p.player_id).filter((x): x is number => x != null);
     const users = await linkedUsers(ids);
@@ -70,19 +72,73 @@ async function matchResult(matchId: number) {
         const won = r.result === 'win';
         const delta = deltaBy.get(playerId);
         const elo = delta != null && Math.abs(delta) >= 0.05 ? ` Elo ${delta > 0 ? '+' : ''}${delta.toFixed(1)}.` : '';
+        const ask = confirmation.state === 'pending' && confirmation.asked.has(userId);
+        // Someone who answered about an earlier version is asked again about the corrected one
+        const corrected = ask && confirmation.outdated.has(userId);
         items.push({
             userId,
             teamId: m.team_id,
             type: 'match_result',
-            dedupeKey: `match:${matchId}`,
+            dedupeKey: corrected ? `match:${matchId}:${confirmation.key}` : `match:${matchId}`,
             replaceUnread: true,
-            title: `${won ? 'You won' : 'You lost'} ${r.score} vs ${vs}`.trim(),
-            body: `${shortDate(r.match_date)}${r.tournament_name ? ` · ${r.tournament_name}` : ''}${r.partners.length ? ` · with ${r.partners.join(', ')}` : ''}.${elo}`,
+            title: `${corrected ? 'Corrected: ' : ''}${won ? 'You won' : 'You lost'} ${r.score} vs ${vs}`.trim(),
+            body: `${shortDate(r.match_date)}${r.tournament_name ? ` · ${r.tournament_name}` : ''}${r.partners.length ? ` · with ${r.partners.join(', ')}` : ''}.${elo}${ask ? ' Is this right? Open the match to confirm it or report a mistake.' : ''}`,
             link: `/dashboard/matches/${matchId}`,
             data: { match_id: matchId, player_id: playerId, result: r.result, score: r.score, elo_delta: delta ?? null },
         });
     }
     await notify(items);
+}
+
+/** A player reported a mistake: to whoever entered the match and the team admins. Never throws. */
+export async function notifyDispute(m: MatchView, reporterId: string, note: string | null, key: string): Promise<void> {
+    try {
+        const { rows } = await pool.query(
+            `select tm.user_id, (select coalesce(nullif(full_name, ''), 'A player') from app_users where id = $2) as reporter
+             from team_members tm where tm.team_id = $1 and tm.status = 'approved' and coalesce(tm.is_active, true)
+               and (tm.role = 'admin' or tm.user_id = $3) and tm.user_id <> $2`,
+            [m.team_id, reporterId, m.created_by]
+        );
+        await notify(
+            rows.map(r => ({
+                userId: r.user_id,
+                teamId: m.team_id,
+                type: 'match_dispute' as const,
+                dedupeKey: `dispute:${m.match_id}:${reporterId}:${key}`,
+                title: `${r.reporter} says a result is wrong`,
+                body: `${matchLine(m)}${note ? `\n“${note}”` : ''}`,
+                link: `/dashboard/matches/${m.match_id}`,
+                data: { match_id: m.match_id },
+            }))
+        );
+    } catch (err) {
+        console.error('dispute notification failed', err);
+    }
+}
+
+/** An admin kept the result: to the players who reported it. Never throws. */
+export async function notifySettled(m: MatchView, reporters: string[], key: string): Promise<void> {
+    try {
+        await notify(
+            reporters.map(userId => ({
+                userId,
+                teamId: m.team_id,
+                type: 'match_dispute' as const,
+                dedupeKey: `settled:${m.match_id}:${key}`,
+                title: 'A team admin checked the result and kept it',
+                body: matchLine(m),
+                link: `/dashboard/matches/${m.match_id}`,
+                data: { match_id: m.match_id },
+            }))
+        );
+    } catch (err) {
+        console.error('dispute notification failed', err);
+    }
+}
+
+function matchLine(m: MatchView): string {
+    const side = (s: 'A' | 'B') => m.players.filter(p => p.side === s).map(p => p.name).join(' & ');
+    return `${side('A')} vs ${side('B')} ${scoreFor(m, 'A')} · ${shortDate(m.match_date)}`;
 }
 
 async function tournamentNew(id: number) {

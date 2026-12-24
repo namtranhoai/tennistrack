@@ -8,6 +8,7 @@ const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/
 
 export type NotificationType =
     | 'match_result'
+    | 'match_dispute'
     | 'rank_change'
     | 'tournament_new'
     | 'tournament_soon'

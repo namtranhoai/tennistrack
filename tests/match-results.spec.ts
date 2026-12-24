@@ -131,6 +131,37 @@ test.describe('Match and player changes', () => {
         await context.close();
     });
 
+    test('the opponent reports a mistake, the admin corrects it, the opponent confirms', async ({ authenticatedPage: page, browser, baseURL }) => {
+        const [a, b] = await addPlayers(page, 'Report A', 'Report B');
+        const context = await browser.newContext({ baseURL, storageState: MEMBER_STORAGE_STATE });
+        const member = await context.newPage();
+        expect((await member.request.post(`/api/players/${b.player_id}/claim`)).ok()).toBeTruthy();
+        const match = await addMatch(page, [a], [b], { final_result: 'win', match_date: new Date().toISOString().slice(0, 10) }, [[6, 1]]);
+
+        await member.goto('/dashboard');
+        await member.getByRole('link', { name: new RegExp(`${a.full_name} vs ${b.full_name}`) }).filter({ hasText: 'Confirm' }).click();
+        const panel = member.getByRole('region', { name: 'Result confirmation' });
+        await expect(panel).toContainText('Is this result right?');
+        await panel.getByRole('button', { name: 'Report a mistake' }).click();
+        await panel.getByLabel('What is wrong?').fill('It was 6-2');
+        await panel.getByRole('button', { name: 'Send report' }).click();
+        await expect(panel).toContainText('A player says this result is wrong');
+
+        await page.goto('/dashboard');
+        await page.getByRole('link', { name: new RegExp(`${a.full_name} vs ${b.full_name}`) }).filter({ hasText: 'Reported' }).click();
+        const adminPanel = page.getByRole('region', { name: 'Result confirmation' });
+        await expect(adminPanel).toContainText('Reported by E2E Member: “It was 6-2”');
+        await expect(adminPanel.getByRole('button', { name: 'Keep this result' })).toBeVisible();
+        await q(page, { table: 'sets', action: 'update', values: { games_side_b: 2 }, filters: [{ column: 'match_id', op: 'eq', value: match.id }] });
+
+        await member.reload();
+        await expect(panel).toContainText('Is this result right?');
+        await panel.getByRole('button', { name: 'Confirm result' }).click();
+        await expect(panel).toContainText('Confirmed by E2E Member');
+        await member.request.post(`/api/players/${b.player_id}/link`, { data: { user_id: null } });
+        await context.close();
+    });
+
     test('deleting a player keeps their matches under the name', async ({ authenticatedPage: page }) => {
         const [a, b] = await addPlayers(page, 'Keep A', 'Gone B');
         const match = await addMatch(page, [a], [b], { final_result: 'win' });

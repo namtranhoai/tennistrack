@@ -18,6 +18,7 @@ import { mailEnabled } from './mail.js';
 
 export type NotificationType =
     | 'match_result'
+    | 'match_dispute'
     | 'rank_change'
     | 'tournament_new'
     | 'tournament_soon'
@@ -43,6 +44,7 @@ export interface TypeInfo {
 
 export const TYPES: TypeInfo[] = [
     { type: 'match_result', label: 'Your match results', description: 'When a result is saved for a match you played.', inApp: true, email: true },
+    { type: 'match_dispute', label: 'Reported results', description: 'When a player says a result you entered is wrong (team admins: any result), and what was decided.', inApp: true, email: true },
     { type: 'rank_change', label: 'Ranking changes', description: 'When your place in the team ranking goes up or down.', inApp: true, email: false },
     { type: 'tournament_new', label: 'New tournaments', description: 'When your team creates a tournament.', inApp: true, email: false },
     { type: 'tournament_soon', label: 'Tournament reminders', description: 'The day before a tournament you are entered in.', inApp: true, email: true },

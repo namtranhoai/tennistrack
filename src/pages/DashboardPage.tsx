@@ -4,6 +4,7 @@ import { MatchTypeDistribution } from '@/components/dashboard/MatchTypeDistribut
 import { SurfaceAnalysis } from '@/components/dashboard/SurfaceAnalysis';
 import { TopPlayersCard } from '@/components/dashboard/TopPlayersCard';
 import { ActivityFeed } from '@/components/dashboard/ActivityFeed';
+import { OpenConfirmationsCard } from '@/components/dashboard/OpenConfirmationsCard';
 import { EloLeaderboardCard } from '@/components/dashboard/EloLeaderboardCard';
 import { Link } from 'react-router-dom';
 import { ChevronRight, LayoutDashboard, Swords } from 'lucide-react';
@@ -82,6 +83,8 @@ export default function DashboardPage() {
                     <ChevronRight className="h-5 w-5 shrink-0 text-gray-400" />
                 </Link>
             )}
+
+            <OpenConfirmationsCard />
 
             {/* Overall Stats Cards */}
             <OverallStatsCards

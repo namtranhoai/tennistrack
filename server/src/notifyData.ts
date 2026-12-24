@@ -10,6 +10,7 @@ export const TIME_ZONE = process.env.NOTIFY_TIMEZONE || 'America/Regina';
 export interface MatchView {
     match_id: number;
     team_id: string;
+    created_by: string | null;
     match_date: string;
     status: string;
     format: string;
@@ -34,7 +35,7 @@ export interface PlayerResult {
 }
 
 const MATCH_SQL = `
-    select m.match_id, m.team_id, to_char(m.match_date, 'YYYY-MM-DD') as match_date, m.status, m.format, m.final_result,
+    select m.match_id, m.team_id, m.created_by, to_char(m.match_date, 'YYYY-MM-DD') as match_date, m.status, m.format, m.final_result,
            m.score_line, m.tournament_id, coalesce(t.name, m.tournament_name) as tournament_name,
            coalesce((select json_agg(json_build_array(coalesce(s.games_side_a, 0), coalesce(s.games_side_b, 0)) order by s.set_number)
                      from sets s where s.match_id = m.match_id), '[]') as sets,
@@ -59,6 +60,7 @@ function toView(r: Record<string, any>): MatchView {
     return {
         match_id: Number(r.match_id),
         team_id: r.team_id,
+        created_by: r.created_by,
         match_date: r.match_date,
         status: r.status,
         format: r.format,
@@ -71,9 +73,13 @@ function toView(r: Record<string, any>): MatchView {
     };
 }
 
+export async function loadMatches(matchIds: number[]): Promise<MatchView[]> {
+    const { rows } = await pool.query(`${MATCH_SQL} where m.match_id = any($1::bigint[])`, [matchIds]);
+    return rows.map(toView);
+}
+
 export async function loadMatch(matchId: number): Promise<MatchView | null> {
-    const { rows } = await pool.query(`${MATCH_SQL} where m.match_id = $1`, [matchId]);
-    return rows[0] ? toView(rows[0]) : null;
+    return (await loadMatches([matchId]))[0] ?? null;
 }
 
 /** Score as seen by `side`, e.g. "6-3 4-6 10-8". */
