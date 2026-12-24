@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { PlayerComparisonStats } from '@/hooks/usePlayerComparison';
 import { Trophy, Target, TrendingUp, Zap } from 'lucide-react';
@@ -65,7 +66,7 @@ export function ComparisonStatsGrid({
         return (
             <Card>
                 <CardContent className="p-8 text-center text-muted-foreground">
-                    Select both players to see comparison
+                    {tr('Select both players to see comparison')}
                 </CardContent>
             </Card>
         );
@@ -89,7 +90,7 @@ export function ComparisonStatsGrid({
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <Trophy className="h-5 w-5 text-yellow-500" />
-                        Overall Record
+                        {tr('Overall Record')}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -105,23 +106,23 @@ export function ComparisonStatsGrid({
                     </div>
 
                     <StatRow
-                        label="Total Matches"
+                        label={tr('Total Matches')}
                         value1={player1Stats.totalMatches}
                         value2={player2Stats.totalMatches}
                     />
                     <StatRow
-                        label="Wins"
+                        label={tr('Wins')}
                         value1={player1Stats.wins}
                         value2={player2Stats.wins}
                     />
                     <StatRow
-                        label="Losses"
+                        label={tr('Losses')}
                         value1={player1Stats.losses}
                         value2={player2Stats.losses}
                         higherIsBetter={false}
                     />
                     <StatRow
-                        label="Win Rate"
+                        label={tr('Win Rate')}
                         value1={player1Stats.winRate}
                         value2={player2Stats.winRate}
                         format="percentage"
@@ -134,7 +135,7 @@ export function ComparisonStatsGrid({
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <Target className="h-5 w-5 text-orange-500" />
-                        Surface Performance
+                        {tr('Surface Performance')}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -153,16 +154,16 @@ export function ComparisonStatsGrid({
                         return (
                             <div key={surface} className="mb-4 last:mb-0">
                                 <h4 className="text-sm font-semibold mb-2 capitalize">
-                                    {surface}
+                                    {tr(surface)}
                                 </h4>
                                 <StatRow
-                                    label="Win Rate"
+                                    label={tr('Win Rate')}
                                     value1={p1Surface.winRate}
                                     value2={p2Surface.winRate}
                                     format="percentage"
                                 />
                                 <StatRow
-                                    label="Wins / Total"
+                                    label={tr('Wins / Total')}
                                     value1={p1Surface.wins}
                                     value2={p2Surface.wins}
                                 />
@@ -177,34 +178,34 @@ export function ComparisonStatsGrid({
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <TrendingUp className="h-5 w-5 text-blue-500" />
-                        By Match Type
+                        {tr('By Match Type')}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="mb-4">
-                        <h4 className="text-sm font-semibold mb-2">Singles</h4>
+                        <h4 className="text-sm font-semibold mb-2">{tr('Singles')}</h4>
                         <StatRow
-                            label="Win Rate"
+                            label={tr('Win Rate')}
                             value1={player1Stats.byType.singles.winRate}
                             value2={player2Stats.byType.singles.winRate}
                             format="percentage"
                         />
                         <StatRow
-                            label="Matches Played"
+                            label={tr('Matches Played')}
                             value1={player1Stats.byType.singles.total}
                             value2={player2Stats.byType.singles.total}
                         />
                     </div>
                     <div>
-                        <h4 className="text-sm font-semibold mb-2">Doubles</h4>
+                        <h4 className="text-sm font-semibold mb-2">{tr('Doubles')}</h4>
                         <StatRow
-                            label="Win Rate"
+                            label={tr('Win Rate')}
                             value1={player1Stats.byType.doubles.winRate}
                             value2={player2Stats.byType.doubles.winRate}
                             format="percentage"
                         />
                         <StatRow
-                            label="Matches Played"
+                            label={tr('Matches Played')}
                             value1={player1Stats.byType.doubles.total}
                             value2={player2Stats.byType.doubles.total}
                         />
@@ -217,49 +218,49 @@ export function ComparisonStatsGrid({
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <Zap className="h-5 w-5 text-green-500" />
-                        Technical Averages
+                        {tr('Technical Averages')}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
                     {!tech1 && !tech2 && (
                         <p className="pb-3 text-center text-sm text-muted-foreground">
-                            No shot stats recorded for either player yet
+                            {tr('No shot stats recorded for either player yet')}
                         </p>
                     )}
                     <StatRow
-                        label="1st Serve %"
+                        label={tr('1st Serve %')}
                         value1={tech1?.avgFirstServePercentage ?? null}
                         value2={tech2?.avgFirstServePercentage ?? null}
                         format="percentage"
                     />
                     <StatRow
-                        label="Aces / Match"
+                        label={tr('Aces / Match')}
                         value1={tech1?.avgAcesPerMatch ?? null}
                         value2={tech2?.avgAcesPerMatch ?? null}
                         format="decimal"
                     />
                     <StatRow
-                        label="Double Faults / Match"
+                        label={tr('Double Faults / Match')}
                         value1={tech1?.avgDoubleFaultsPerMatch ?? null}
                         value2={tech2?.avgDoubleFaultsPerMatch ?? null}
                         format="decimal"
                         higherIsBetter={false}
                     />
                     <StatRow
-                        label="Winners / Match"
+                        label={tr('Winners / Match')}
                         value1={tech1?.avgWinnersPerMatch ?? null}
                         value2={tech2?.avgWinnersPerMatch ?? null}
                         format="decimal"
                     />
                     <StatRow
-                        label="Unforced Errors / Match"
+                        label={tr('Unforced Errors / Match')}
                         value1={tech1?.avgUnforcedErrorsPerMatch ?? null}
                         value2={tech2?.avgUnforcedErrorsPerMatch ?? null}
                         format="decimal"
                         higherIsBetter={false}
                     />
                     <StatRow
-                        label="Net Success %"
+                        label={tr('Net Success %')}
                         value1={tech1?.avgNetSuccessRate ?? null}
                         value2={tech2?.avgNetSuccessRate ?? null}
                         format="percentage"

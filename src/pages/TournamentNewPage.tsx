@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Pencil, Plus, Trash2, Trophy, Zap } from 'lucide-react';
@@ -26,11 +27,11 @@ export default function TournamentNewPage() {
     const [publicLink, setPublicLink] = useState(true);
 
     const lastDay = endDate && endDate !== date ? endDate : null;
-    const problem = !name.trim() ? 'Give the tournament a name.'
-        : !date ? 'Choose a date.'
-        : lastDay && lastDay < date ? 'The last day is before the first day.'
-        : !events.length ? 'Add at least one event.'
-        : editing !== null ? 'Save or cancel the event you are editing.' : null;
+    const problem = !name.trim() ? tr('Give the tournament a name.')
+        : !date ? tr('Choose a date.')
+        : lastDay && lastDay < date ? tr('The last day is before the first day.')
+        : !events.length ? tr('Add at least one event.')
+        : editing !== null ? tr('Save or cancel the event you are editing.') : null;
 
     const save = () => {
         if (problem) return;
@@ -49,48 +50,48 @@ export default function TournamentNewPage() {
     return (
         <div className="mx-auto max-w-4xl space-y-6 pb-32 lg:pb-12">
             <div className="flex items-center gap-2 sm:gap-4">
-                <Button variant="ghost" size="icon" className="-ml-2" aria-label="Back to tournaments" onClick={() => navigate('/dashboard/tournaments')}><ArrowLeft className="h-5 w-5" /></Button>
-                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl"><Trophy className="-mt-1 mr-2 inline h-6 w-6 text-[#a3cf08]" />New tournament</h2>
+                <Button variant="ghost" size="icon" className="-ml-2" aria-label={tr('Back to tournaments')} onClick={() => navigate('/dashboard/tournaments')}><ArrowLeft className="h-5 w-5" /></Button>
+                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl"><Trophy className="-mt-1 mr-2 inline h-6 w-6 text-[#a3cf08]" />{tr('New tournament')}</h2>
             </div>
 
             <Link to="/dashboard/tournaments/new/quick" className="flex items-start gap-3 rounded-xl border bg-white p-4 hover:border-[#132d24]">
                 <Zap className="mt-0.5 h-5 w-5 shrink-0 text-[#7fa106]" />
                 <span className="text-sm">
-                    <span className="block font-medium">Quick round robin</span>
-                    <span className="text-muted-foreground">You already know who plays: enter the pairs, get the schedule, start. You can also paste a schedule.</span>
+                    <span className="block font-medium">{tr('Quick round robin')}</span>
+                    <span className="text-muted-foreground">{tr('You already know who plays: enter the pairs, get the schedule, start. You can also paste a schedule.')}</span>
                 </span>
             </Link>
 
             <Card>
-                <CardHeader><CardTitle className="text-lg">When and where</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-lg">{tr('When and where')}</CardTitle></CardHeader>
                 <CardContent className="grid gap-4 md:grid-cols-2">
                     <label className="block space-y-1 md:col-span-2">
-                        <span className="text-sm font-medium">Name</span>
-                        <Input maxLength={200} placeholder="Winter Open 2027" value={name} onChange={e => setName(e.target.value)} />
+                        <span className="text-sm font-medium">{tr('Name')}</span>
+                        <Input maxLength={200} placeholder={tr('Winter Open 2027')} value={name} onChange={e => setName(e.target.value)} />
                     </label>
                     <label className="block space-y-1">
-                        <span className="text-sm font-medium">First day</span>
+                        <span className="text-sm font-medium">{tr('First day')}</span>
                         <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
                     </label>
                     <label className="block space-y-1">
-                        <span className="text-sm font-medium">Last day <span className="font-normal text-muted-foreground">(if more than one)</span></span>
+                        <span className="text-sm font-medium">{tr('Last day')} <span className="font-normal text-muted-foreground">{tr('(if more than one)')}</span></span>
                         <Input type="date" min={date} value={endDate} onChange={e => setEndDate(e.target.value)} />
                     </label>
                     <label className="block space-y-1 md:col-span-2">
-                        <span className="text-sm font-medium">Venue</span>
-                        <Input placeholder="Club / courts" value={location} onChange={e => setLocation(e.target.value)} />
+                        <span className="text-sm font-medium">{tr('Venue')}</span>
+                        <Input placeholder={tr('Club / courts')} value={location} onChange={e => setLocation(e.target.value)} />
                     </label>
                     <label className="block space-y-1">
-                        <span className="text-sm font-medium">Courts</span>
+                        <span className="text-sm font-medium">{tr('Courts')}</span>
                         <Input type="number" min={1} max={20} value={courts} onChange={e => setCourts(Math.min(20, Math.max(1, parseInt(e.target.value, 10) || 1)))} />
                     </label>
                     <label className="block space-y-1">
-                        <span className="text-sm font-medium">Surface</span>
+                        <span className="text-sm font-medium">{tr('Surface')}</span>
                         <select value={surface} onChange={e => setSurface(e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-2 text-sm">
-                            <option value="hard">Hard</option>
-                            <option value="clay">Clay</option>
-                            <option value="grass">Grass</option>
-                            <option value="carpet">Carpet</option>
+                            <option value="hard">{tr('Hard')}</option>
+                            <option value="clay">{tr('Clay')}</option>
+                            <option value="grass">{tr('Grass')}</option>
+                            <option value="carpet">{tr('Carpet')}</option>
                         </select>
                     </label>
                 </CardContent>
@@ -98,8 +99,8 @@ export default function TournamentNewPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-lg">Events</CardTitle>
-                    <p className="text-sm text-muted-foreground">Everything here can be changed until the draw is made.</p>
+                    <CardTitle className="text-lg">{tr('Events')}</CardTitle>
+                    <p className="text-sm text-muted-foreground">{tr('Everything here can be changed until the draw is made.')}</p>
                 </CardHeader>
                 <CardContent className="space-y-3">
                     {events.map((e, i) => editing === i ? (
@@ -111,11 +112,11 @@ export default function TournamentNewPage() {
                             <div className="min-w-0 flex-1">
                                 <p className="font-medium leading-snug">{e.name}</p>
                                 <p className="text-sm text-muted-foreground">
-                                    {[describeDraw(e.draw_type, e.settings), describeScoring(normalizeScoring(e.scoring)), e.max_entries ? `${e.max_entries} places` : null, e.fee].filter(Boolean).join(' · ')}
+                                    {[describeDraw(e.draw_type, e.settings), describeScoring(normalizeScoring(e.scoring)), e.max_entries ? tr('{max_entries} places', { max_entries: e.max_entries }) : null, e.fee].filter(Boolean).join(' · ')}
                                 </p>
                             </div>
-                            <Button variant="outline" size="sm" disabled={editing !== null} aria-label={`Edit ${e.name}`} onClick={() => setEditing(i)}><Pencil className="mr-1 h-4 w-4" /> Edit</Button>
-                            <Button variant="ghost" size="icon" disabled={editing !== null} aria-label={`Remove ${e.name}`} onClick={() => setEvents(prev => prev.filter((_, k) => k !== i))}><Trash2 className="h-4 w-4 text-gray-400" /></Button>
+                            <Button variant="outline" size="sm" disabled={editing !== null} aria-label={tr('Edit {name}', { name: e.name })} onClick={() => setEditing(i)}><Pencil className="mr-1 h-4 w-4" /> {tr('Edit')}</Button>
+                            <Button variant="ghost" size="icon" disabled={editing !== null} aria-label={tr('Remove {name}', { name: e.name })} onClick={() => setEvents(prev => prev.filter((_, k) => k !== i))}><Trash2 className="h-4 w-4 text-gray-400" /></Button>
                         </div>
                     ))}
                     <div className="flex flex-wrap gap-2">
@@ -129,15 +130,15 @@ export default function TournamentNewPage() {
             </Card>
 
             <Card>
-                <CardHeader><CardTitle className="text-lg">Registration</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-lg">{tr('Registration')}</CardTitle></CardHeader>
                 <CardContent className="space-y-3 text-sm">
                     <label className="flex items-start gap-3">
                         <input type="checkbox" className="mt-1" checked={openNow} onChange={e => setOpenNow(e.target.checked)} />
-                        <span><span className="block font-medium">Open registration now</span><span className="text-muted-foreground">You can set a deadline, or approve entries one by one, on the next page.</span></span>
+                        <span><span className="block font-medium">{tr('Open registration now')}</span><span className="text-muted-foreground">{tr('You can set a deadline, or approve entries one by one, on the next page.')}</span></span>
                     </label>
                     <label className="flex items-start gap-3">
                         <input type="checkbox" className="mt-1" checked={publicLink} onChange={e => setPublicLink(e.target.checked)} />
-                        <span><span className="block font-medium">Create a public link</span><span className="text-muted-foreground">Anyone with the link can sign up without an account, and follow the schedule and results.</span></span>
+                        <span><span className="block font-medium">{tr('Create a public link')}</span><span className="text-muted-foreground">{tr('Anyone with the link can sign up without an account, and follow the schedule and results.')}</span></span>
                     </label>
                 </CardContent>
             </Card>
@@ -145,8 +146,8 @@ export default function TournamentNewPage() {
             {create.error && <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{(create.error as Error).message}</div>}
             <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t bg-white/95 px-4 py-3 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0">
                 <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
-                    <p className="text-xs leading-snug text-muted-foreground">{problem ?? 'Ready to create.'}</p>
-                    <Button size="lg" className="shrink-0" disabled={!!problem || create.isPending} onClick={save}>{create.isPending ? 'Creating…' : 'Create tournament'}</Button>
+                    <p className="text-xs leading-snug text-muted-foreground">{problem ?? tr('Ready to create.')}</p>
+                    <Button size="lg" className="shrink-0" disabled={!!problem || create.isPending} onClick={save}>{create.isPending ? tr('Creating…') : tr('Create tournament')}</Button>
                 </div>
             </div>
         </div>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { SetTacticalStatsRow } from '@/types/extended';
 import StatNumberField from './StatNumberField';
@@ -47,39 +48,39 @@ export default function TacticalStatsForm({ setId, matchPlayerId, initialData, o
         <form onSubmit={handleSubmit} className="space-y-6">
             {/* Deuce Games */}
             <div className="space-y-4">
-                <h4 className="font-semibold text-indigo-600">Deuce Games</h4>
+                <h4 className="font-semibold text-indigo-600">{tr('Deuce Games')}</h4>
                 <div className="grid grid-cols-2 gap-4">
-                    <StatNumberField label="Deuce Games Played" value={formData.game_deuce_played} onChange={(v) => handleChange('game_deuce_played', v)} />
-                    <StatNumberField label="Deuce Games Won" value={formData.game_deuce_won} onChange={(v) => handleChange('game_deuce_won', v)} />
+                    <StatNumberField label={tr('Deuce Games Played')} value={formData.game_deuce_played} onChange={(v) => handleChange('game_deuce_played', v)} />
+                    <StatNumberField label={tr('Deuce Games Won')} value={formData.game_deuce_won} onChange={(v) => handleChange('game_deuce_won', v)} />
                 </div>
             </div>
 
             {/* Break Points */}
             <div className="space-y-4">
-                <h4 className="font-semibold text-indigo-600">Break Points</h4>
+                <h4 className="font-semibold text-indigo-600">{tr('Break Points')}</h4>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    <StatNumberField label="BP Saved" value={formData.bp_saved} onChange={(v) => handleChange('bp_saved', v)} />
-                    <StatNumberField label="BP Faced" value={formData.bp_faced} onChange={(v) => handleChange('bp_faced', v)} />
-                    <StatNumberField label="Games from 40-0 Lost" value={formData.game_from_40_0_lost} onChange={(v) => handleChange('game_from_40_0_lost', v)} />
+                    <StatNumberField label={tr('BP Saved')} value={formData.bp_saved} onChange={(v) => handleChange('bp_saved', v)} />
+                    <StatNumberField label={tr('BP Faced')} value={formData.bp_faced} onChange={(v) => handleChange('bp_faced', v)} />
+                    <StatNumberField label={tr('Games from 40-0 Lost')} value={formData.game_from_40_0_lost} onChange={(v) => handleChange('game_from_40_0_lost', v)} />
                 </div>
             </div>
 
             {/* Shot Placement */}
             <div className="space-y-4">
-                <h4 className="font-semibold text-indigo-600">Shot Placement</h4>
+                <h4 className="font-semibold text-indigo-600">{tr('Shot Placement')}</h4>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    <StatNumberField label="Deep Shots" value={formData.deep_shots} onChange={(v) => handleChange('deep_shots', v)} />
-                    <StatNumberField label="Mid Court Shots" value={formData.mid_court_shots} onChange={(v) => handleChange('mid_court_shots', v)} />
-                    <StatNumberField label="Short Balls Given" value={formData.short_balls_given} onChange={(v) => handleChange('short_balls_given', v)} />
+                    <StatNumberField label={tr('Deep Shots')} value={formData.deep_shots} onChange={(v) => handleChange('deep_shots', v)} />
+                    <StatNumberField label={tr('Mid Court Shots')} value={formData.mid_court_shots} onChange={(v) => handleChange('mid_court_shots', v)} />
+                    <StatNumberField label={tr('Short Balls Given')} value={formData.short_balls_given} onChange={(v) => handleChange('short_balls_given', v)} />
                 </div>
             </div>
 
             {/* Target Direction */}
             <div className="space-y-4">
-                <h4 className="font-semibold text-indigo-600">Target Direction</h4>
+                <h4 className="font-semibold text-indigo-600">{tr('Target Direction')}</h4>
                 <div className="grid grid-cols-2 gap-4">
-                    <StatNumberField label="Shots to Opponent BH" value={formData.shots_to_opponent_bh} onChange={(v) => handleChange('shots_to_opponent_bh', v)} />
-                    <StatNumberField label="Shots to Opponent FH" value={formData.shots_to_opponent_fh} onChange={(v) => handleChange('shots_to_opponent_fh', v)} />
+                    <StatNumberField label={tr('Shots to Opponent BH')} value={formData.shots_to_opponent_bh} onChange={(v) => handleChange('shots_to_opponent_bh', v)} />
+                    <StatNumberField label={tr('Shots to Opponent FH')} value={formData.shots_to_opponent_fh} onChange={(v) => handleChange('shots_to_opponent_fh', v)} />
                 </div>
             </div>
 
@@ -87,17 +88,17 @@ export default function TacticalStatsForm({ setId, matchPlayerId, initialData, o
             <div className="flex justify-end space-x-3 pt-4 border-t">
                 {onCancel && (
                     <Button type="button" variant="outline" onClick={onCancel}>
-                        Cancel
+                        {tr('Cancel')}
                     </Button>
                 )}
                 <Button type="submit" disabled={updateMutation.isPending}>
-                    {updateMutation.isPending ? 'Saving...' : 'Save Changes'}
+                    {updateMutation.isPending ? tr('Saving...') : tr('Save Changes')}
                 </Button>
             </div>
 
             {updateMutation.isError && (
                 <div className="text-sm text-red-600">
-                    Failed to update tactical stats. Please try again.
+                    {tr('Failed to update tactical stats. Please try again.')}
                 </div>
             )}
         </form>

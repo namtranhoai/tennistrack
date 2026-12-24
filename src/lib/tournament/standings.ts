@@ -1,4 +1,5 @@
 /** Standings with tie-breakers. Pure functions only (no database access). */
+import { tr } from '../i18n';
 import { TournamentScoring, isMatchTiebreakSet } from './scoring';
 
 export interface StandingsGame {
@@ -93,9 +94,9 @@ export function computeTournamentStandings(
             const ky = keys.get(group[i + 1].pairId)!;
             group[i].tiebreakNote =
                 kx.h2h !== ky.h2h ? 'head-to-head' :
-                kx.setDiff !== ky.setDiff ? 'set difference' :
-                kx.gameDiff !== ky.gameDiff ? 'game difference' :
-                kx.gamesWon !== ky.gamesWon ? 'games won' : 'seed';
+                kx.setDiff !== ky.setDiff ? tr('set difference') :
+                kx.gameDiff !== ky.gameDiff ? tr('game difference') :
+                kx.gamesWon !== ky.gamesWon ? tr('games won') : 'seed';
         }
         ordered.push(...group);
     }

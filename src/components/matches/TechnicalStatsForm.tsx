@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { SetTechStatsRow } from '@/types/extended';
 import StatNumberField from './StatNumberField';
@@ -82,72 +83,72 @@ export default function TechnicalStatsForm({ setId, matchPlayerId, initialData, 
         <form onSubmit={handleSubmit} className="space-y-6">
             {/* Serve Stats */}
             <div className="space-y-4">
-                <h4 className="font-semibold text-indigo-600">Serve Performance</h4>
+                <h4 className="font-semibold text-indigo-600">{tr('Serve Performance')}</h4>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    <StatNumberField label="Aces" value={formData.aces} onChange={(v) => handleChange('aces', v)} />
-                    <StatNumberField label="Double Faults" value={formData.double_faults} onChange={(v) => handleChange('double_faults', v)} />
-                    <StatNumberField label="1st Serve In" value={formData.first_serve_in} onChange={(v) => handleChange('first_serve_in', v)} />
-                    <StatNumberField label="1st Serve Total" value={formData.first_serve_total} onChange={(v) => handleChange('first_serve_total', v)} />
-                    <StatNumberField label="1st Serve Points Won" value={formData.first_serve_points_won} onChange={(v) => handleChange('first_serve_points_won', v)} />
-                    <StatNumberField label="2nd Serve In" value={formData.second_serve_in} onChange={(v) => handleChange('second_serve_in', v)} />
-                    <StatNumberField label="2nd Serve Total" value={formData.second_serve_total} onChange={(v) => handleChange('second_serve_total', v)} />
-                    <StatNumberField label="2nd Serve Points Won" value={formData.second_serve_points_won} onChange={(v) => handleChange('second_serve_points_won', v)} />
-                    <StatNumberField label="Serve +1 Points Won" value={formData.serve_plus1_points_won} onChange={(v) => handleChange('serve_plus1_points_won', v)} />
+                    <StatNumberField label={tr('Aces')} value={formData.aces} onChange={(v) => handleChange('aces', v)} />
+                    <StatNumberField label={tr('Double Faults')} value={formData.double_faults} onChange={(v) => handleChange('double_faults', v)} />
+                    <StatNumberField label={tr('1st Serve In')} value={formData.first_serve_in} onChange={(v) => handleChange('first_serve_in', v)} />
+                    <StatNumberField label={tr('1st Serve Total')} value={formData.first_serve_total} onChange={(v) => handleChange('first_serve_total', v)} />
+                    <StatNumberField label={tr('1st Serve Points Won')} value={formData.first_serve_points_won} onChange={(v) => handleChange('first_serve_points_won', v)} />
+                    <StatNumberField label={tr('2nd Serve In')} value={formData.second_serve_in} onChange={(v) => handleChange('second_serve_in', v)} />
+                    <StatNumberField label={tr('2nd Serve Total')} value={formData.second_serve_total} onChange={(v) => handleChange('second_serve_total', v)} />
+                    <StatNumberField label={tr('2nd Serve Points Won')} value={formData.second_serve_points_won} onChange={(v) => handleChange('second_serve_points_won', v)} />
+                    <StatNumberField label={tr('Serve +1 Points Won')} value={formData.serve_plus1_points_won} onChange={(v) => handleChange('serve_plus1_points_won', v)} />
                 </div>
             </div>
 
             {/* Return Stats */}
             <div className="space-y-4">
-                <h4 className="font-semibold text-indigo-600">Return Performance</h4>
+                <h4 className="font-semibold text-indigo-600">{tr('Return Performance')}</h4>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    <StatNumberField label="Returns In" value={formData.returns_in} onChange={(v) => handleChange('returns_in', v)} />
-                    <StatNumberField label="Returns Total" value={formData.returns_total} onChange={(v) => handleChange('returns_total', v)} />
-                    <StatNumberField label="Deep Returns" value={formData.deep_returns} onChange={(v) => handleChange('deep_returns', v)} />
-                    <StatNumberField label="Return Winners" value={formData.return_winners} onChange={(v) => handleChange('return_winners', v)} />
-                    <StatNumberField label="Return UE" value={formData.return_unforced_errors} onChange={(v) => handleChange('return_unforced_errors', v)} />
-                    <StatNumberField label="Breaks Won" value={formData.breaks_won} onChange={(v) => handleChange('breaks_won', v)} />
-                    <StatNumberField label="Break Points Won" value={formData.break_points_won} onChange={(v) => handleChange('break_points_won', v)} />
-                    <StatNumberField label="Break Points Total" value={formData.break_points_total} onChange={(v) => handleChange('break_points_total', v)} />
+                    <StatNumberField label={tr('Returns In')} value={formData.returns_in} onChange={(v) => handleChange('returns_in', v)} />
+                    <StatNumberField label={tr('Returns Total')} value={formData.returns_total} onChange={(v) => handleChange('returns_total', v)} />
+                    <StatNumberField label={tr('Deep Returns')} value={formData.deep_returns} onChange={(v) => handleChange('deep_returns', v)} />
+                    <StatNumberField label={tr('Return Winners')} value={formData.return_winners} onChange={(v) => handleChange('return_winners', v)} />
+                    <StatNumberField label={tr('Return UE')} value={formData.return_unforced_errors} onChange={(v) => handleChange('return_unforced_errors', v)} />
+                    <StatNumberField label={tr('Breaks Won')} value={formData.breaks_won} onChange={(v) => handleChange('breaks_won', v)} />
+                    <StatNumberField label={tr('Break Points Won')} value={formData.break_points_won} onChange={(v) => handleChange('break_points_won', v)} />
+                    <StatNumberField label={tr('Break Points Total')} value={formData.break_points_total} onChange={(v) => handleChange('break_points_total', v)} />
                 </div>
             </div>
 
             {/* Groundstrokes */}
             <div className="space-y-4">
-                <h4 className="font-semibold text-indigo-600">Groundstrokes</h4>
+                <h4 className="font-semibold text-indigo-600">{tr('Groundstrokes')}</h4>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    <StatNumberField label="FH Winners" value={formData.fh_winners} onChange={(v) => handleChange('fh_winners', v)} />
-                    <StatNumberField label="FH UE" value={formData.fh_unforced_errors} onChange={(v) => handleChange('fh_unforced_errors', v)} />
-                    <StatNumberField label="FH Forced Errors Drawn" value={formData.fh_forced_errors_drawn} onChange={(v) => handleChange('fh_forced_errors_drawn', v)} />
-                    <StatNumberField label="BH Winners" value={formData.bh_winners} onChange={(v) => handleChange('bh_winners', v)} />
-                    <StatNumberField label="BH UE" value={formData.bh_unforced_errors} onChange={(v) => handleChange('bh_unforced_errors', v)} />
-                    <StatNumberField label="BH Forced Errors Drawn" value={formData.bh_forced_errors_drawn} onChange={(v) => handleChange('bh_forced_errors_drawn', v)} />
+                    <StatNumberField label={tr('FH Winners')} value={formData.fh_winners} onChange={(v) => handleChange('fh_winners', v)} />
+                    <StatNumberField label={tr('FH UE')} value={formData.fh_unforced_errors} onChange={(v) => handleChange('fh_unforced_errors', v)} />
+                    <StatNumberField label={tr('FH Forced Errors Drawn')} value={formData.fh_forced_errors_drawn} onChange={(v) => handleChange('fh_forced_errors_drawn', v)} />
+                    <StatNumberField label={tr('BH Winners')} value={formData.bh_winners} onChange={(v) => handleChange('bh_winners', v)} />
+                    <StatNumberField label={tr('BH UE')} value={formData.bh_unforced_errors} onChange={(v) => handleChange('bh_unforced_errors', v)} />
+                    <StatNumberField label={tr('BH Forced Errors Drawn')} value={formData.bh_forced_errors_drawn} onChange={(v) => handleChange('bh_forced_errors_drawn', v)} />
                 </div>
             </div>
 
             {/* Rally Stats */}
             <div className="space-y-4">
-                <h4 className="font-semibold text-indigo-600">Rally Statistics</h4>
+                <h4 className="font-semibold text-indigo-600">{tr('Rally Statistics')}</h4>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    <StatNumberField label="Avg Rally Length" step="0.1" value={formData.avg_rally_length} onChange={(v) => handleChange('avg_rally_length', v)} />
-                    <StatNumberField label="Long Rallies Won" value={formData.long_rallies_won} onChange={(v) => handleChange('long_rallies_won', v)} />
-                    <StatNumberField label="Long Rallies Lost" value={formData.long_rallies_lost} onChange={(v) => handleChange('long_rallies_lost', v)} />
-                    <StatNumberField label="Attacking Points Played" value={formData.attacking_points_played} onChange={(v) => handleChange('attacking_points_played', v)} />
-                    <StatNumberField label="Attacking Points Won" value={formData.attacking_points_won} onChange={(v) => handleChange('attacking_points_won', v)} />
-                    <StatNumberField label="Defensive Points Played" value={formData.defensive_points_played} onChange={(v) => handleChange('defensive_points_played', v)} />
-                    <StatNumberField label="Defensive Points Won" value={formData.defensive_points_won} onChange={(v) => handleChange('defensive_points_won', v)} />
+                    <StatNumberField label={tr('Avg Rally Length')} step="0.1" value={formData.avg_rally_length} onChange={(v) => handleChange('avg_rally_length', v)} />
+                    <StatNumberField label={tr('Long Rallies Won')} value={formData.long_rallies_won} onChange={(v) => handleChange('long_rallies_won', v)} />
+                    <StatNumberField label={tr('Long Rallies Lost')} value={formData.long_rallies_lost} onChange={(v) => handleChange('long_rallies_lost', v)} />
+                    <StatNumberField label={tr('Attacking Points Played')} value={formData.attacking_points_played} onChange={(v) => handleChange('attacking_points_played', v)} />
+                    <StatNumberField label={tr('Attacking Points Won')} value={formData.attacking_points_won} onChange={(v) => handleChange('attacking_points_won', v)} />
+                    <StatNumberField label={tr('Defensive Points Played')} value={formData.defensive_points_played} onChange={(v) => handleChange('defensive_points_played', v)} />
+                    <StatNumberField label={tr('Defensive Points Won')} value={formData.defensive_points_won} onChange={(v) => handleChange('defensive_points_won', v)} />
                 </div>
             </div>
 
             {/* Net Play */}
             <div className="space-y-4">
-                <h4 className="font-semibold text-indigo-600">Net Play</h4>
+                <h4 className="font-semibold text-indigo-600">{tr('Net Play')}</h4>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    <StatNumberField label="Net Approaches" value={formData.net_approaches} onChange={(v) => handleChange('net_approaches', v)} />
-                    <StatNumberField label="Net Points Won" value={formData.net_points_won} onChange={(v) => handleChange('net_points_won', v)} />
-                    <StatNumberField label="Volley Winners" value={formData.volley_winners} onChange={(v) => handleChange('volley_winners', v)} />
-                    <StatNumberField label="Volley Errors" value={formData.volley_errors} onChange={(v) => handleChange('volley_errors', v)} />
-                    <StatNumberField label="Smash Winners" value={formData.smash_winners} onChange={(v) => handleChange('smash_winners', v)} />
-                    <StatNumberField label="Smash Errors" value={formData.smash_errors} onChange={(v) => handleChange('smash_errors', v)} />
+                    <StatNumberField label={tr('Net Approaches')} value={formData.net_approaches} onChange={(v) => handleChange('net_approaches', v)} />
+                    <StatNumberField label={tr('Net Points Won')} value={formData.net_points_won} onChange={(v) => handleChange('net_points_won', v)} />
+                    <StatNumberField label={tr('Volley Winners')} value={formData.volley_winners} onChange={(v) => handleChange('volley_winners', v)} />
+                    <StatNumberField label={tr('Volley Errors')} value={formData.volley_errors} onChange={(v) => handleChange('volley_errors', v)} />
+                    <StatNumberField label={tr('Smash Winners')} value={formData.smash_winners} onChange={(v) => handleChange('smash_winners', v)} />
+                    <StatNumberField label={tr('Smash Errors')} value={formData.smash_errors} onChange={(v) => handleChange('smash_errors', v)} />
                 </div>
             </div>
 
@@ -155,17 +156,17 @@ export default function TechnicalStatsForm({ setId, matchPlayerId, initialData, 
             <div className="flex justify-end space-x-3 pt-4 border-t">
                 {onCancel && (
                     <Button type="button" variant="outline" onClick={onCancel}>
-                        Cancel
+                        {tr('Cancel')}
                     </Button>
                 )}
                 <Button type="submit" disabled={updateMutation.isPending}>
-                    {updateMutation.isPending ? 'Saving...' : 'Save Changes'}
+                    {updateMutation.isPending ? tr('Saving...') : tr('Save Changes')}
                 </Button>
             </div>
 
             {updateMutation.isError && (
                 <div className="text-sm text-red-600">
-                    Failed to update stats. Please try again.
+                    {tr('Failed to update stats. Please try again.')}
                 </div>
             )}
         </form>

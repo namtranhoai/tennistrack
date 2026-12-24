@@ -1,14 +1,15 @@
+import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { Tier } from '@/lib/elo';
 
 const tierStyles: Record<Tier, { label: string; className: string; emoji: string }> = {
-    gold: { label: 'Gold', emoji: '🥇', className: 'bg-yellow-100 text-yellow-800 border-yellow-300' },
-    silver: { label: 'Silver', emoji: '🥈', className: 'bg-slate-100 text-slate-700 border-slate-300' },
-    bronze: { label: 'Bronze', emoji: '🥉', className: 'bg-orange-100 text-orange-800 border-orange-300' },
+    gold: { label: tr('Gold'), emoji: '🥇', className: 'bg-yellow-100 text-yellow-800 border-yellow-300' },
+    silver: { label: tr('Silver'), emoji: '🥈', className: 'bg-slate-100 text-slate-700 border-slate-300' },
+    bronze: { label: tr('Bronze'), emoji: '🥉', className: 'bg-orange-100 text-orange-800 border-orange-300' },
 };
 
 export function TierBadge({ tier, className }: { tier: Tier | null | undefined; className?: string }) {
-    if (!tier) return <span className="text-xs text-muted-foreground">Unranked</span>;
+    if (!tier) return <span className="text-xs text-muted-foreground">{tr('Unranked')}</span>;
     const t = tierStyles[tier];
     return (
         <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold', t.className, className)}>

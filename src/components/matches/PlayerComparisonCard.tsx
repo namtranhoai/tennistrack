@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { PlayerInfo } from '@/hooks/useMatchComparison';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { User, Award, TrendingUp, TrendingDown } from 'lucide-react';
@@ -27,13 +28,13 @@ export default function PlayerComparisonCard({ player, isWinner }: PlayerCompari
     const getRoleLabel = () => {
         switch (player.role) {
             case 'player':
-                return 'You';
+                return tr('You');
             case 'partner':
-                return 'Partner';
+                return tr('Partner');
             case 'opponent_1':
-                return 'Opponent 1';
+                return tr('Opponent 1');
             case 'opponent_2':
-                return 'Opponent 2';
+                return tr('Opponent 2');
             default:
                 return '';
         }
@@ -57,31 +58,31 @@ export default function PlayerComparisonCard({ player, isWinner }: PlayerCompari
             <CardContent>
                 {!hasStats || !player.stats ? (
                     <div className="text-center py-8 text-muted-foreground text-sm">
-                        <p>Detailed statistics not available</p>
-                        <p className="text-xs mt-1">Only tracked for main player</p>
+                        <p>{tr('Detailed statistics not available')}</p>
+                        <p className="text-xs mt-1">{tr('Only tracked for main player')}</p>
                     </div>
                 ) : (
                     <div className="space-y-4">
                         {/* Serve Performance */}
                         <div>
-                            <h4 className="text-sm font-semibold mb-2 text-indigo-600">Serve</h4>
+                            <h4 className="text-sm font-semibold mb-2 text-indigo-600">{tr('Serve')}</h4>
                             <div className="space-y-2 text-sm">
                                 <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Aces</span>
+                                    <span className="text-muted-foreground">{tr('Aces')}</span>
                                     <span className="font-medium flex items-center">
                                         {player.stats.aces}
                                         <TrendingUp className="h-3 w-3 ml-1 text-green-600" />
                                     </span>
                                 </div>
                                 <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Double Faults</span>
+                                    <span className="text-muted-foreground">{tr('Double Faults')}</span>
                                     <span className="font-medium flex items-center">
                                         {player.stats.doubleFaults}
                                         <TrendingDown className="h-3 w-3 ml-1 text-red-600" />
                                     </span>
                                 </div>
                                 <div className="flex justify-between">
-                                    <span className="text-muted-foreground">1st Serve %</span>
+                                    <span className="text-muted-foreground">{tr('1st Serve %')}</span>
                                     <span className="font-medium">{player.stats.firstServePercentage}%</span>
                                 </div>
                                 <div className="w-full bg-gray-200 rounded-full h-2">
@@ -95,17 +96,17 @@ export default function PlayerComparisonCard({ player, isWinner }: PlayerCompari
 
                         {/* Groundstrokes */}
                         <div className="pt-3 border-t">
-                            <h4 className="text-sm font-semibold mb-2 text-indigo-600">Groundstrokes</h4>
+                            <h4 className="text-sm font-semibold mb-2 text-indigo-600">{tr('Groundstrokes')}</h4>
                             <div className="grid grid-cols-2 gap-3 text-sm">
                                 <div>
-                                    <p className="text-xs text-muted-foreground mb-1">Forehand</p>
+                                    <p className="text-xs text-muted-foreground mb-1">{tr('Forehand')}</p>
                                     <div className="flex items-center justify-between">
                                         <span className="text-green-600 text-xs">W: {player.stats.forehandWinners}</span>
                                         <span className="text-red-600 text-xs">E: {player.stats.forehandErrors}</span>
                                     </div>
                                 </div>
                                 <div>
-                                    <p className="text-xs text-muted-foreground mb-1">Backhand</p>
+                                    <p className="text-xs text-muted-foreground mb-1">{tr('Backhand')}</p>
                                     <div className="flex items-center justify-between">
                                         <span className="text-green-600 text-xs">W: {player.stats.backhandWinners}</span>
                                         <span className="text-red-600 text-xs">E: {player.stats.backhandErrors}</span>
@@ -116,18 +117,18 @@ export default function PlayerComparisonCard({ player, isWinner }: PlayerCompari
 
                         {/* Net & Return */}
                         <div className="pt-3 border-t">
-                            <h4 className="text-sm font-semibold mb-2 text-indigo-600">Net & Return</h4>
+                            <h4 className="text-sm font-semibold mb-2 text-indigo-600">{tr('Net & Return')}</h4>
                             <div className="space-y-2 text-sm">
                                 <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Net Points Won</span>
+                                    <span className="text-muted-foreground">{tr('Net Points Won')}</span>
                                     <span className="font-medium">{player.stats.netPointsWon}</span>
                                 </div>
                                 <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Return Winners</span>
+                                    <span className="text-muted-foreground">{tr('Return Winners')}</span>
                                     <span className="font-medium">{player.stats.returnWinners}</span>
                                 </div>
                                 <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Break Points</span>
+                                    <span className="text-muted-foreground">{tr('Break Points')}</span>
                                     <span className="font-medium">
                                         {player.stats.breakPointsWon}/{player.stats.breakPointsTotal}
                                     </span>
@@ -137,10 +138,10 @@ export default function PlayerComparisonCard({ player, isWinner }: PlayerCompari
 
                         {/* Physical/Mental */}
                         <div className="pt-3 border-t">
-                            <h4 className="text-sm font-semibold mb-2 text-indigo-600">Performance Ratings</h4>
+                            <h4 className="text-sm font-semibold mb-2 text-indigo-600">{tr('Performance Ratings')}</h4>
                             <div className="grid grid-cols-2 gap-2 text-xs">
                                 <div>
-                                    <span className="text-muted-foreground">Speed</span>
+                                    <span className="text-muted-foreground">{tr('Speed')}</span>
                                     <div className="flex items-center mt-1">
                                         <div className="flex-1 bg-gray-200 rounded-full h-1.5 mr-2">
                                             <div
@@ -152,7 +153,7 @@ export default function PlayerComparisonCard({ player, isWinner }: PlayerCompari
                                     </div>
                                 </div>
                                 <div>
-                                    <span className="text-muted-foreground">Recovery</span>
+                                    <span className="text-muted-foreground">{tr('Recovery')}</span>
                                     <div className="flex items-center mt-1">
                                         <div className="flex-1 bg-gray-200 rounded-full h-1.5 mr-2">
                                             <div
@@ -164,7 +165,7 @@ export default function PlayerComparisonCard({ player, isWinner }: PlayerCompari
                                     </div>
                                 </div>
                                 <div>
-                                    <span className="text-muted-foreground">Confidence</span>
+                                    <span className="text-muted-foreground">{tr('Confidence')}</span>
                                     <div className="flex items-center mt-1">
                                         <div className="flex-1 bg-gray-200 rounded-full h-1.5 mr-2">
                                             <div
@@ -176,7 +177,7 @@ export default function PlayerComparisonCard({ player, isWinner }: PlayerCompari
                                     </div>
                                 </div>
                                 <div>
-                                    <span className="text-muted-foreground">Focus</span>
+                                    <span className="text-muted-foreground">{tr('Focus')}</span>
                                     <div className="flex items-center mt-1">
                                         <div className="flex-1 bg-gray-200 rounded-full h-1.5 mr-2">
                                             <div

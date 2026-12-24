@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -69,44 +70,44 @@ export function MatchForm({ onSubmit, isSubmitting, initialData }: MatchFormProp
         <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-8">
             {/* Match Info */}
             <div className="rounded-xl border bg-card text-card-foreground shadow-sm p-6 space-y-6">
-                <h3 className="font-semibold text-lg">Match Details</h3>
+                <h3 className="font-semibold text-lg">{tr('Match Details')}</h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Match Type</label>
+                        <label className="text-sm font-medium">{tr('Match Type')}</label>
                         <select
                             {...register('match_type')}
                             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                         >
-                            <option value="singles">Singles</option>
-                            <option value="doubles">Doubles</option>
-                            <option value="practice">Practice</option>
+                            <option value="singles">{tr('Singles')}</option>
+                            <option value="doubles">{tr('Doubles')}</option>
+                            <option value="practice">{tr('Practice')}</option>
                         </select>
                     </div>
 
                     {/* Opponents Section */}
                     <div className="col-span-1 md:col-span-2 space-y-4">
                         <label className="text-sm font-medium">
-                            {matchType === 'doubles' ? 'Opponents (2 Players)' : 'Opponent'}
+                            {matchType === 'doubles' ? tr('Opponents (2 Players)') : tr('Opponent')}
                         </label>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {/* Opponent 1 */}
                             <div className="space-y-2">
                                 <label className="text-xs font-medium text-muted-foreground">
-                                    {matchType === 'doubles' ? 'Opponent 1' : 'Opponent'}
+                                    {matchType === 'doubles' ? tr('Opponent 1') : tr('Opponent')}
                                 </label>
                                 <select
                                     {...register('opponent1_id')}
                                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                 >
-                                    <option value="">Select Player...</option>
+                                    <option value="">{tr('Select Player...')}</option>
                                     {players?.map((p: any) => (
                                         <option key={p.player_id} value={p.player_id}>{p.full_name}</option>
                                     ))}
                                 </select>
                                 <Input
                                     {...register('opponent1_name')}
-                                    placeholder="Or enter name manually"
+                                    placeholder={tr('Or enter name manually')}
                                     className="text-sm"
                                 />
                             </div>
@@ -115,20 +116,20 @@ export function MatchForm({ onSubmit, isSubmitting, initialData }: MatchFormProp
                             {matchType === 'doubles' && (
                                 <div className="space-y-2">
                                     <label className="text-xs font-medium text-muted-foreground">
-                                        Opponent 2
+                                        {tr('Opponent 2')}
                                     </label>
                                     <select
                                         {...register('opponent2_id')}
                                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                     >
-                                        <option value="">Select Player...</option>
+                                        <option value="">{tr('Select Player...')}</option>
                                         {players?.map((p: any) => (
                                             <option key={p.player_id} value={p.player_id}>{p.full_name}</option>
                                         ))}
                                     </select>
                                     <Input
                                         {...register('opponent2_name')}
-                                        placeholder="Or enter name manually"
+                                        placeholder={tr('Or enter name manually')}
                                         className="text-sm"
                                     />
                                 </div>
@@ -138,18 +139,18 @@ export function MatchForm({ onSubmit, isSubmitting, initialData }: MatchFormProp
 
                     {/* Players Section */}
                     <div className="col-span-1 md:col-span-2 space-y-4">
-                        <label className="text-sm font-medium">Your Team</label>
+                        <label className="text-sm font-medium">{tr('Your Team')}</label>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {playerFields.map((field, index) => (
                                 <div key={field.id} className="space-y-2">
                                     <label className="text-xs font-medium text-muted-foreground">
-                                        {index === 0 ? 'You (Main Player)' : 'Partner'}
+                                        {index === 0 ? tr('You (Main Player)') : tr('Partner')}
                                     </label>
                                     <select
                                         {...register(`players.${index}.player_id` as const, { required: true })}
                                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                     >
-                                        <option value="">Select Player...</option>
+                                        <option value="">{tr('Select Player...')}</option>
                                         {players?.map((p: any) => (
                                             <option key={p.player_id} value={p.player_id}>{p.full_name}</option>
                                         ))}
@@ -160,36 +161,36 @@ export function MatchForm({ onSubmit, isSubmitting, initialData }: MatchFormProp
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Date</label>
+                        <label className="text-sm font-medium">{tr('Date')}</label>
                         <Input type="date" {...register('match_date')} />
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Location</label>
-                        <Input {...register('location')} placeholder="e.g. Melbourne Park" />
+                        <label className="text-sm font-medium">{tr('Location')}</label>
+                        <Input {...register('location')} placeholder={tr('e.g. Melbourne Park')} />
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Surface</label>
+                        <label className="text-sm font-medium">{tr('Surface')}</label>
                         <select {...register('surface')} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-                            <option value="hard">Hard</option>
-                            <option value="clay">Clay</option>
-                            <option value="grass">Grass</option>
-                            <option value="carpet">Carpet</option>
+                            <option value="hard">{tr('Hard')}</option>
+                            <option value="clay">{tr('Clay')}</option>
+                            <option value="grass">{tr('Grass')}</option>
+                            <option value="carpet">{tr('Carpet')}</option>
                         </select>
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Result</label>
+                        <label className="text-sm font-medium">{tr('Result')}</label>
                         <select {...register('final_result')} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-                            <option value="win">Win</option>
-                            <option value="loss">Loss</option>
-                            <option value="retired">Retired</option>
+                            <option value="win">{tr('Win')}</option>
+                            <option value="loss">{tr('Loss')}</option>
+                            <option value="retired">{tr('Retired')}</option>
                         </select>
                     </div>
 
                     <div className="space-y-2 md:col-span-2">
-                        <label className="text-sm font-medium">Score Line</label>
+                        <label className="text-sm font-medium">{tr('Score Line')}</label>
                         <Input {...register('score_line')} placeholder="e.g. 6-4 3-6 7-5" />
                     </div>
                 </div>
@@ -197,45 +198,45 @@ export function MatchForm({ onSubmit, isSubmitting, initialData }: MatchFormProp
 
             {/* Match Status & Timing */}
             <div className="rounded-xl border bg-card text-card-foreground shadow-sm p-6 space-y-6">
-                <h3 className="font-semibold text-lg">Match Status & Timing</h3>
+                <h3 className="font-semibold text-lg">{tr('Match Status & Timing')}</h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Match Status</label>
+                        <label className="text-sm font-medium">{tr('Match Status')}</label>
                         <select
                             {...register('status')}
                             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                         >
-                            <option value="scheduled">Scheduled (Not Started)</option>
-                            <option value="in_progress">In Progress</option>
-                            <option value="completed">Completed</option>
+                            <option value="scheduled">{tr('Scheduled (Not Started)')}</option>
+                            <option value="in_progress">{tr('In Progress')}</option>
+                            <option value="completed">{tr('Completed')}</option>
                         </select>
                         <p className="text-xs text-muted-foreground">
-                            Select "Completed" for recording past matches
+                            {tr('Select "Completed" for recording past matches')}
                         </p>
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Started At (Optional)</label>
+                        <label className="text-sm font-medium">{tr('Started At (Optional)')}</label>
                         <Input
                             type="datetime-local"
                             {...register('started_at')}
                             disabled={matchStatus === 'scheduled'}
                         />
                         <p className="text-xs text-muted-foreground">
-                            {matchStatus === 'scheduled' ? 'Auto-set when match starts' : 'When the match began'}
+                            {matchStatus === 'scheduled' ? tr('Auto-set when match starts') : tr('When the match began')}
                         </p>
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Completed At (Optional)</label>
+                        <label className="text-sm font-medium">{tr('Completed At (Optional)')}</label>
                         <Input
                             type="datetime-local"
                             {...register('completed_at')}
                             disabled={matchStatus !== 'completed'}
                         />
                         <p className="text-xs text-muted-foreground">
-                            {matchStatus !== 'completed' ? 'Only for completed matches' : 'When the match ended'}
+                            {matchStatus !== 'completed' ? tr('Only for completed matches') : tr('When the match ended')}
                         </p>
                     </div>
                 </div>
@@ -244,14 +245,14 @@ export function MatchForm({ onSubmit, isSubmitting, initialData }: MatchFormProp
             {/* Sets */}
             <div className="rounded-xl border bg-card text-card-foreground shadow-sm p-6 space-y-6">
                 <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-lg">Sets</h3>
+                    <h3 className="font-semibold text-lg">{tr('Sets')}</h3>
                     <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         onClick={() => appendSet({ set_number: setFields.length + 1, games_won: 0, games_lost: 0, set_result: 'win' })}
                     >
-                        <Plus className="mr-2 h-4 w-4" /> Add Set
+                        <Plus className="mr-2 h-4 w-4" /> {tr('Add Set')}
                     </Button>
                 </div>
 
@@ -259,7 +260,7 @@ export function MatchForm({ onSubmit, isSubmitting, initialData }: MatchFormProp
                     {setFields.map((field, index) => (
                         <div key={field.id} className="flex items-end gap-4 p-4 border rounded-md bg-gray-50">
                             <div className="w-16">
-                                <label className="text-xs font-medium text-muted-foreground">Set</label>
+                                <label className="text-xs font-medium text-muted-foreground">{tr('Set')}</label>
                                 <div className="flex h-10 items-center justify-center font-bold text-lg">
                                     {index + 1}
                                     <input type="hidden" {...register(`sets.${index}.set_number`)} value={index + 1} />
@@ -267,20 +268,20 @@ export function MatchForm({ onSubmit, isSubmitting, initialData }: MatchFormProp
                             </div>
 
                             <div className="flex-1 space-y-2">
-                                <label className="text-xs font-medium text-muted-foreground">Games Won</label>
+                                <label className="text-xs font-medium text-muted-foreground">{tr('Games Won')}</label>
                                 <Input type="number" {...register(`sets.${index}.games_won`)} min="0" />
                             </div>
 
                             <div className="flex-1 space-y-2">
-                                <label className="text-xs font-medium text-muted-foreground">Games Lost</label>
+                                <label className="text-xs font-medium text-muted-foreground">{tr('Games Lost')}</label>
                                 <Input type="number" {...register(`sets.${index}.games_lost`)} min="0" />
                             </div>
 
                             <div className="flex-1 space-y-2">
-                                <label className="text-xs font-medium text-muted-foreground">Result</label>
+                                <label className="text-xs font-medium text-muted-foreground">{tr('Result')}</label>
                                 <select {...register(`sets.${index}.set_result`)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-                                    <option value="win">Win</option>
-                                    <option value="loss">Loss</option>
+                                    <option value="win">{tr('Win')}</option>
+                                    <option value="loss">{tr('Loss')}</option>
                                 </select>
                             </div>
 
@@ -301,7 +302,7 @@ export function MatchForm({ onSubmit, isSubmitting, initialData }: MatchFormProp
 
             <div className="flex justify-end space-x-4">
                 <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? 'Saving...' : 'Save Match'}
+                    {isSubmitting ? tr('Saving...') : tr('Save Match')}
                 </Button>
             </div>
         </form>

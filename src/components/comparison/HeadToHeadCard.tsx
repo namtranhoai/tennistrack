@@ -1,3 +1,4 @@
+import { dateLocale, tr } from '@/lib/i18n';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { parseLocalDate } from '@/lib/utils';
@@ -38,12 +39,12 @@ export function HeadToHeadCard({
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <Swords className="h-5 w-5 text-red-500" />
-                        Head-to-Head
+                        {tr('Head-to-Head')}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
                     <p className="text-center text-muted-foreground py-8">
-                        These players have not faced each other yet
+                        {tr('These players have not faced each other yet')}
                     </p>
                 </CardContent>
             </Card>
@@ -55,7 +56,7 @@ export function HeadToHeadCard({
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <Swords className="h-5 w-5 text-red-500" />
-                    Head-to-Head Record
+                    {tr('Head-to-Head Record')}
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -83,7 +84,7 @@ export function HeadToHeadCard({
                 {/* List of Matches */}
                 <div>
                     <h4 className="text-sm font-semibold mb-3">
-                        Match History ({headToHead.totalMatches} {headToHead.totalMatches === 1 ? 'match' : 'matches'})
+                        {tr('Match History ({totalMatches} {x})', { totalMatches: headToHead.totalMatches, x: headToHead.totalMatches === 1 ? tr('match') : tr('matches') })}
                     </h4>
                     <div className="space-y-2">
                         {headToHead.matches.map((match) => {
@@ -100,15 +101,15 @@ export function HeadToHeadCard({
                                             <Calendar className="h-4 w-4 text-muted-foreground" />
                                             <span className="text-sm">
                                                 {match.date
-                                                    ? parseLocalDate(match.date).toLocaleDateString('en-US', {
+                                                    ? parseLocalDate(match.date).toLocaleDateString(dateLocale ?? 'en-US', {
                                                         month: 'short',
                                                         day: 'numeric',
                                                         year: 'numeric',
                                                     })
-                                                    : 'Unknown date'}
+                                                    : tr('Unknown date')}
                                             </span>
                                             <span className="text-xs px-2 py-1 bg-gray-100 rounded capitalize">
-                                                {match.surface}
+                                                {tr(match.surface)}
                                             </span>
                                         </div>
                                         <div className="flex items-center gap-3">

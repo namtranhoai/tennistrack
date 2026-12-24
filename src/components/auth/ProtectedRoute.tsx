@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { ReactNode, useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -38,15 +39,15 @@ export default function ProtectedRoute({ children, allowNoTeam }: ProtectedRoute
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                             </svg>
                         </div>
-                        <h2 className="text-2xl font-bold text-gray-900 mb-2">Loading Taking Too Long</h2>
+                        <h2 className="text-2xl font-bold text-gray-900 mb-2">{tr('Loading Taking Too Long')}</h2>
                         <p className="text-gray-600 mb-6">
-                            The app is taking longer than expected to load. This might be due to a slow connection or server issue.
+                            {tr('The app is taking longer than expected to load. This might be due to a slow connection or server issue.')}
                         </p>
                         <button
                             onClick={() => window.location.reload()}
                             className="w-full py-3 px-4 bg-[#a3cf08] text-[#132d24] font-semibold rounded-lg hover:bg-[#8fb507] transition-colors"
                         >
-                            Retry
+                            {tr('Retry')}
                         </button>
                     </div>
                 </div>
@@ -57,7 +58,7 @@ export default function ProtectedRoute({ children, allowNoTeam }: ProtectedRoute
             <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#132d24] to-[#1a3d32]">
                 <div className="text-center">
                     <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-white mb-4"></div>
-                    <p className="text-white text-sm">Loading...</p>
+                    <p className="text-white text-sm">{tr('Loading...')}</p>
                 </div>
             </div>
         );

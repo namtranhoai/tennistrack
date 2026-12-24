@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Mountain } from 'lucide-react';
 
@@ -29,13 +30,13 @@ export function SurfacePerformanceCard({ matchesBySurface }: SurfacePerformanceC
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <Mountain className="h-5 w-5 text-orange-500" />
-                    Surface Performance
+                    {tr('Surface Performance')}
                 </CardTitle>
             </CardHeader>
             <CardContent>
                 {surfaces.length === 0 ? (
                     <p className="text-sm text-muted-foreground text-center py-4">
-                        No surface data available
+                        {tr('No surface data available')}
                     </p>
                 ) : (
                     <div className="space-y-4">
@@ -44,7 +45,7 @@ export function SurfacePerformanceCard({ matchesBySurface }: SurfacePerformanceC
                                 <div className="flex items-center justify-between text-sm">
                                     <div className="flex items-center gap-2">
                                         <div className={`w-3 h-3 rounded-full ${getSurfaceColor(surface)}`} />
-                                        <span className="font-medium capitalize">{surface}</span>
+                                        <span className="font-medium capitalize">{tr(surface)}</span>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <span className="text-green-600 font-medium">{stats.wins}</span>

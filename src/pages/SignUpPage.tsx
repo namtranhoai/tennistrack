@@ -1,3 +1,5 @@
+import { LanguageSelect } from '@/components/layout/LanguageSelect';
+import { tr } from '@/lib/i18n';
 import { useState, FormEvent, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -37,7 +39,7 @@ export default function SignUpPage() {
             if (err instanceof Error) {
                 setError(err.message);
             } else {
-                setError('An error occurred during sign up');
+                setError(tr('An error occurred during sign up'));
             }
         } finally {
             setLoading(false);
@@ -50,7 +52,7 @@ export default function SignUpPage() {
                 <div className="max-w-md w-full">
                     {/* Logo outside the box */}
                     <div className="text-center mb-6">
-                        <img src="/logo.png" alt="TenniTrack" className="h-24 mx-auto" />
+                        <img src="/logo.png" alt={tr('TenniTrack')} className="h-24 mx-auto" />
                     </div>
 
                     {/* White box */}
@@ -61,15 +63,15 @@ export default function SignUpPage() {
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                                 </svg>
                             </div>
-                            <h2 className="text-2xl font-bold text-gray-900 mb-2">Account Created</h2>
+                            <h2 className="text-2xl font-bold text-gray-900 mb-2">{tr('Account Created')}</h2>
                             <p className="text-gray-600 mb-6">
-                                Your account <strong>{email}</strong> is ready. Next, choose or create your team.
+                                {tr('Your account')} <strong>{email}</strong> {tr('is ready. Next, choose or create your team.')}
                             </p>
                             <Link
                                 to="/choose-team"
                                 className="inline-block px-6 py-2 bg-[#a3cf08] text-[#132d24] font-semibold rounded-lg hover:bg-[#8fb507] transition-colors"
                             >
-                                Continue
+                                {tr('Continue')}
                             </Link>
                         </div>
                     </div>
@@ -83,14 +85,14 @@ export default function SignUpPage() {
             <div className="max-w-md w-full">
                 {/* Logo outside the box */}
                 <div className="text-center mb-6">
-                    <img src="/logo.png" alt="TenniTrack" className="h-24 mx-auto" />
+                    <img src="/logo.png" alt={tr('TenniTrack')} className="h-24 mx-auto" />
                 </div>
 
                 {/* White box */}
                 <div className="bg-white rounded-lg shadow-xl p-8">
                     <div className="text-center mb-8">
-                        <h1 className="text-3xl font-bold text-gray-900 mb-2">Create Account</h1>
-                        <p className="text-gray-600">Join TenniTrack to manage your tennis data</p>
+                        <h1 className="text-3xl font-bold text-gray-900 mb-2">{tr('Create Account')}</h1>
+                        <p className="text-gray-600">{tr('Join TenniTrack to manage your tennis data')}</p>
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-6">
@@ -102,7 +104,7 @@ export default function SignUpPage() {
 
                         <div>
                             <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-2">
-                                Full Name
+                                {tr('Full Name')}
                             </label>
                             <input
                                 id="fullName"
@@ -111,13 +113,13 @@ export default function SignUpPage() {
                                 value={fullName}
                                 onChange={(e) => setFullName(e.target.value)}
                                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#a3cf08] focus:border-transparent"
-                                placeholder="John Doe"
+                                placeholder={tr('John Doe')}
                             />
                         </div>
 
                         <div>
                             <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                                Email
+                                {tr('Email')}
                             </label>
                             <input
                                 id="email"
@@ -126,13 +128,13 @@ export default function SignUpPage() {
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#a3cf08] focus:border-transparent"
-                                placeholder="you@example.com"
+                                placeholder={tr('you@example.com')}
                             />
                         </div>
 
                         <div>
                             <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-                                Password
+                                {tr('Password')}
                             </label>
                             <input
                                 id="password"
@@ -144,7 +146,7 @@ export default function SignUpPage() {
                                 placeholder="••••••••"
                                 minLength={6}
                             />
-                            <p className="mt-1 text-sm text-gray-500">Minimum 6 characters</p>
+                            <p className="mt-1 text-sm text-gray-500">{tr('Minimum 6 characters')}</p>
                         </div>
 
                         <button
@@ -152,19 +154,20 @@ export default function SignUpPage() {
                             disabled={loading}
                             className="w-full py-3 px-4 bg-[#a3cf08] text-[#132d24] font-semibold rounded-lg hover:bg-[#8fb507] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            {loading ? 'Creating Account...' : 'Sign Up'}
+                            {loading ? tr('Creating Account...') : tr('Sign Up')}
                         </button>
                     </form>
 
                     <div className="mt-6 text-center">
                         <p className="text-gray-600">
-                            Already have an account?{' '}
+                            {tr('Already have an account?')}{' '}
                             <Link to="/login" className="text-[#a3cf08] hover:text-[#8fb507] font-semibold">
-                                Log in
+                                {tr('Log in')}
                             </Link>
                         </p>
                     </div>
                 </div>
+                <LanguageSelect className="mt-4 flex justify-center text-white/80" />
             </div>
         </div>
     );

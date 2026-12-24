@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { usePlayers } from '@/hooks/usePlayers';
 import { PlayerAvatar } from '@/components/players/PlayerAvatar';
 import { Check, ChevronsUpDown } from 'lucide-react';
@@ -53,7 +54,7 @@ export function PlayerSelector({
                             </span>
                         </div>
                     ) : (
-                        <span className="text-muted-foreground">Select a player...</span>
+                        <span className="text-muted-foreground">{tr('Select a player...')}</span>
                     )}
                     <ChevronsUpDown className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                 </button>
@@ -70,7 +71,7 @@ export function PlayerSelector({
                         <div className="absolute z-20 mt-2 w-full max-h-80 overflow-auto rounded-lg border bg-white shadow-lg">
                             {availablePlayers.length === 0 ? (
                                 <div className="px-4 py-3 text-sm text-muted-foreground">
-                                    No players available
+                                    {tr('No players available')}
                                 </div>
                             ) : (
                                 <>
@@ -83,7 +84,7 @@ export function PlayerSelector({
                                             }}
                                             className="w-full px-4 py-2 text-left text-sm hover:bg-gray-100 text-muted-foreground border-b"
                                         >
-                                            Clear selection
+                                            {tr('Clear selection')}
                                         </button>
                                     )}
                                     {availablePlayers.map((player) => (

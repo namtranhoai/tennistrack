@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /** Round-robin schedule generation and checks. Pure functions only (no database access). */
 
 export interface ScheduledGame {
@@ -162,26 +163,26 @@ export function checkSchedule(games: ScheduledGame[], seeds: number[], courts: n
     const seen = new Map<string, number>();
     for (const g of games) {
         if (!g.seedA || !g.seedB) {
-            issues.push({ level: 'error', message: `Match ${g.matchNo}: choose both pairs.` });
+            issues.push({ level: 'error', message: tr('Match {matchNo}: choose both pairs.', { matchNo: g.matchNo }) });
             continue;
         }
-        if (g.seedA === g.seedB) issues.push({ level: 'error', message: `Match ${g.matchNo}: a pair cannot play itself.` });
+        if (g.seedA === g.seedB) issues.push({ level: 'error', message: tr('Match {matchNo}: a pair cannot play itself.', { matchNo: g.matchNo }) });
         const key = [g.seedA, g.seedB].sort((a, b) => a - b).join('-');
         seen.set(key, (seen.get(key) || 0) + 1);
     }
     for (const [key, count] of seen) {
-        if (count > 1) issues.push({ level: 'warning', message: `Pairs ${key.replace('-', ' and ')} meet ${count} times.` });
+        if (count > 1) issues.push({ level: 'warning', message: tr('Pairs {replace} meet {count} times.', { replace: key.replace('-', ' and '), count }) });
     }
     for (let i = 0; i < seeds.length; i++) {
         for (let j = i + 1; j < seeds.length; j++) {
-            if (!seen.has(`${seeds[i]}-${seeds[j]}`)) issues.push({ level: 'warning', message: `Pairs ${seeds[i]} and ${seeds[j]} never meet.` });
+            if (!seen.has(`${seeds[i]}-${seeds[j]}`)) issues.push({ level: 'warning', message: tr('Pairs {x} and {x2} never meet.', { x: seeds[i], x2: seeds[j] }) });
         }
     }
     const byRound = new Map<number, ScheduledGame[]>();
     games.forEach(g => byRound.set(g.round, [...(byRound.get(g.round) || []), g]));
     for (const [round, list] of byRound) {
         const ids = list.flatMap(g => [g.seedA, g.seedB]).filter(Boolean);
-        if (new Set(ids).size !== ids.length) issues.push({ level: 'warning', message: `Round ${round}: a pair plays more than once.` });
+        if (new Set(ids).size !== ids.length) issues.push({ level: 'warning', message: tr('Round {round}: a pair plays more than once.', { round }) });
     }
     // back-to-back, based on the time if set, otherwise on the order
     const ordered = games.slice().sort((x, y) => x.matchNo - y.matchNo);
@@ -202,18 +203,18 @@ export function checkSchedule(games: ScheduledGame[], seeds: number[], courts: n
     let backToBack = 0;
     for (let i = 0; i < slotList.length; i++) {
         const list = slotSeeds.get(slotList[i])!.filter(Boolean);
-        if (new Set(list).size !== list.length) issues.push({ level: 'error', message: `A pair is booked twice at ${useTimes ? slotList[i] : 'the same time'}.` });
+        if (new Set(list).size !== list.length) issues.push({ level: 'error', message: tr('A pair is booked twice at {x}.', { x: useTimes ? slotList[i] : tr('the same time') }) });
         const next = slotSeeds.get(slotList[i + 1] ?? '');
         if (next) {
             for (const s of new Set(list)) {
                 if (!next.includes(s)) continue;
                 backToBack++;
-                if (courts <= 1) issues.push({ level: 'warning', message: `Pair ${s} plays two matches in a row${useTimes ? ` (${slotList[i]} and ${slotList[i + 1]})` : ''}.` });
+                if (courts <= 1) issues.push({ level: 'warning', message: tr('Pair {s} plays two matches in a row{x}.', { s, x: useTimes ? tr(' ({x} and {x2})', { x: slotList[i], x2: slotList[i + 1] }) : '' }) });
             }
         }
     }
     if (courts > 1 && backToBack > 0) {
-        issues.push({ level: 'warning', message: `${backToBack} time(s) a pair plays two slots in a row (normal when every court is busy each round).` });
+        issues.push({ level: 'warning', message: tr('{backToBack} time(s) a pair plays two slots in a row (normal when every court is busy each round).', { backToBack }) });
     }
     return issues;
 }

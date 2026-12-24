@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ChevronsRight, Undo2 } from 'lucide-react';
@@ -41,7 +42,7 @@ export default function RunTab({ bundle, actions, onDone }: { bundle: Tournament
     /** Why a match cannot start right now */
     const conflict = (m: TournamentMatch) => {
         const courtNo = people(m).map(k => busyCourt.get(k)).find(Boolean);
-        return courtNo ? `A player is still on court ${courtNo}` : null;
+        return courtNo ? tr('A player is still on court {courtNo}', { courtNo }) : null;
     };
     const checkInUsed = bundle.pairs.some(p => p.checked_in_at);
     // Someone who checked in for another event, or has already played, is here too
@@ -70,7 +71,7 @@ export default function RunTab({ bundle, actions, onDone }: { bundle: Tournament
     const call = (m: TournamentMatch, court: string | null) => {
         setError(null);
         actions.callMatch.mutate({ matchId: m.match_id, court }, {
-            onSuccess: () => onDone(court ? `Match ${m.match_no} called to court ${court}` : `Match ${m.match_no} is back in the queue`),
+            onSuccess: () => onDone(court ? tr('Match {match_no} called to court {court}', { match_no: m.match_no, court }) : tr('Match {match_no} is back in the queue', { match_no: m.match_no })),
             onError: (e: Error) => setError(e.message),
         });
     };
@@ -80,7 +81,7 @@ export default function RunTab({ bundle, actions, onDone }: { bundle: Tournament
         return (
             <div className="text-sm font-medium leading-snug">
                 <PairName pair={a} />
-                <span className="mx-1 text-xs font-normal text-muted-foreground">vs</span>
+                <span className="mx-1 text-xs font-normal text-muted-foreground">{tr('vs')}</span>
                 <PairName pair={b} />
             </div>
         );
@@ -88,14 +89,14 @@ export default function RunTab({ bundle, actions, onDone }: { bundle: Tournament
     const elapsed = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
 
     if (!bundle.matches.length) {
-        return <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">Make the draw first. Then you run the day from here.</p>;
+        return <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">{tr('Make the draw first. Then you run the day from here.')}</p>;
     }
     return (
         <div className="space-y-6">
             {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
             <section className="space-y-2">
-                <h3 className="font-semibold">Courts</h3>
+                <h3 className="font-semibold">{tr('Courts')}</h3>
                 <div className="grid items-start gap-3 sm:grid-cols-2">
                     {courts.map(c => {
                         const m = onCourt.get(c);
@@ -103,18 +104,18 @@ export default function RunTab({ bundle, actions, onDone }: { bundle: Tournament
                         return (
                             <div key={c} className={cn('overflow-hidden rounded-xl border bg-white', m && 'border-green-400')} data-testid={`court-${c}`}>
                                 <div className={cn('flex items-center justify-between px-3 py-2 text-sm', m ? 'bg-green-50 text-green-900' : 'bg-gray-50 text-muted-foreground')}>
-                                    <span className="font-semibold">Court {c}</span>
-                                    <span className="text-xs">{m ? `Playing${m.started_at ? ` · ${elapsed(m.started_at)} min` : ''}` : 'Free'}</span>
+                                    <span className="font-semibold">{tr('Court {c}', { c })}</span>
+                                    <span className="text-xs">{m ? tr('Playing{x}', { x: m.started_at ? tr(' · {elapsed} min', { elapsed: elapsed(m.started_at) }) : '' }) : tr('Free')}</span>
                                 </div>
                                 {m ? (
                                     <>
                                         <div className="space-y-3 p-3">
-                                            <p className="text-xs text-muted-foreground">Match {m.match_no} · {what(m)}</p>
+                                            <p className="text-xs text-muted-foreground">{tr('Match {match_no} · {what}', { match_no: m.match_no, what: what(m) })}</p>
                                             {names(m)}
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <Button size="sm" onClick={() => setScoring(scoring === m.match_id ? null : m.match_id)}>Enter result</Button>
-                                                <Button size="sm" variant="ghost" disabled={actions.callMatch.isPending} onClick={() => call(m, null)}><Undo2 className="mr-1 h-4 w-4" /> Back to queue</Button>
-                                                <Link className="text-xs text-muted-foreground underline" to={`/dashboard/live/${m.match_id}`}>Score live</Link>
+                                                <Button size="sm" onClick={() => setScoring(scoring === m.match_id ? null : m.match_id)}>{tr('Enter result')}</Button>
+                                                <Button size="sm" variant="ghost" disabled={actions.callMatch.isPending} onClick={() => call(m, null)}><Undo2 className="mr-1 h-4 w-4" /> {tr('Back to queue')}</Button>
+                                                <Link className="text-xs text-muted-foreground underline" to={`/dashboard/live/${m.match_id}`}>{tr('Score live')}</Link>
                                             </div>
                                         </div>
                                         {scoring === m.match_id && (
@@ -123,13 +124,13 @@ export default function RunTab({ bundle, actions, onDone }: { bundle: Tournament
                                     </>
                                 ) : next ? (
                                     <div className="space-y-3 p-3">
-                                        <p className="text-xs text-muted-foreground">Next: match {next.match_no} · {[timeLabel(next.scheduled_time), what(next)].filter(Boolean).join(' · ')}</p>
+                                        <p className="text-xs text-muted-foreground">{tr('Next: match {match_no} · {filter}', { match_no: next.match_no, filter: [timeLabel(next.scheduled_time), what(next)].filter(Boolean).join(' · ') })}</p>
                                         {names(next)}
                                         <Absent list={absent(next)} />
-                                        <Button size="sm" disabled={actions.callMatch.isPending} onClick={() => call(next, c)}>Call to court {c}</Button>
+                                        <Button size="sm" disabled={actions.callMatch.isPending} onClick={() => call(next, c)}>{tr('Call to court {c}', { c })}</Button>
                                     </div>
                                 ) : (
-                                    <p className="p-3 text-sm text-muted-foreground">{open.length ? 'No match is ready for this court.' : 'No matches left.'}</p>
+                                    <p className="p-3 text-sm text-muted-foreground">{open.length ? tr('No match is ready for this court.') : tr('No matches left.')}</p>
                                 )}
                             </div>
                         );
@@ -139,7 +140,7 @@ export default function RunTab({ bundle, actions, onDone }: { bundle: Tournament
 
             {queue.length > 0 && (
                 <section className="space-y-2">
-                    <h3 className="font-semibold">Queue ({queue.length})</h3>
+                    <h3 className="font-semibold">{tr('Queue ({n})', { n: queue.length })}</h3>
                     <ul className="divide-y rounded-xl border bg-white" data-testid="queue">
                         {queue.map(m => {
                             const blocked = conflict(m);
@@ -148,7 +149,7 @@ export default function RunTab({ bundle, actions, onDone }: { bundle: Tournament
                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
                                         <div className="min-w-[14rem] flex-1 space-y-0.5">
                                             <p className="text-xs text-muted-foreground">
-                                                {[timeLabel(m.scheduled_time), `Match ${m.match_no}`, m.court && `Court ${m.court}`, what(m)].filter(Boolean).join(' · ')}
+                                                {[timeLabel(m.scheduled_time), tr('Match {match_no}', { match_no: m.match_no }), m.court && tr('Court {court}', { court: m.court }), what(m)].filter(Boolean).join(' · ')}
                                             </p>
                                             {names(m)}
                                             {blocked && <p className="text-xs text-yellow-800">{blocked}</p>}
@@ -157,15 +158,15 @@ export default function RunTab({ bundle, actions, onDone }: { bundle: Tournament
                                         <div className="flex items-center gap-2">
                                             {!blocked && free.length > 0 && (
                                                 <select
-                                                    aria-label={`Send match ${m.match_no} to a court`} value="" disabled={actions.callMatch.isPending}
+                                                    aria-label={tr('Send match {match_no} to a court', { match_no: m.match_no })} value="" disabled={actions.callMatch.isPending}
                                                     className="h-9 rounded-md border border-input bg-background px-2 text-sm"
                                                     onChange={e => e.target.value && call(m, e.target.value)}
                                                 >
-                                                    <option value="">Call to…</option>
-                                                    {free.map(c => <option key={c} value={c}>Court {c}</option>)}
+                                                    <option value="">{tr('Call to…')}</option>
+                                                    {free.map(c => <option key={c} value={c}>{tr('Court {c}', { c })}</option>)}
                                                 </select>
                                             )}
-                                            <Button size="sm" variant="ghost" onClick={() => setScoring(scoring === m.match_id ? null : m.match_id)}>Result</Button>
+                                            <Button size="sm" variant="ghost" onClick={() => setScoring(scoring === m.match_id ? null : m.match_id)}>{tr('Result')}</Button>
                                         </div>
                                     </div>
                                     {scoring === m.match_id && (
@@ -177,7 +178,7 @@ export default function RunTab({ bundle, actions, onDone }: { bundle: Tournament
                     </ul>
                 </section>
             )}
-            {waiting > 0 && <p className="text-sm text-muted-foreground">{waiting} more {waiting === 1 ? 'match waits' : 'matches wait'} for earlier results.</p>}
+            {waiting > 0 && <p className="text-sm text-muted-foreground">{tr('{waiting} more {x} for earlier results.', { waiting, x: waiting === 1 ? tr('match waits') : tr('matches wait') })}</p>}
 
             <ShiftTimes bundle={bundle} actions={actions} onDone={onDone} />
             <CheckIn bundle={bundle} actions={actions} />
@@ -189,7 +190,7 @@ function Absent({ list }: { list: TournamentPair[] }) {
     if (!list.length) return null;
     return (
         <p className="flex items-start gap-1 text-xs text-yellow-800">
-            <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" /> Not checked in: {list.map(p => pairLabel(p)).join('; ')}
+            <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" /> {tr('Not checked in: {map}', { map: list.map(p => pairLabel(p)).join('; ') })}
         </p>
     );
 }
@@ -206,19 +207,19 @@ function ShiftTimes({ bundle, actions, onDone }: { bundle: TournamentBundle; act
     const shift = (by: number) => {
         setError(null);
         const moved = list.map(m => ({ id: m.match_id, date: day, court: m.court, at: toMinutes(m.scheduled_time!) + by }));
-        if (moved.some(m => m.at < 0 || m.at >= 24 * 60)) return setError('Some matches would move to another day. Use "Plan times" on the Schedule tab instead.');
+        if (moved.some(m => m.at < 0 || m.at >= 24 * 60)) return setError(tr('Some matches would move to another day. Use "Plan times" on the Schedule tab instead.'));
         actions.saveSchedule.mutate(moved.map(m => ({ id: m.id, date: m.date, court: m.court, time: toTime(m.at) })), {
-            onSuccess: () => onDone(`${list.length} matches moved ${Math.abs(by)} minutes ${by > 0 ? 'later' : 'earlier'}`),
+            onSuccess: () => onDone(tr('{n} matches moved {abs} minutes {x}', { n: list.length, abs: Math.abs(by), x: by > 0 ? tr('later') : tr('earlier') })),
             onError: (e: Error) => setError(e.message),
         });
     };
     return (
         <section className="space-y-2 rounded-xl border bg-white p-4">
             <div className="flex flex-wrap items-center gap-2">
-                <p className="min-w-[12rem] flex-1 text-sm"><span className="font-semibold">Running late?</span> Move the {list.length} {list.length === 1 ? 'match' : 'matches'} left that day.</p>
-                <Input type="number" aria-label="Minutes to move" min={5} max={600} step={5} className="h-9 w-20" value={minutes} onChange={e => setMinutes(Math.min(600, Math.max(0, parseInt(e.target.value, 10) || 0)))} />
-                <Button size="sm" variant="outline" disabled={!minutes || actions.saveSchedule.isPending} onClick={() => shift(-minutes)}>Earlier</Button>
-                <Button size="sm" variant="outline" disabled={!minutes || actions.saveSchedule.isPending} onClick={() => shift(minutes)}><ChevronsRight className="mr-1 h-4 w-4" /> Later</Button>
+                <p className="min-w-[12rem] flex-1 text-sm"><span className="font-semibold">{tr('Running late?')}</span> {tr('Move the {n} {x} left that day.', { n: list.length, x: list.length === 1 ? tr('match') : tr('matches') })}</p>
+                <Input type="number" aria-label={tr('Minutes to move')} min={5} max={600} step={5} className="h-9 w-20" value={minutes} onChange={e => setMinutes(Math.min(600, Math.max(0, parseInt(e.target.value, 10) || 0)))} />
+                <Button size="sm" variant="outline" disabled={!minutes || actions.saveSchedule.isPending} onClick={() => shift(-minutes)}>{tr('Earlier')}</Button>
+                <Button size="sm" variant="outline" disabled={!minutes || actions.saveSchedule.isPending} onClick={() => shift(minutes)}><ChevronsRight className="mr-1 h-4 w-4" /> {tr('Later')}</Button>
             </div>
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         </section>
@@ -249,12 +250,12 @@ function CheckIn({ bundle, actions }: { bundle: TournamentBundle; actions: Tourn
     return (
         <section className="space-y-3 rounded-xl border bg-white p-4" data-testid="check-in">
             <div className="flex items-center gap-3">
-                <p className="flex-1 text-sm"><span className="font-semibold">Check-in:</span> {here} of {all.length} here</p>
-                <Button size="sm" variant="ghost" onClick={() => setOpen(v => !v)}>{open ? 'Hide' : 'Show'}</Button>
+                <p className="flex-1 text-sm"><span className="font-semibold">{tr('Check-in:')}</span> {tr('{here} of {n} here', { here, n: all.length })}</p>
+                <Button size="sm" variant="ghost" onClick={() => setOpen(v => !v)}>{open ? tr('Hide') : tr('Show')}</Button>
             </div>
             {open && (
                 <>
-                    {all.length > 8 && <Input placeholder="Find a player" aria-label="Find a player to check in" value={search} onChange={e => setSearch(e.target.value)} />}
+                    {all.length > 8 && <Input placeholder={tr('Find a player')} aria-label={tr('Find a player to check in')} value={search} onChange={e => setSearch(e.target.value)} />}
                     <div className="grid gap-x-6 sm:grid-cols-2">
                         {list.map(p => (
                             <label key={p.id} className="flex cursor-pointer items-center gap-3 border-b py-2.5 text-sm">

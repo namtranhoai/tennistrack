@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState, FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AuthCard, { authButton, authInput } from '../components/auth/AuthCard';
@@ -18,8 +19,8 @@ export default function ResetPasswordPage() {
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         setError('');
-        if (next.length < MIN_LENGTH) return setError(`New password must be at least ${MIN_LENGTH} characters.`);
-        if (next !== confirm) return setError('The new passwords do not match.');
+        if (next.length < MIN_LENGTH) return setError(tr('New password must be at least {MIN_LENGTH} characters.', { MIN_LENGTH }));
+        if (next !== confirm) return setError(tr('The new passwords do not match.'));
         setSaving(true);
         const { error: err } = await db.auth.resetPassword(token, next);
         setSaving(false);
@@ -30,37 +31,37 @@ export default function ResetPasswordPage() {
 
     return (
         <AuthCard>
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">Choose a new password</h1>
+            <h1 className="text-2xl font-bold text-gray-900 mb-2">{tr('Choose a new password')}</h1>
             {!token ? (
                 <p className="text-gray-700">
-                    This link is incomplete. <Link to="/forgot-password" className="font-semibold underline">Ask for a new one</Link>.
+                    {tr('This link is incomplete.')} <Link to="/forgot-password" className="font-semibold underline">{tr('Ask for a new one')}</Link>.
                 </p>
             ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
                     {error && (
                         <div role="alert" className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
                             {error}{' '}
-                            {/invalid|expired/i.test(error) && <Link to="/forgot-password" className="font-semibold underline">Get a new link</Link>}
+                            {/invalid|expired/i.test(error) && <Link to="/forgot-password" className="font-semibold underline">{tr('Get a new link')}</Link>}
                         </div>
                     )}
                     <div>
-                        <label htmlFor="new-password" className="block text-sm font-medium text-gray-700 mb-2">New password</label>
+                        <label htmlFor="new-password" className="block text-sm font-medium text-gray-700 mb-2">{tr('New password')}</label>
                         <input id="new-password" type="password" autoComplete="new-password" required minLength={MIN_LENGTH}
                             value={next} onChange={e => setNext(e.target.value)} className={authInput} />
-                        <p className="mt-1 text-xs text-gray-500">At least {MIN_LENGTH} characters. Other devices will be signed out.</p>
+                        <p className="mt-1 text-xs text-gray-500">{tr('At least {MIN_LENGTH} characters. Other devices will be signed out.', { MIN_LENGTH })}</p>
                     </div>
                     <div>
-                        <label htmlFor="confirm-password" className="block text-sm font-medium text-gray-700 mb-2">Confirm new password</label>
+                        <label htmlFor="confirm-password" className="block text-sm font-medium text-gray-700 mb-2">{tr('Confirm new password')}</label>
                         <input id="confirm-password" type="password" autoComplete="new-password" required
                             value={confirm} onChange={e => setConfirm(e.target.value)} className={authInput} />
                     </div>
                     <button type="submit" disabled={saving} className={authButton}>
-                        {saving ? 'Saving…' : 'Save new password'}
+                        {saving ? tr('Saving…') : tr('Save new password')}
                     </button>
                 </form>
             )}
             <div className="mt-6 text-center text-sm">
-                <Link to="/login" className="text-gray-600 hover:text-gray-900">Back to sign in</Link>
+                <Link to="/login" className="text-gray-600 hover:text-gray-900">{tr('Back to sign in')}</Link>
             </div>
         </AuthCard>
     );

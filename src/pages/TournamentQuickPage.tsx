@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ClipboardPaste, Plus, Trash2, Trophy } from 'lucide-react';
@@ -67,7 +68,7 @@ export default function TournamentQuickPage() {
 
     const pairName = (seed: number) => {
         const p = pairs[seed - 1];
-        if (!p) return `Pair ${seed}`;
+        if (!p) return tr('Pair {seed}', { seed });
         const a = slotFilled(p.p1) ? slotToPlayer(p.p1, players).name : '?';
         if (!isDoubles) return a;
         const b = slotFilled(p.p2) ? slotToPlayer(p.p2, players).name : '?';
@@ -78,15 +79,15 @@ export default function TournamentQuickPage() {
 
     const validation = useMemo(() => {
         const errors: string[] = [];
-        if (!name.trim()) errors.push('Give the tournament a name.');
-        if (!date) errors.push('Choose a date.');
-        if (pairs.length < 2) errors.push('Add at least 2 pairs.');
+        if (!name.trim()) errors.push(tr('Give the tournament a name.'));
+        if (!date) errors.push(tr('Choose a date.'));
+        if (pairs.length < 2) errors.push(tr('Add at least 2 pairs.'));
         const slots = pairs.flatMap(p => (isDoubles ? [p.p1, p.p2] : [p.p1]));
-        if (!slots.every(slotFilled)) errors.push(`Fill in every ${isDoubles ? 'pair' : 'player'}.`);
+        if (!slots.every(slotFilled)) errors.push(tr('Fill in every {x}.', { x: isDoubles ? tr('pair') : tr('player') }));
         const ids = slots.filter(s => s.playerId).map(s => s.playerId);
-        if (new Set(ids).size !== ids.length) errors.push('A player is in two pairs.');
-        if (games.length === 0) errors.push('Create the schedule (Generate, or paste your own).');
-        if (games.some(g => g.seedA > pairs.length || g.seedB > pairs.length)) errors.push('The schedule uses a pair that no longer exists.');
+        if (new Set(ids).size !== ids.length) errors.push(tr('A player is in two pairs.'));
+        if (games.length === 0) errors.push(tr('Create the schedule (Generate, or paste your own).'));
+        if (games.some(g => g.seedA > pairs.length || g.seedB > pairs.length)) errors.push(tr('The schedule uses a pair that no longer exists.'));
         issues.filter(i => i.level === 'error').forEach(i => errors.push(i.message));
         return errors;
     }, [name, date, pairs, isDoubles, games, issues]);
@@ -127,7 +128,7 @@ export default function TournamentQuickPage() {
         if (firstTime) setStartTime(firstTime);
         const linked = result.pairs.flat().filter(n => slotFromName(n, players).playerId).length;
         setImportNote([
-            `Read ${result.pairs.length} ${doubles ? 'pairs' : 'players'} and ${result.games.length} matches. ${linked} of ${result.pairs.flat().length} names matched team players; the rest are guests (check below).`,
+            tr('Read {n} {x} and {n2} matches. {linked} of {n3} names matched team players; the rest are guests (check below).', { n: result.pairs.length, x: doubles ? tr('pairs') : tr('players'), n2: result.games.length, linked, n3: result.pairs.flat().length }),
             ...result.warnings,
         ]);
         setShowImport(false);
@@ -169,7 +170,7 @@ export default function TournamentQuickPage() {
             },
             {
                 onSuccess: id => navigate(`/dashboard/tournaments/${id}`),
-                onError: (err: any) => setSubmitError(err?.message || 'Failed to create the tournament'),
+                onError: (err: any) => setSubmitError(err?.message || tr('Failed to create the tournament')),
             }
         );
     };
@@ -182,9 +183,9 @@ export default function TournamentQuickPage() {
                 </Button>
                 <div>
                     <h2 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2">
-                        <Trophy className="h-7 w-7 text-[#a3cf08]" /> Quick round robin
+                        <Trophy className="h-7 w-7 text-[#a3cf08]" /> {tr('Quick round robin')}
                     </h2>
-                    <p className="text-sm text-muted-foreground">One event, pairs already known: every pair plays every other pair once.</p>
+                    <p className="text-sm text-muted-foreground">{tr('One event, pairs already known: every pair plays every other pair once.')}</p>
                 </div>
             </div>
 
@@ -193,22 +194,22 @@ export default function TournamentQuickPage() {
                 <CardContent className="pt-6 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <p className="font-medium">Already have a schedule?</p>
-                            <p className="text-sm text-muted-foreground">Paste it as text: pairs, rounds, match times are read automatically.</p>
+                            <p className="font-medium">{tr('Already have a schedule?')}</p>
+                            <p className="text-sm text-muted-foreground">{tr('Paste it as text: pairs, rounds, match times are read automatically.')}</p>
                         </div>
                         <Button variant="outline" onClick={() => setShowImport(v => !v)}>
-                            <ClipboardPaste className="h-4 w-4 mr-2" /> Paste schedule
+                            <ClipboardPaste className="h-4 w-4 mr-2" /> {tr('Paste schedule')}
                         </Button>
                     </div>
                     {showImport && (
                         <div className="space-y-2">
                             <textarea
                                 className="w-full min-h-[200px] rounded-md border border-input bg-background p-3 font-mono text-xs"
-                                placeholder={'ROUND 1 — Pair 5 rests\n- Match 1 | 7:05\n  Player A & Player B — Player C & Player D\n- Match 2 | 7:30\n  ...'}
+                                placeholder={tr('ROUND 1 — Pair 5 rests\n- Match 1 | 7:05\n  Player A & Player B — Player C & Player D\n- Match 2 | 7:30\n  ...')}
                                 value={importText}
                                 onChange={e => setImportText(e.target.value)}
                             />
-                            <Button onClick={handleImport} disabled={!importText.trim()}>Read schedule</Button>
+                            <Button onClick={handleImport} disabled={!importText.trim()}>{tr('Read schedule')}</Button>
                         </div>
                     )}
                     {importNote.length > 0 && (
@@ -221,26 +222,26 @@ export default function TournamentQuickPage() {
 
             {/* Details */}
             <Card>
-                <CardHeader><CardTitle className="text-lg">Details</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-lg">{tr('Details')}</CardTitle></CardHeader>
                 <CardContent className="grid gap-4 md:grid-cols-2">
                     <div className="space-y-1 md:col-span-2">
-                        <label className="text-sm font-medium">Name</label>
-                        <Input placeholder="Club doubles round robin" value={name} onChange={e => setName(e.target.value)} />
+                        <label className="text-sm font-medium">{tr('Name')}</label>
+                        <Input placeholder={tr('Club doubles round robin')} value={name} onChange={e => setName(e.target.value)} />
                     </div>
                     <div className="space-y-1">
-                        <label className="text-sm font-medium">Date</label>
+                        <label className="text-sm font-medium">{tr('Date')}</label>
                         <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
                     </div>
                     <div className="space-y-1">
-                        <label className="text-sm font-medium">Venue</label>
-                        <Input placeholder="Club / courts" value={location} onChange={e => setLocation(e.target.value)} />
+                        <label className="text-sm font-medium">{tr('Venue')}</label>
+                        <Input placeholder={tr('Club / courts')} value={location} onChange={e => setLocation(e.target.value)} />
                     </div>
                     <div className="space-y-1">
-                        <label className="text-sm font-medium">Format</label>
+                        <label className="text-sm font-medium">{tr('Format')}</label>
                         <div className="grid grid-cols-2 gap-2">
                             {(['doubles', 'singles'] as Format[]).map(f => (
                                 <button
-                                    key={f}
+                                    key={tr(f)}
                                     type="button"
                                     onClick={() => setFormat(f)}
                                     className={cn(
@@ -248,38 +249,38 @@ export default function TournamentQuickPage() {
                                         format === f ? 'bg-[#132d24] text-white border-[#132d24]' : 'bg-white hover:bg-gray-50'
                                     )}
                                 >
-                                    {f}
+                                    {tr(f)}
                                 </button>
                             ))}
                         </div>
                     </div>
                     <div className="space-y-1">
-                        <label className="text-sm font-medium">Surface</label>
+                        <label className="text-sm font-medium">{tr('Surface')}</label>
                         <select value={surface} onChange={e => setSurface(e.target.value)} className={selectClass}>
-                            <option value="hard">Hard</option>
-                            <option value="clay">Clay</option>
-                            <option value="grass">Grass</option>
-                            <option value="carpet">Carpet</option>
+                            <option value="hard">{tr('Hard')}</option>
+                            <option value="clay">{tr('Clay')}</option>
+                            <option value="grass">{tr('Grass')}</option>
+                            <option value="carpet">{tr('Carpet')}</option>
                         </select>
                     </div>
                     <div className="space-y-1">
-                        <label className="text-sm font-medium">Courts</label>
+                        <label className="text-sm font-medium">{tr('Courts')}</label>
                         <Input type="number" min={1} max={20} value={courts} onChange={e => setCourts(Math.max(1, parseInt(e.target.value, 10) || 1))} />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1">
-                            <label className="text-sm font-medium">First match</label>
+                            <label className="text-sm font-medium">{tr('First match')}</label>
                             <Input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} />
                         </div>
                         <div className="space-y-1">
-                            <label className="text-sm font-medium">Minutes / match</label>
+                            <label className="text-sm font-medium">{tr('Minutes / match')}</label>
                             <Input type="number" min={5} max={240} value={slotMinutes} onChange={e => setSlotMinutes(Math.max(5, parseInt(e.target.value, 10) || 30))} />
                         </div>
                     </div>
                     <ScoringFields scoring={scoring} onChange={setScoring} pointsForWin={pointsForWin} onPointsChange={setPointsForWin} />
                     <div className="space-y-1 md:col-span-2">
-                        <label className="text-sm font-medium">Notes (shown on the public page)</label>
-                        <Input placeholder="Warm-up 5 minutes, bring water…" value={notes} onChange={e => setNotes(e.target.value)} />
+                        <label className="text-sm font-medium">{tr('Notes (shown on the public page)')}</label>
+                        <Input placeholder={tr('Warm-up 5 minutes, bring water…')} value={notes} onChange={e => setNotes(e.target.value)} />
                     </div>
                 </CardContent>
             </Card>
@@ -288,7 +289,7 @@ export default function TournamentQuickPage() {
             {teamId && (
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-lg">Poster &amp; rules <span className="text-sm font-normal text-muted-foreground">(optional, can be added later)</span></CardTitle>
+                        <CardTitle className="text-lg">{tr('Poster & rules')} <span className="text-sm font-normal text-muted-foreground">{tr('(optional, can be added later)')}</span></CardTitle>
                     </CardHeader>
                     <CardContent>
                         <TournamentInfoFields teamId={teamId} value={info} onChange={setInfo} />
@@ -299,9 +300,9 @@ export default function TournamentQuickPage() {
             {/* Pairs */}
             <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0">
-                    <CardTitle className="text-lg">{isDoubles ? 'Pairs' : 'Players'} ({pairs.length})</CardTitle>
+                    <CardTitle className="text-lg">{isDoubles ? tr('Pairs') : tr('Players')} ({pairs.length})</CardTitle>
                     <Button variant="outline" size="sm" onClick={() => setPairs(prev => [...prev, emptyPair()])}>
-                        <Plus className="h-4 w-4 mr-1" /> Add {isDoubles ? 'pair' : 'player'}
+                        <Plus className="h-4 w-4 mr-1" /> {tr('Add {x}', { x: isDoubles ? tr('pair') : tr('player') })}
                     </Button>
                 </CardHeader>
                 <CardContent className="space-y-3">
@@ -310,9 +311,9 @@ export default function TournamentQuickPage() {
                             <span className="mt-2.5 w-7 shrink-0 text-center text-sm font-bold text-[#132d24]">#{i + 1}</span>
                             <div className={cn('grid flex-1 gap-2', isDoubles && 'sm:grid-cols-2')}>
                                 <PlayerSlot slot={p.p1} players={players} taken={takenIds} onChange={patch => updatePair(i, 'p1', patch)} />
-                                {isDoubles && <PlayerSlot slot={p.p2} players={players} taken={takenIds} onChange={patch => updatePair(i, 'p2', patch)} placeholder="Select partner…" />}
+                                {isDoubles && <PlayerSlot slot={p.p2} players={players} taken={takenIds} onChange={patch => updatePair(i, 'p2', patch)} placeholder={tr('Select partner…')} />}
                             </div>
-                            <Button variant="ghost" size="icon" onClick={() => removePair(i)} title="Remove">
+                            <Button variant="ghost" size="icon" onClick={() => removePair(i)} title={tr('Remove')}>
                                 <Trash2 className="h-4 w-4 text-gray-400" />
                             </Button>
                         </div>
@@ -335,9 +336,9 @@ export default function TournamentQuickPage() {
 
             <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t bg-white/95 px-4 py-3 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0">
                 <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
-                <p className={cn('text-xs leading-snug', validation.length ? 'text-muted-foreground' : 'text-green-700 font-medium')}>{validation[0] || 'Ready to create.'}</p>
+                <p className={cn('text-xs leading-snug', validation.length ? 'text-muted-foreground' : 'text-green-700 font-medium')}>{validation[0] || tr('Ready to create.')}</p>
                 <Button size="lg" className="shrink-0" onClick={handleSave} disabled={validation.length > 0 || createTournament.isPending}>
-                    {createTournament.isPending ? 'Creating…' : 'Create tournament'}
+                    {createTournament.isPending ? tr('Creating…') : tr('Create tournament')}
                 </Button>
                 </div>
             </div>

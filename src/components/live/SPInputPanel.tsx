@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useSPInput } from '../../hooks/useSPInput';
 import EventTapBar from './EventTapBar';
 import DetailedStatsAccordion from './DetailedStatsAccordion';
@@ -29,7 +30,7 @@ export default function SPInputPanel({ setId, matchPlayerId, playerName, playerA
                 <div className="flex items-center justify-center h-32">
                     <div className="text-center">
                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600 mx-auto mb-2"></div>
-                        <p className="text-gray-600">Loading stats...</p>
+                        <p className="text-gray-600">{tr('Loading stats...')}</p>
                     </div>
                 </div>
             </div>

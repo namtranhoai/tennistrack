@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { SetRow, SetTechStatsRow, SetTacticalStatsRow, SetPhysicalMentalStatsRow, MatchPlayerRow } from '@/types/extended';
 import TechnicalStatsForm from './TechnicalStatsForm';
@@ -49,7 +50,7 @@ export default function SetStatsEditor({ set, matchPlayerId, playerInfo, isOppon
         iconColor: 'text-indigo-600'
     };
 
-    const playerName = playerInfo?.players?.full_name || playerInfo?.display_name || 'Player';
+    const playerName = playerInfo?.players?.full_name || playerInfo?.display_name || tr('Player');
 
     const toggleSection = (section: TabType) => {
         setExpandedSections(prev => {
@@ -64,10 +65,10 @@ export default function SetStatsEditor({ set, matchPlayerId, playerInfo, isOppon
     };
 
     const sections = [
-        { id: 'basic' as TabType, label: 'Basic Info', icon: '📊', description: 'Games, tiebreak, and set result' },
-        { id: 'technical' as TabType, label: 'Technical Stats', icon: '🎾', description: 'Serve, groundstrokes, net play' },
-        { id: 'tactical' as TabType, label: 'Tactical Stats', icon: '🎯', description: 'Deuce games, break points, shot placement' },
-        { id: 'physical' as TabType, label: 'Physical/Mental', icon: '💪', description: 'Ratings and coach notes' },
+        { id: 'basic' as TabType, label: tr('Basic Info'), icon: '📊', description: tr('Games, tiebreak, and set result') },
+        { id: 'technical' as TabType, label: tr('Technical Stats'), icon: '🎾', description: tr('Serve, groundstrokes, net play') },
+        { id: 'tactical' as TabType, label: tr('Tactical Stats'), icon: '🎯', description: tr('Deuce games, break points, shot placement') },
+        { id: 'physical' as TabType, label: tr('Physical/Mental'), icon: '💪', description: tr('Ratings and coach notes') },
     ];
 
     return (
@@ -75,17 +76,17 @@ export default function SetStatsEditor({ set, matchPlayerId, playerInfo, isOppon
             <div className={`flex items-center justify-between pb-4 border-b-2 ${colorScheme.border}`}>
                 <div>
                     <h3 className={`text-2xl font-bold ${colorScheme.text}`}>
-                        Edit Set {set.set_number} Statistics
+                        {tr('Edit Set {set_number} Statistics', { set_number: set.set_number })}
                     </h3>
                     <p className={`text-sm ${colorScheme.textLight} mt-1`}>
-                        {playerName} {isOpponent && <span className="text-xs bg-orange-100 text-orange-800 px-2 py-0.5 rounded-full ml-2">Opponent</span>}
+                        {playerName} {isOpponent && <span className="text-xs bg-orange-100 text-orange-800 px-2 py-0.5 rounded-full ml-2">{tr('Opponent')}</span>}
                     </p>
-                    <p className="text-xs text-gray-500 mt-1">Click on any section below to expand and edit</p>
+                    <p className="text-xs text-gray-500 mt-1">{tr('Click on any section below to expand and edit')}</p>
                 </div>
                 <button
                     onClick={onClose}
                     className={`text-gray-400 transition-colors p-2 rounded-full ${colorScheme.buttonHover}`}
-                    aria-label="Close"
+                    aria-label={tr('Close')}
                 >
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -170,7 +171,7 @@ export default function SetStatsEditor({ set, matchPlayerId, playerInfo, isOppon
 
             <div className={`pt-4 border-t-2 ${colorScheme.border} text-center`}>
                 <p className={`text-sm ${colorScheme.textLight}`}>
-                    💡 Tip: You can expand multiple sections at once to edit different stats simultaneously
+                    {tr('💡 Tip: You can expand multiple sections at once to edit different stats simultaneously')}
                 </p>
             </div>
         </div>

@@ -1,3 +1,4 @@
+import { dateLocale, tr } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,12 +16,12 @@ export function ActivityFeed({ recentMatches }: ActivityFeedProps) {
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <Activity className="h-5 w-5 text-indigo-500" />
-                        Recent Activity
+                        {tr('Recent Activity')}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
                     <p className="text-sm text-muted-foreground text-center py-8">
-                        No recent activity
+                        {tr('No recent activity')}
                     </p>
                 </CardContent>
             </Card>
@@ -45,7 +46,7 @@ export function ActivityFeed({ recentMatches }: ActivityFeedProps) {
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <Activity className="h-5 w-5 text-indigo-500" />
-                    Recent Activity
+                    {tr('Recent Activity')}
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -86,30 +87,30 @@ export function ActivityFeed({ recentMatches }: ActivityFeedProps) {
                                         <div className="flex items-start justify-between gap-2 mb-1">
                                             <div>
                                                 <div className="text-sm font-medium group-hover:text-primary transition-colors">
-                                                    <span className={isWin ? 'font-bold' : ''}>{sideANames || 'Unknown'}</span>
-                                                    <span className="text-muted-foreground mx-1 font-normal">vs</span>
-                                                    <span className={isLoss ? 'font-bold' : ''}>{sideBNames || 'Unknown'}</span>
+                                                    <span className={isWin ? 'font-bold' : ''}>{sideANames || tr('Unknown')}</span>
+                                                    <span className="text-muted-foreground mx-1 font-normal">{tr('vs')}</span>
+                                                    <span className={isLoss ? 'font-bold' : ''}>{sideBNames || tr('Unknown')}</span>
                                                 </div>
                                                 <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
                                                     <Calendar className="h-3 w-3" />
                                                     <span>
                                                         {match.match_date
-                                                            ? parseLocalDate(match.match_date).toLocaleDateString('en-US', {
+                                                            ? parseLocalDate(match.match_date).toLocaleDateString(dateLocale ?? 'en-US', {
                                                                 month: 'short',
                                                                 day: 'numeric',
                                                             })
-                                                            : 'No Date'}
+                                                            : tr('No Date')}
                                                     </span>
                                                     {match.surface && (
                                                         <>
                                                             <span>•</span>
-                                                            <span className="capitalize">{match.surface}</span>
+                                                            <span className="capitalize">{tr(match.surface)}</span>
                                                         </>
                                                     )}
                                                     {match.format === 'doubles' && (
                                                         <>
                                                             <span>•</span>
-                                                            <span>Doubles</span>
+                                                            <span>{tr('Doubles')}</span>
                                                         </>
                                                     )}
                                                 </div>
@@ -119,7 +120,7 @@ export function ActivityFeed({ recentMatches }: ActivityFeedProps) {
                                                     match.final_result
                                                 )}`}
                                             >
-                                                {match.final_result?.toUpperCase() || 'N/A'}
+                                                {tr(match.final_result ?? '').toUpperCase() || 'N/A'}
                                             </div>
                                         </div>
                                         {match.score_line && (
@@ -141,7 +142,7 @@ export function ActivityFeed({ recentMatches }: ActivityFeedProps) {
                             to="/dashboard/matches"
                             className="text-sm text-primary hover:underline font-medium"
                         >
-                            View all matches →
+                            {tr('View all matches →')}
                         </Link>
                     </div>
                 )}

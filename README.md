@@ -56,6 +56,10 @@ A comprehensive React application for tracking tennis match statistics, player p
 - **Team-Based Data Access**: Users can only access their team's data
 - **Approval Workflow**: Team admins control who can join their team
 
+### Languages
+- English (default) and Vietnamese, chosen in the menu or at the bottom of the public pages and remembered per browser
+- Texts are written in English in the code as `tr('Save result')`; Vietnamese is in `src/locales/vi.ts` (a test fails when a translation is missing)
+
 ## 🎨 Design & Branding
 
 - **Custom Color Scheme**: Green-based palette (`#132d24`, `#a3cf08`, `#fbfbfb`)

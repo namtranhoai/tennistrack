@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useMatches } from '@/hooks/useMatches';
@@ -106,16 +107,16 @@ export default function MatchesListPage() {
     return (
         <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Matches</h2>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">{tr('Matches')}</h2>
                 {canEdit && <div className="flex gap-2">
                     <Link to="/dashboard/matches/quick">
                         <Button>
-                            <Zap className="mr-2 h-4 w-4" /> Quick Result
+                            <Zap className="mr-2 h-4 w-4" /> {tr('Quick Result')}
                         </Button>
                     </Link>
                     <Link to="/dashboard/matches/new">
                         <Button variant="outline">
-                            <Plus className="mr-2 h-4 w-4" /> <span className="hidden sm:inline">New Match</span><span className="sm:hidden">Track</span>
+                            <Plus className="mr-2 h-4 w-4" /> <span className="hidden sm:inline">{tr('New Match')}</span><span className="sm:hidden">{tr('Track')}</span>
                         </Button>
                     </Link>
                 </div>}
@@ -127,7 +128,7 @@ export default function MatchesListPage() {
                 <div className="relative flex-1">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
-                        placeholder="Search by player name, location, or tournament..."
+                        placeholder={tr('Search by player name, location, or tournament...')}
                         className="pl-8"
                         value={searchTerm}
                         onChange={(e) => handleSearchChange(e.target.value)}
@@ -142,11 +143,11 @@ export default function MatchesListPage() {
                         value={filterSurface}
                         onChange={(e) => handleSurfaceChange(e.target.value)}
                     >
-                        <option value="all">All Surfaces</option>
-                        <option value="hard">Hard</option>
-                        <option value="clay">Clay</option>
-                        <option value="grass">Grass</option>
-                        <option value="carpet">Carpet</option>
+                        <option value="all">{tr('All Surfaces')}</option>
+                        <option value="hard">{tr('Hard')}</option>
+                        <option value="clay">{tr('Clay')}</option>
+                        <option value="grass">{tr('Grass')}</option>
+                        <option value="carpet">{tr('Carpet')}</option>
                     </select>
                 </div>
 
@@ -163,12 +164,12 @@ export default function MatchesListPage() {
                             setCurrentPage(1);
                         }}
                     >
-                        <option value="date-desc">Newest First</option>
-                        <option value="date-asc">Oldest First</option>
-                        <option value="result-asc">Wins First</option>
-                        <option value="result-desc">Losses First</option>
-                        <option value="surface-asc">Surface A-Z</option>
-                        <option value="surface-desc">Surface Z-A</option>
+                        <option value="date-desc">{tr('Newest First')}</option>
+                        <option value="date-asc">{tr('Oldest First')}</option>
+                        <option value="result-asc">{tr('Wins First')}</option>
+                        <option value="result-desc">{tr('Losses First')}</option>
+                        <option value="surface-asc">{tr('Surface A-Z')}</option>
+                        <option value="surface-desc">{tr('Surface Z-A')}</option>
                     </select>
                 </div>
             </div>
@@ -188,7 +189,7 @@ export default function MatchesListPage() {
 
             {!isLoading && processedMatches.length === 0 && matches && matches.length > 0 && (
                 <div className="text-center py-12 text-muted-foreground">
-                    No matches found matching your filters.
+                    {tr('No matches found matching your filters.')}
                 </div>
             )}
         </div>

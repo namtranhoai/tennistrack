@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
@@ -21,7 +22,7 @@ export function slotFromName(name: string, players: { player_id: number; full_na
 export function slotToPlayer(s: Slot, players: { player_id: number; full_name: string }[]): { id: number | null; name: string } {
     if (s.playerId) {
         const id = parseInt(s.playerId, 10);
-        return { id, name: players.find(p => p.player_id === id)?.full_name || `Player ${id}` };
+        return { id, name: players.find(p => p.player_id === id)?.full_name || tr('Player {id}', { id }) };
     }
     return { id: null, name: s.guestName.trim() };
 }
@@ -36,7 +37,7 @@ export function PlayerSlot({
     slot,
     players,
     onChange,
-    placeholder = 'Select player…',
+    placeholder = tr('Select player…'),
     taken,
     className,
 }: {
@@ -76,13 +77,13 @@ export function PlayerSlot({
                         {p.full_name}
                     </option>
                 ))}
-                <option value={GUEST}>+ Guest (not on the team)…</option>
+                <option value={GUEST}>{tr('+ Guest (not on the team)…')}</option>
             </select>
             {showGuest && (
                 <Input
                     autoFocus={guestMode && !slot.guestName}
                     className="h-11"
-                    placeholder="Guest name (not rated)"
+                    placeholder={tr('Guest name (not rated)')}
                     value={slot.guestName}
                     onChange={e => onChange({ guestName: e.target.value })}
                 />

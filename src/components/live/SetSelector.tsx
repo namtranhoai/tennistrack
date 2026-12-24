@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useCreateNextSet } from '../../hooks/useSetStats';
 import { SetWithStatus } from '../../types/live';
 
@@ -17,7 +18,7 @@ export default function SetSelector({ matchId, sets, selectedSetId, onSelectSet 
             onSelectSet(newSet.set_id);
         } catch (err) {
             console.error('Error creating set:', err);
-            alert('Failed to create set');
+            alert(tr('Failed to create set'));
         }
     };
 
@@ -30,7 +31,7 @@ export default function SetSelector({ matchId, sets, selectedSetId, onSelectSet 
 
         return (
             <span className={`px-2 py-1 rounded text-xs font-medium ${styles[status as keyof typeof styles] || styles.planned}`}>
-                {status.replace('_', ' ')}
+                {tr(status.replace('_', ' '))}
             </span>
         );
     };
@@ -38,7 +39,7 @@ export default function SetSelector({ matchId, sets, selectedSetId, onSelectSet 
     return (
         <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
-                <h2 className="text-lg sm:text-xl font-bold text-gray-900">Sets</h2>
+                <h2 className="text-lg sm:text-xl font-bold text-gray-900">{tr('Sets')}</h2>
                 <button
                     onClick={handleCreateSet}
                     disabled={createSet.isPending}
@@ -47,13 +48,13 @@ export default function SetSelector({ matchId, sets, selectedSetId, onSelectSet 
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                     </svg>
-                    {createSet.isPending ? 'Creating...' : 'Create New Set'}
+                    {createSet.isPending ? tr('Creating...') : tr('Create New Set')}
                 </button>
             </div>
 
             {sets.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
-                    <p className="text-sm sm:text-base">No sets yet. Create the first set to begin tracking.</p>
+                    <p className="text-sm sm:text-base">{tr('No sets yet. Create the first set to begin tracking.')}</p>
                 </div>
             ) : (
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -67,7 +68,7 @@ export default function SetSelector({ matchId, sets, selectedSetId, onSelectSet 
                             onClick={() => onSelectSet(set.set_id)}
                         >
                             <div className="flex items-center justify-between mb-2">
-                                <h3 className="font-bold text-lg">Set {set.set_number}</h3>
+                                <h3 className="font-bold text-lg">{tr('Set {set_number}', { set_number: set.set_number })}</h3>
                                 {getStatusBadge(set.status)}
                             </div>
 
@@ -77,13 +78,13 @@ export default function SetSelector({ matchId, sets, selectedSetId, onSelectSet 
 
                             {set.tiebreak_played && set.tiebreak_score && (
                                 <div className="text-sm text-gray-600">
-                                    Tiebreak: {set.tiebreak_score}
+                                    {tr('Tiebreak: {tiebreak_score}', { tiebreak_score: set.tiebreak_score })}
                                 </div>
                             )}
 
                             {selectedSetId === set.set_id && (
                                 <div className="mt-3 pt-3 border-t border-green-200">
-                                    <span className="text-sm font-medium text-green-700">✓ Selected</span>
+                                    <span className="text-sm font-medium text-green-700">{tr('✓ Selected')}</span>
                                 </div>
                             )}
                         </div>

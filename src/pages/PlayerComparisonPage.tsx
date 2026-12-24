@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { usePlayerComparison } from '@/hooks/usePlayerComparison';
@@ -48,14 +49,14 @@ export default function PlayerComparisonPage() {
                             <Users className="h-8 w-8" />
                         </div>
                         <div>
-                            <h1 className="text-4xl font-bold tracking-tight">Player Comparison</h1>
+                            <h1 className="text-4xl font-bold tracking-tight">{tr('Player Comparison')}</h1>
                             <p className="text-[#a3cf08] mt-1 font-medium">
-                                Compare performance between any 2 players
+                                {tr('Compare performance between any 2 players')}
                             </p>
                         </div>
                     </div>
                     <p className="text-white/90 max-w-2xl">
-                        Select two players to analyze their overall statistics, head-to-head record, and performance across different surfaces and match types.
+                        {tr('Select two players to analyze their overall statistics, head-to-head record, and performance across different surfaces and match types.')}
                     </p>
                 </div>
             </div>
@@ -65,13 +66,13 @@ export default function PlayerComparisonPage() {
                 <PlayerSelector
                     selectedPlayerId={player1Id}
                     onSelect={handlePlayer1Select}
-                    label="Player 1"
+                    label={tr('Player 1')}
                     excludePlayerId={player2Id}
                 />
                 <PlayerSelector
                     selectedPlayerId={player2Id}
                     onSelect={handlePlayer2Select}
-                    label="Player 2"
+                    label={tr('Player 2')}
                     excludePlayerId={player1Id}
                 />
             </div>
@@ -82,7 +83,7 @@ export default function PlayerComparisonPage() {
                     <CardContent className="p-6 flex items-center gap-3 text-red-800">
                         <UserX className="h-5 w-5 flex-shrink-0" />
                         <p className="text-sm font-medium">
-                            Please select two different players to compare
+                            {tr('Please select two different players to compare')}
                         </p>
                     </CardContent>
                 </Card>
@@ -93,7 +94,7 @@ export default function PlayerComparisonPage() {
                 <Card>
                     <CardContent className="p-12 text-center">
                         <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary border-r-transparent mb-4"></div>
-                        <p className="text-muted-foreground">Loading comparison data...</p>
+                        <p className="text-muted-foreground">{tr('Loading comparison data...')}</p>
                     </CardContent>
                 </Card>
             )}
@@ -103,9 +104,9 @@ export default function PlayerComparisonPage() {
                 <Card>
                     <CardContent className="p-12 text-center">
                         <Users className="h-16 w-16 mx-auto mb-4 text-muted-foreground/50" />
-                        <h3 className="text-lg font-semibold mb-2">No Players Selected</h3>
+                        <h3 className="text-lg font-semibold mb-2">{tr('No Players Selected')}</h3>
                         <p className="text-muted-foreground max-w-md mx-auto">
-                            Select two players from the dropdowns above to start comparing their performance statistics
+                            {tr('Select two players from the dropdowns above to start comparing their performance statistics')}
                         </p>
                     </CardContent>
                 </Card>
@@ -116,9 +117,9 @@ export default function PlayerComparisonPage() {
                 <Card>
                     <CardContent className="p-12 text-center">
                         <Users className="h-16 w-16 mx-auto mb-4 text-muted-foreground/50" />
-                        <h3 className="text-lg font-semibold mb-2">Select Both Players</h3>
+                        <h3 className="text-lg font-semibold mb-2">{tr('Select Both Players')}</h3>
                         <p className="text-muted-foreground">
-                            Please select a second player to see the comparison
+                            {tr('Please select a second player to see the comparison')}
                         </p>
                     </CardContent>
                 </Card>
@@ -147,9 +148,7 @@ export default function PlayerComparisonPage() {
                     {/* Info Note */}
                     <div className="bg-green-50 border border-green-200 rounded-lg p-4">
                         <p className="text-sm text-green-800">
-                            <span className="font-semibold">Note:</span> Statistics are calculated
-                            based on all finished matches for each player. Technical stats are
-                            averaged over the matches where shot stats were recorded.
+                            <span className="font-semibold">{tr('Note:')}</span> {tr('Statistics are calculated based on all finished matches for each player. Technical stats are averaged over the matches where shot stats were recorded.')}
                         </p>
                     </div>
                 </div>

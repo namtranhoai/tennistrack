@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useMatch, useUpdateMatch, type MatchPlayerChange } from '@/hooks/useMatches';
@@ -17,9 +18,9 @@ export default function MatchEditPage() {
     const { data: match, isLoading } = useMatch(matchId);
     const canEditMatch = useCanEditMatch();
 
-    if (isLoading) return <div className="p-8">Loading...</div>;
-    if (!match) return <div className="p-8">Match not found</div>;
-    if (!canEditMatch(match)) return <div className="p-8">Only the person who entered this match or a team admin can change it.</div>;
+    if (isLoading) return <div className="p-8">{tr('Loading...')}</div>;
+    if (!match) return <div className="p-8">{tr('Match not found')}</div>;
+    if (!canEditMatch(match)) return <div className="p-8">{tr('Only the person who entered this match or a team admin can change it.')}</div>;
     return <MatchEditForm key={match.match_id} match={match} />;
 }
 
@@ -109,7 +110,7 @@ function MatchEditForm({ match }: { match: MatchDetails }) {
     const onSubmit = (data: any) => {
         const players = changedPlayers();
         if (!players) {
-            setPlayersError('Choose a player for every place, or enter a guest name.');
+            setPlayersError(tr('Choose a player for every place, or enter a guest name.'));
             return;
         }
         // An untouched time keeps its seconds: they order matches of the same day for Elo
@@ -141,65 +142,65 @@ function MatchEditForm({ match }: { match: MatchDetails }) {
                 <Button variant="ghost" size="icon" onClick={() => navigate(`/dashboard/matches/${matchId}`)}>
                     <ArrowLeft className="h-4 w-4" />
                 </Button>
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Edit Match</h2>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">{tr('Edit Match')}</h2>
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
                 <div className="rounded-xl border bg-card text-card-foreground shadow-sm p-6 space-y-6">
-                    <h3 className="font-semibold text-lg">Match Information</h3>
+                    <h3 className="font-semibold text-lg">{tr('Match Information')}</h3>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Date</label>
+                            <label className="text-sm font-medium">{tr('Date')}</label>
                             <Input type="date" {...register('match_date')} />
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Location</label>
-                            <Input {...register('location')} placeholder="e.g. Melbourne Park" />
+                            <label className="text-sm font-medium">{tr('Location')}</label>
+                            <Input {...register('location')} placeholder={tr('e.g. Melbourne Park')} />
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Surface</label>
+                            <label className="text-sm font-medium">{tr('Surface')}</label>
                             <select {...register('surface')} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-                                <option value="hard">Hard</option>
-                                <option value="clay">Clay</option>
-                                <option value="grass">Grass</option>
-                                <option value="carpet">Carpet</option>
+                                <option value="hard">{tr('Hard')}</option>
+                                <option value="clay">{tr('Clay')}</option>
+                                <option value="grass">{tr('Grass')}</option>
+                                <option value="carpet">{tr('Carpet')}</option>
                             </select>
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Result</label>
+                            <label className="text-sm font-medium">{tr('Result')}</label>
                             <select {...register('final_result')} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-                                <option value="">No result yet</option>
-                                <option value="win">Win</option>
-                                <option value="loss">Loss</option>
-                                <option value="retired">Retired</option>
+                                <option value="">{tr('No result yet')}</option>
+                                <option value="win">{tr('Win')}</option>
+                                <option value="loss">{tr('Loss')}</option>
+                                <option value="retired">{tr('Retired')}</option>
                             </select>
                         </div>
 
                         <div className="space-y-2 md:col-span-2">
-                            <label className="text-sm font-medium">Score Line</label>
+                            <label className="text-sm font-medium">{tr('Score Line')}</label>
                             <Input {...register('score_line')} placeholder="e.g. 6-4 3-6 7-5" />
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Tournament</label>
-                            <Input {...register('tournament_name')} placeholder="Optional" />
+                            <label className="text-sm font-medium">{tr('Tournament')}</label>
+                            <Input {...register('tournament_name')} placeholder={tr('Optional')} />
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Weather</label>
-                            <Input {...register('weather')} placeholder="Optional" />
+                            <label className="text-sm font-medium">{tr('Weather')}</label>
+                            <Input {...register('weather')} placeholder={tr('Optional')} />
                         </div>
 
                         <div className="space-y-2 md:col-span-2">
-                            <label className="text-sm font-medium">Notes</label>
+                            <label className="text-sm font-medium">{tr('Notes')}</label>
                             <textarea
                                 {...register('notes')}
                                 className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                placeholder="Optional match notes"
+                                placeholder={tr('Optional match notes')}
                             />
                         </div>
                     </div>
@@ -207,19 +208,19 @@ function MatchEditForm({ match }: { match: MatchDetails }) {
 
                 {/* Players */}
                 <div className="rounded-xl border bg-card text-card-foreground shadow-sm p-6 space-y-4">
-                    <h3 className="font-semibold text-lg">Players</h3>
+                    <h3 className="font-semibold text-lg">{tr('Players')}</h3>
                     {match.tournament_id != null ? (
                         <p className="text-sm text-muted-foreground">
-                            This match belongs to a tournament.{' '}
+                            {tr('This match belongs to a tournament.')}{' '}
                             <Link to={`/dashboard/tournaments/${match.tournament_id}`} className="font-medium text-foreground underline">
-                                Change its players there
+                                {tr('Change its players there')}
                             </Link>.
                         </p>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             {(['A', 'B'] as const).map(side => (
                                 <fieldset key={side} className="space-y-2">
-                                    <legend className="text-sm font-medium">{side === 'A' ? 'Your Team' : 'Opponents'}</legend>
+                                    <legend className="text-sm font-medium">{side === 'A' ? tr('Your Team') : tr('Opponents')}</legend>
                                     {fields.map((f, i) => f.side === side && (
                                         <PlayerSlot
                                             key={i}
@@ -238,42 +239,42 @@ function MatchEditForm({ match }: { match: MatchDetails }) {
 
                 {/* Match Status & Timing */}
                 <div className="rounded-xl border bg-card text-card-foreground shadow-sm p-6 space-y-6">
-                    <h3 className="font-semibold text-lg">Match Status & Timing</h3>
+                    <h3 className="font-semibold text-lg">{tr('Match Status & Timing')}</h3>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Match Status</label>
+                            <label className="text-sm font-medium">{tr('Match Status')}</label>
                             <select
                                 {...register('status')}
                                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                             >
-                                <option value="scheduled">Scheduled (Not Started)</option>
-                                <option value="in_progress">In Progress</option>
-                                <option value="completed">Completed</option>
+                                <option value="scheduled">{tr('Scheduled (Not Started)')}</option>
+                                <option value="in_progress">{tr('In Progress')}</option>
+                                <option value="completed">{tr('Completed')}</option>
                             </select>
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Started At (Optional)</label>
+                            <label className="text-sm font-medium">{tr('Started At (Optional)')}</label>
                             <Input
                                 type="datetime-local"
                                 {...register('started_at')}
                                 disabled={matchStatus === 'scheduled'}
                             />
                             <p className="text-xs text-muted-foreground">
-                                {matchStatus === 'scheduled' ? 'Auto-set when match starts' : 'When the match began'}
+                                {matchStatus === 'scheduled' ? tr('Auto-set when match starts') : tr('When the match began')}
                             </p>
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Completed At (Optional)</label>
+                            <label className="text-sm font-medium">{tr('Completed At (Optional)')}</label>
                             <Input
                                 type="datetime-local"
                                 {...register('completed_at')}
                                 disabled={matchStatus !== 'completed'}
                             />
                             <p className="text-xs text-muted-foreground">
-                                {matchStatus !== 'completed' ? 'Only for completed matches' : 'When the match ended'}
+                                {matchStatus !== 'completed' ? tr('Only for completed matches') : tr('When the match ended')}
                             </p>
                         </div>
                     </div>
@@ -285,17 +286,17 @@ function MatchEditForm({ match }: { match: MatchDetails }) {
                         variant="outline"
                         onClick={() => navigate(`/dashboard/matches/${matchId}`)}
                     >
-                        Cancel
+                        {tr('Cancel')}
                     </Button>
                     <Button type="submit" disabled={updateMatch.isPending}>
-                        {updateMatch.isPending ? 'Saving...' : 'Save Changes'}
+                        {updateMatch.isPending ? tr('Saving...') : tr('Save Changes')}
                     </Button>
                 </div>
 
                 {updateMatch.isError && (
                     <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
-                        <p className="font-semibold">Error updating match</p>
-                        <p className="text-sm mt-1">{updateMatch.error.message || 'Please try again.'}</p>
+                        <p className="font-semibold">{tr('Error updating match')}</p>
+                        <p className="text-sm mt-1">{updateMatch.error.message || tr('Please try again.')}</p>
                     </div>
                 )}
             </form>

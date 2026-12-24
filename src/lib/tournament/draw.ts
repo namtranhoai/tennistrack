@@ -2,6 +2,7 @@
  * Draws: round robin, groups and knockout brackets with seeds and byes.
  * Pure functions only (no database access).
  */
+import { language, tr } from '../i18n';
 import { roundRobinRounds } from './schedule';
 
 export type DrawType = 'round_robin' | 'groups_knockout' | 'knockout';
@@ -69,6 +70,7 @@ export function groupName(no: number): string {
 }
 
 export function ordinal(n: number): string {
+    if (language === 'vi') return `hạng ${n}`;
     const tail = n % 100;
     if (tail >= 11 && tail <= 13) return `${n}th`;
     return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
@@ -77,7 +79,7 @@ export function ordinal(n: number): string {
 /** '2:1' -> "1st of group B" */
 export function sourceLabel(source: string | null | undefined): string | null {
     const m = source?.match(/^(\d+):(\d+)$/);
-    return m ? `${ordinal(Number(m[2]))} of group ${groupName(Number(m[1]))}` : null;
+    return m ? tr('{ordinal} of group {groupName}', { ordinal: ordinal(Number(m[2])), groupName: groupName(Number(m[1])) }) : null;
 }
 
 export function bracketSize(n: number): number {
@@ -106,10 +108,10 @@ export type BracketSlot = { pair: number } | { source: string } | null;
 /** Names the round by how many rounds are left: Final, Semi-finals, ... */
 export function bracketRoundName(round: number, totalRounds: number): string {
     const left = totalRounds - round;
-    if (left === 0) return 'Final';
-    if (left === 1) return 'Semi-finals';
-    if (left === 2) return 'Quarter-finals';
-    return `Round of ${2 ** (left + 1)}`;
+    if (left === 0) return tr('Final');
+    if (left === 1) return tr('Semi-finals');
+    if (left === 2) return tr('Quarter-finals');
+    return tr('Round of {x}', { x: 2 ** (left + 1) });
 }
 
 /**
@@ -119,7 +121,7 @@ export function bracketRoundName(round: number, totalRounds: number): string {
  */
 export function buildBracket(slots: BracketSlot[], opts: { thirdPlace: boolean; firstRoundNo: number }): DrawMatch[] {
     const rounds = Math.log2(slots.length);
-    if (!Number.isInteger(rounds) || rounds < 1) throw new Error('A bracket needs 2, 4, 8, 16... places');
+    if (!Number.isInteger(rounds) || rounds < 1) throw new Error(tr('A bracket needs 2, 4, 8, 16... places'));
     const key = (r: number, p: number) => `K${r}-${p}`;
     const matches: DrawMatch[] = [];
     const byKey = new Map<string, DrawMatch>();
@@ -265,11 +267,11 @@ export function groupsKnockoutDraw(pairIds: number[], settings: DrawSettings, gr
 
 /** Why a draw cannot be made yet, or null. */
 export function drawProblem(type: DrawType, count: number, settings: DrawSettings): string | null {
-    if (count < 2) return 'At least 2 confirmed entries are needed.';
+    if (count < 2) return tr('At least 2 confirmed entries are needed.');
     if (type === 'groups_knockout') {
         const smallest = Math.floor(count / settings.groups);
-        if (smallest < 2) return `${settings.groups} groups need at least ${settings.groups * 2} entries.`;
-        if (settings.qualifiers > smallest) return `The smallest group has ${smallest} entries, so ${settings.qualifiers} cannot go through.`;
+        if (smallest < 2) return tr('{groups} groups need at least {x} entries.', { groups: settings.groups, x: settings.groups * 2 });
+        if (settings.qualifiers > smallest) return tr('The smallest group has {smallest} entries, so {qualifiers} cannot go through.', { smallest, qualifiers: settings.qualifiers });
     }
     return null;
 }

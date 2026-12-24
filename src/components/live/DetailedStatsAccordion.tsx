@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { DetailedStats } from '../../types/live';
 
@@ -55,7 +56,7 @@ export default function DetailedStatsAccordion({ stats, onUpdate, onSave, onDeri
                         value={numerator}
                         onChange={(e) => onUpdate({ [numeratorField]: parseInt(e.target.value) || 0 })}
                         className="w-20 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                        placeholder="Made"
+                        placeholder={tr('Made')}
                     />
                     <span className="text-gray-500">/</span>
                     <input
@@ -64,7 +65,7 @@ export default function DetailedStatsAccordion({ stats, onUpdate, onSave, onDeri
                         value={denominator}
                         onChange={(e) => onUpdate({ [denominatorField]: parseInt(e.target.value) || 0 })}
                         className="w-20 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                        placeholder="Total"
+                        placeholder={tr('Total')}
                     />
                     <span className="text-sm font-medium text-green-600 ml-2">
                         {percentage}%
@@ -110,9 +111,9 @@ export default function DetailedStatsAccordion({ stats, onUpdate, onSave, onDeri
                 className="w-full flex items-center justify-between mb-4 hover:bg-gray-50 p-3 rounded-lg transition-colors touch-manipulation"
             >
                 <div className="text-left">
-                    <h3 className="text-lg sm:text-xl font-bold text-gray-900">Detailed Stats (Optional)</h3>
+                    <h3 className="text-lg sm:text-xl font-bold text-gray-900">{tr('Detailed Stats (Optional)')}</h3>
                     <p className="text-xs sm:text-sm text-gray-600 mt-1">
-                        {isCollapsed ? 'Click to expand for detailed statistics' : 'Complete statistical breakdown'}
+                        {isCollapsed ? tr('Click to expand for detailed statistics') : tr('Complete statistical breakdown')}
                     </p>
                 </div>
                 <svg
@@ -135,126 +136,126 @@ export default function DetailedStatsAccordion({ stats, onUpdate, onSave, onDeri
                                 onClick={onDerive}
                                 className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 font-medium transition-colors text-sm sm:text-base touch-manipulation"
                             >
-                                Auto-Fill from Events
+                                {tr('Auto-Fill from Events')}
                             </button>
                             <button
                                 onClick={onSave}
                                 disabled={isSaving}
                                 className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors text-sm sm:text-base touch-manipulation"
                             >
-                                {isSaving ? 'Saving...' : 'Save All Stats'}
+                                {isSaving ? tr('Saving...') : tr('Save All Stats')}
                             </button>
                         </div>
                     </div>
 
                     {/* Serve Stats */}
-                    {renderSection('Serve Stats', 'serve', (
+                    {renderSection(tr('Serve Stats'), 'serve', (
                         <div className="grid md:grid-cols-2 gap-4">
                             <div className="space-y-4">
-                                {renderFractionInput('1st Serve %', 'first_serve_in', 'first_serve_total')}
-                                {renderFractionInput('1st Serve Points Won', 'first_serve_points_won', 'first_serve_in')}
-                                {renderFractionInput('2nd Serve %', 'second_serve_in', 'second_serve_total')}
-                                {renderFractionInput('2nd Serve Points Won', 'second_serve_points_won', 'second_serve_in')}
+                                {renderFractionInput(tr('1st Serve %'), 'first_serve_in', 'first_serve_total')}
+                                {renderFractionInput(tr('1st Serve Points Won'), 'first_serve_points_won', 'first_serve_in')}
+                                {renderFractionInput(tr('2nd Serve %'), 'second_serve_in', 'second_serve_total')}
+                                {renderFractionInput(tr('2nd Serve Points Won'), 'second_serve_points_won', 'second_serve_in')}
                             </div>
                             <div className="space-y-4">
-                                {renderNumberInput('Aces', 'aces')}
-                                {renderNumberInput('Double Faults', 'double_faults')}
-                                {renderNumberInput('Serve +1 Points Won', 'serve_plus1_points_won')}
+                                {renderNumberInput(tr('Aces'), 'aces')}
+                                {renderNumberInput(tr('Double Faults'), 'double_faults')}
+                                {renderNumberInput(tr('Serve +1 Points Won'), 'serve_plus1_points_won')}
                             </div>
                         </div>
                     ))}
 
                     {/* Return Stats */}
-                    {renderSection('Return Stats', 'return', (
+                    {renderSection(tr('Return Stats'), 'return', (
                         <div className="grid md:grid-cols-2 gap-4">
                             <div className="space-y-4">
-                                {renderFractionInput('Returns In', 'returns_in', 'returns_total')}
-                                {renderNumberInput('Deep Returns', 'deep_returns')}
-                                {renderNumberInput('Return Winners', 'return_winners')}
+                                {renderFractionInput(tr('Returns In'), 'returns_in', 'returns_total')}
+                                {renderNumberInput(tr('Deep Returns'), 'deep_returns')}
+                                {renderNumberInput(tr('Return Winners'), 'return_winners')}
                             </div>
                             <div className="space-y-4">
-                                {renderNumberInput('Return Unforced Errors', 'return_unforced_errors')}
-                                {renderFractionInput('Break Points Won', 'break_points_won', 'break_points_total')}
-                                {renderNumberInput('Breaks Won', 'breaks_won')}
+                                {renderNumberInput(tr('Return Unforced Errors'), 'return_unforced_errors')}
+                                {renderFractionInput(tr('Break Points Won'), 'break_points_won', 'break_points_total')}
+                                {renderNumberInput(tr('Breaks Won'), 'breaks_won')}
                             </div>
                         </div>
                     ))}
 
                     {/* Rally Stats */}
-                    {renderSection('Rally Stats', 'rally', (
+                    {renderSection(tr('Rally Stats'), 'rally', (
                         <div className="grid md:grid-cols-2 gap-4">
                             <div className="space-y-4">
-                                {renderNumberInput('Average Rally Length', 'avg_rally_length')}
-                                {renderNumberInput('Long Rallies Won', 'long_rallies_won')}
-                                {renderNumberInput('Long Rallies Lost', 'long_rallies_lost')}
+                                {renderNumberInput(tr('Average Rally Length'), 'avg_rally_length')}
+                                {renderNumberInput(tr('Long Rallies Won'), 'long_rallies_won')}
+                                {renderNumberInput(tr('Long Rallies Lost'), 'long_rallies_lost')}
                             </div>
                             <div className="space-y-4">
-                                {renderFractionInput('Attacking Points Won', 'attacking_points_won', 'attacking_points_played')}
-                                {renderFractionInput('Defensive Points Won', 'defensive_points_won', 'defensive_points_played')}
+                                {renderFractionInput(tr('Attacking Points Won'), 'attacking_points_won', 'attacking_points_played')}
+                                {renderFractionInput(tr('Defensive Points Won'), 'defensive_points_won', 'defensive_points_played')}
                             </div>
                         </div>
                     ))}
 
                     {/* Groundstroke Stats */}
-                    {renderSection('Groundstroke Stats', 'groundstrokes', (
+                    {renderSection(tr('Groundstroke Stats'), 'groundstrokes', (
                         <div className="grid md:grid-cols-2 gap-4">
                             <div className="space-y-4">
-                                <h5 className="font-medium text-gray-700">Forehand</h5>
-                                {renderNumberInput('FH Winners', 'fh_winners')}
-                                {renderNumberInput('FH Unforced Errors', 'fh_unforced_errors')}
-                                {renderNumberInput('FH Forced Errors Drawn', 'fh_forced_errors_drawn')}
+                                <h5 className="font-medium text-gray-700">{tr('Forehand')}</h5>
+                                {renderNumberInput(tr('FH Winners'), 'fh_winners')}
+                                {renderNumberInput(tr('FH Unforced Errors'), 'fh_unforced_errors')}
+                                {renderNumberInput(tr('FH Forced Errors Drawn'), 'fh_forced_errors_drawn')}
                             </div>
                             <div className="space-y-4">
-                                <h5 className="font-medium text-gray-700">Backhand</h5>
-                                {renderNumberInput('BH Winners', 'bh_winners')}
-                                {renderNumberInput('BH Unforced Errors', 'bh_unforced_errors')}
-                                {renderNumberInput('BH Forced Errors Drawn', 'bh_forced_errors_drawn')}
+                                <h5 className="font-medium text-gray-700">{tr('Backhand')}</h5>
+                                {renderNumberInput(tr('BH Winners'), 'bh_winners')}
+                                {renderNumberInput(tr('BH Unforced Errors'), 'bh_unforced_errors')}
+                                {renderNumberInput(tr('BH Forced Errors Drawn'), 'bh_forced_errors_drawn')}
                             </div>
                         </div>
                     ))}
 
                     {/* Net Play Stats */}
-                    {renderSection('Net Play Stats', 'net', (
+                    {renderSection(tr('Net Play Stats'), 'net', (
                         <div className="grid md:grid-cols-2 gap-4">
                             <div className="space-y-4">
-                                {renderFractionInput('Net Points Won', 'net_points_won', 'net_approaches')}
-                                {renderNumberInput('Volley Winners', 'volley_winners')}
+                                {renderFractionInput(tr('Net Points Won'), 'net_points_won', 'net_approaches')}
+                                {renderNumberInput(tr('Volley Winners'), 'volley_winners')}
                             </div>
                             <div className="space-y-4">
-                                {renderNumberInput('Volley Errors', 'volley_errors')}
-                                {renderNumberInput('Smash Winners', 'smash_winners')}
-                                {renderNumberInput('Smash Errors', 'smash_errors')}
+                                {renderNumberInput(tr('Volley Errors'), 'volley_errors')}
+                                {renderNumberInput(tr('Smash Winners'), 'smash_winners')}
+                                {renderNumberInput(tr('Smash Errors'), 'smash_errors')}
                             </div>
                         </div>
                     ))}
 
                     {/* Tactical Stats */}
-                    {renderSection('Tactical Stats', 'tactical', (
+                    {renderSection(tr('Tactical Stats'), 'tactical', (
                         <div className="grid md:grid-cols-2 gap-4">
                             <div className="space-y-4">
-                                {renderNumberInput('Deuce Games Played', 'game_deuce_played')}
-                                {renderNumberInput('Deuce Games Won', 'game_deuce_won')}
-                                {renderNumberInput('Break Points Saved', 'bp_saved')}
-                                {renderNumberInput('Break Points Faced', 'bp_faced')}
-                                {renderNumberInput('Games from 40-0 Lost', 'game_from_40_0_lost')}
+                                {renderNumberInput(tr('Deuce Games Played'), 'game_deuce_played')}
+                                {renderNumberInput(tr('Deuce Games Won'), 'game_deuce_won')}
+                                {renderNumberInput(tr('Break Points Saved'), 'bp_saved')}
+                                {renderNumberInput(tr('Break Points Faced'), 'bp_faced')}
+                                {renderNumberInput(tr('Games from 40-0 Lost'), 'game_from_40_0_lost')}
                             </div>
                             <div className="space-y-4">
-                                {renderNumberInput('Deep Shots', 'deep_shots')}
-                                {renderNumberInput('Mid Court Shots', 'mid_court_shots')}
-                                {renderNumberInput('Short Balls Given', 'short_balls_given')}
-                                {renderNumberInput('Shots to Opponent BH', 'shots_to_opponent_bh')}
-                                {renderNumberInput('Shots to Opponent FH', 'shots_to_opponent_fh')}
+                                {renderNumberInput(tr('Deep Shots'), 'deep_shots')}
+                                {renderNumberInput(tr('Mid Court Shots'), 'mid_court_shots')}
+                                {renderNumberInput(tr('Short Balls Given'), 'short_balls_given')}
+                                {renderNumberInput(tr('Shots to Opponent BH'), 'shots_to_opponent_bh')}
+                                {renderNumberInput(tr('Shots to Opponent FH'), 'shots_to_opponent_fh')}
                             </div>
                         </div>
                     ))}
 
                     {/* Physical & Mental Stats */}
-                    {renderSection('Physical & Mental Stats', 'physical', (
+                    {renderSection(tr('Physical & Mental Stats'), 'physical', (
                         <div className="grid md:grid-cols-2 gap-4">
                             <div className="space-y-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Speed Rating (1-10)
+                                        {tr('Speed Rating (1-10)')}
                                     </label>
                                     <input
                                         type="range"
@@ -269,7 +270,7 @@ export default function DetailedStatsAccordion({ stats, onUpdate, onSave, onDeri
 
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Recovery Rating (1-10)
+                                        {tr('Recovery Rating (1-10)')}
                                     </label>
                                     <input
                                         type="range"
@@ -284,7 +285,7 @@ export default function DetailedStatsAccordion({ stats, onUpdate, onSave, onDeri
 
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Confidence Rating (1-10)
+                                        {tr('Confidence Rating (1-10)')}
                                     </label>
                                     <input
                                         type="range"
@@ -299,7 +300,7 @@ export default function DetailedStatsAccordion({ stats, onUpdate, onSave, onDeri
 
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Emotion Control (1-10)
+                                        {tr('Emotion Control (1-10)')}
                                     </label>
                                     <input
                                         type="range"
@@ -316,7 +317,7 @@ export default function DetailedStatsAccordion({ stats, onUpdate, onSave, onDeri
                             <div className="space-y-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Focus Rating (1-10)
+                                        {tr('Focus Rating (1-10)')}
                                     </label>
                                     <input
                                         type="range"
@@ -331,7 +332,7 @@ export default function DetailedStatsAccordion({ stats, onUpdate, onSave, onDeri
 
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Tactical Adjustment (1-10)
+                                        {tr('Tactical Adjustment (1-10)')}
                                     </label>
                                     <input
                                         type="range"
@@ -344,18 +345,18 @@ export default function DetailedStatsAccordion({ stats, onUpdate, onSave, onDeri
                                     <div className="text-center font-bold text-lg text-green-600">{stats.tactical_adjustment}</div>
                                 </div>
 
-                                {renderNumberInput('Fatigue Errors', 'fatigue_errors')}
+                                {renderNumberInput(tr('Fatigue Errors'), 'fatigue_errors')}
 
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Coach Notes
+                                        {tr('Coach Notes')}
                                     </label>
                                     <textarea
                                         value={stats.coach_notes}
                                         onChange={(e) => onUpdate({ coach_notes: e.target.value })}
                                         rows={4}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                                        placeholder="Add observations, tactical notes, or other comments..."
+                                        placeholder={tr('Add observations, tactical notes, or other comments...')}
                                     />
                                 </div>
                             </div>

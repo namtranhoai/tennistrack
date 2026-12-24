@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TrendingUp } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
@@ -20,12 +21,12 @@ export function PerformanceTrendsChart({ monthlyTrends }: PerformanceTrendsChart
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <TrendingUp className="h-5 w-5 text-blue-500" />
-                        Performance Trends
+                        {tr('Performance Trends')}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
                     <p className="text-sm text-muted-foreground text-center py-8">
-                        No data available for trends
+                        {tr('No data available for trends')}
                     </p>
                 </CardContent>
             </Card>
@@ -35,7 +36,7 @@ export function PerformanceTrendsChart({ monthlyTrends }: PerformanceTrendsChart
     // Format month labels (e.g., "2024-01" -> "Jan '24")
     const formattedData = monthlyTrends.map((item) => {
         const [year, month] = item.month.split('-');
-        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const monthNames = [tr('Jan'), tr('Feb'), tr('Mar'), tr('Apr'), tr('May'), tr('Jun'), tr('Jul'), tr('Aug'), tr('Sep'), tr('Oct'), tr('Nov'), tr('Dec')];
         const monthLabel = `${monthNames[parseInt(month) - 1]} '${year.slice(2)}`;
 
         return {
@@ -49,7 +50,7 @@ export function PerformanceTrendsChart({ monthlyTrends }: PerformanceTrendsChart
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <TrendingUp className="h-5 w-5 text-blue-500" />
-                    Performance Trends
+                    {tr('Performance Trends')}
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -78,7 +79,7 @@ export function PerformanceTrendsChart({ monthlyTrends }: PerformanceTrendsChart
                             dataKey="winRate"
                             stroke="#10b981"
                             strokeWidth={2}
-                            name="Win Rate (%)"
+                            name={tr('Win Rate (%)')}
                             dot={{ fill: '#10b981', r: 4 }}
                         />
                         <Line
@@ -86,7 +87,7 @@ export function PerformanceTrendsChart({ monthlyTrends }: PerformanceTrendsChart
                             dataKey="firstServePercentage"
                             stroke="#3b82f6"
                             strokeWidth={2}
-                            name="1st Serve (%)"
+                            name={tr('1st Serve (%)')}
                             dot={{ fill: '#3b82f6', r: 4 }}
                         />
                         <Line
@@ -94,7 +95,7 @@ export function PerformanceTrendsChart({ monthlyTrends }: PerformanceTrendsChart
                             dataKey="unforcedErrors"
                             stroke="#ef4444"
                             strokeWidth={2}
-                            name="Avg UE/Match"
+                            name={tr('Avg UE/Match')}
                             dot={{ fill: '#ef4444', r: 4 }}
                         />
                     </LineChart>

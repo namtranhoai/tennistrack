@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState, useRef, ChangeEvent } from 'react';
 import { Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,10 +23,10 @@ export function AvatarUploader({ currentAvatarUrl, playerId, onAvatarChange, pla
 
     const validateFile = (file: File): string | null => {
         if (!ALLOWED_TYPES.includes(file.type)) {
-            return 'Only JPEG and PNG images are allowed';
+            return tr('Only JPEG and PNG images are allowed');
         }
         if (file.size > MAX_FILE_SIZE) {
-            return 'File size must be less than 3MB';
+            return tr('File size must be less than 3MB');
         }
         return null;
     };
@@ -64,7 +65,7 @@ export function AvatarUploader({ currentAvatarUrl, playerId, onAvatarChange, pla
             const publicUrl = await uploadAvatar(file);
             onAvatarChange(publicUrl);
         } catch (err: any) {
-            setError(err.message || 'Failed to upload image');
+            setError(err.message || tr('Failed to upload image'));
             setPreviewUrl(currentAvatarUrl);
         } finally {
             setUploading(false);
@@ -81,7 +82,7 @@ export function AvatarUploader({ currentAvatarUrl, playerId, onAvatarChange, pla
 
     return (
         <div className="space-y-4">
-            <label className="text-sm font-medium">Avatar</label>
+            <label className="text-sm font-medium">{tr('Avatar')}</label>
 
             <div className="flex items-center space-x-4">
                 <PlayerAvatar url={previewUrl} alt={playerName?.trim() || "?"} size="lg" />
@@ -96,7 +97,7 @@ export function AvatarUploader({ currentAvatarUrl, playerId, onAvatarChange, pla
                             disabled={uploading}
                         >
                             <Upload className="w-4 h-4 mr-2" />
-                            {uploading ? 'Uploading...' : 'Upload Image'}
+                            {uploading ? tr('Uploading...') : tr('Upload Image')}
                         </Button>
 
                         {previewUrl && (
@@ -108,13 +109,13 @@ export function AvatarUploader({ currentAvatarUrl, playerId, onAvatarChange, pla
                                 disabled={uploading}
                             >
                                 <X className="w-4 h-4 mr-2" />
-                                Remove
+                                {tr('Remove')}
                             </Button>
                         )}
                     </div>
 
                     <p className="text-xs text-muted-foreground">
-                        JPEG or PNG, max 3MB
+                        {tr('JPEG or PNG, max 3MB')}
                     </p>
 
                     {error && (

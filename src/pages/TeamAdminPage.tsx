@@ -1,3 +1,4 @@
+import { dateLocale, tr } from '@/lib/i18n';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -25,22 +26,22 @@ interface Handover {
 
 const CONFIRM_TEXT: Record<NonNullable<Confirm>['action'], { title: string; body: string; button: string; danger: boolean }> = {
     deactivate: {
-        title: 'Confirm Deactivation',
-        body: 'They keep their account but lose access to the team until you activate them again.',
-        button: 'Deactivate',
+        title: tr('Confirm Deactivation'),
+        body: tr('They keep their account but lose access to the team until you activate them again.'),
+        button: tr('Deactivate'),
         danger: true,
     },
-    activate: { title: 'Confirm Activation', body: 'They get access to the team again.', button: 'Activate', danger: false },
+    activate: { title: tr('Confirm Activation'), body: tr('They get access to the team again.'), button: tr('Activate'), danger: false },
     remove: {
-        title: 'Remove from team',
-        body: 'Their membership is deleted. Their account stays, and they can ask to join again.',
-        button: 'Remove',
+        title: tr('Remove from team'),
+        body: tr('Their membership is deleted. Their account stays, and they can ask to join again.'),
+        button: tr('Remove'),
         danger: true,
     },
     reset: {
-        title: 'Reset password',
-        body: 'They get a new temporary password, are signed out on every device, and must pick their own password at next sign-in.',
-        button: 'Reset password',
+        title: tr('Reset password'),
+        body: tr('They get a new temporary password, are signed out on every device, and must pick their own password at next sign-in.'),
+        button: tr('Reset password'),
         danger: true,
     },
 };
@@ -116,7 +117,7 @@ export default function TeamAdminPage() {
         try {
             setMembers(await teamService.listMembers(teamId));
         } catch (err) {
-            setError(errorText(err, 'Failed to load team data'));
+            setError(errorText(err, tr('Failed to load team data')));
         } finally {
             setLoading(false);
         }
@@ -137,7 +138,7 @@ export default function TeamAdminPage() {
             await loadData();
             return true;
         } catch (err) {
-            setError(errorText(err, 'Something went wrong'));
+            setError(errorText(err, tr('Something went wrong')));
             return false;
         } finally {
             setBusy(null);
@@ -158,9 +159,9 @@ export default function TeamAdminPage() {
         setAddName('');
         setAddRole('member');
         if (r.temp_password) {
-            setHandover({ title: 'Account created', email: r.member.email, password: r.temp_password });
+            setHandover({ title: tr('Account created'), email: r.member.email, password: r.temp_password });
         } else {
-            setNotice(`${displayName(r.member)} was added to the team as ${ROLE_LABELS[r.member.role]}.`);
+            setNotice(tr('{displayName} was added to the team as {x}.', { displayName: displayName(r.member), x: ROLE_LABELS[r.member.role] }));
         }
     };
 
@@ -173,11 +174,11 @@ export default function TeamAdminPage() {
             const ok = await run(member.id, async () => {
                 password = await teamService.resetMemberPassword(teamId, member.id);
             });
-            if (ok) setHandover({ title: 'Password reset', email: member.email, password });
+            if (ok) setHandover({ title: tr('Password reset'), email: member.email, password });
             return;
         }
         if (action === 'remove') {
-            await run(member.id, () => teamService.removeMember(teamId, member.id), `${displayName(member)} was removed from the team.`);
+            await run(member.id, () => teamService.removeMember(teamId, member.id), tr('{displayName} was removed from the team.', { displayName: displayName(member) }));
             return;
         }
         await run(member.id, () => teamService.setMemberActive(teamId, member.id, action === 'activate'));
@@ -198,7 +199,7 @@ export default function TeamAdminPage() {
         return (
             <div className="max-w-4xl mx-auto px-4 py-8">
                 <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded-lg">
-                    You must be a team admin to access this page.
+                    {tr('You must be a team admin to access this page.')}
                 </div>
             </div>
         );
@@ -209,7 +210,7 @@ export default function TeamAdminPage() {
             <div className="max-w-4xl mx-auto px-4 py-8">
                 <div className="text-center py-12">
                     <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-[#a3cf08]"></div>
-                    <p className="mt-4 text-gray-600">Loading team data...</p>
+                    <p className="mt-4 text-gray-600">{tr('Loading team data...')}</p>
                 </div>
             </div>
         );
@@ -236,21 +237,21 @@ export default function TeamAdminPage() {
                         <div className="ml-4 min-w-0">
                             <div className="text-sm font-medium text-gray-900 flex flex-wrap items-center gap-2">
                                 {displayName(member)}
-                                {isSelf && <span className="px-2 py-0.5 text-xs bg-[#132d24] text-white rounded">You</span>}
-                                {inactive && <span className="px-2 py-0.5 text-xs bg-gray-200 text-gray-600 rounded">Inactive</span>}
+                                {isSelf && <span className="px-2 py-0.5 text-xs bg-[#132d24] text-white rounded">{tr('You')}</span>}
+                                {inactive && <span className="px-2 py-0.5 text-xs bg-gray-200 text-gray-600 rounded">{tr('Inactive')}</span>}
                                 {member.awaiting_sign_in && (
-                                    <span className="px-2 py-0.5 text-xs bg-sky-100 text-sky-800 rounded" title="Added with their existing account and has not signed in since">
-                                        Not signed in yet
+                                    <span className="px-2 py-0.5 text-xs bg-sky-100 text-sky-800 rounded" title={tr('Added with their existing account and has not signed in since')}>
+                                        {tr('Not signed in yet')}
                                     </span>
                                 )}
                                 {member.locked && (
-                                    <span className="px-2 py-0.5 text-xs bg-red-100 text-red-800 rounded" title="Locked by a system admin: cannot sign in">
-                                        Locked
+                                    <span className="px-2 py-0.5 text-xs bg-red-100 text-red-800 rounded" title={tr('Locked by a system admin: cannot sign in')}>
+                                        {tr('Locked')}
                                     </span>
                                 )}
                                 {member.must_change_password && (
-                                    <span className="px-2 py-0.5 text-xs bg-amber-100 text-amber-800 rounded" title="Has a temporary password and must choose a new one at next sign-in">
-                                        Temporary password
+                                    <span className="px-2 py-0.5 text-xs bg-amber-100 text-amber-800 rounded" title={tr('Has a temporary password and must choose a new one at next sign-in')}>
+                                        {tr('Temporary password')}
                                     </span>
                                 )}
                             </div>
@@ -263,21 +264,21 @@ export default function TeamAdminPage() {
                         <RoleBadge role={member.role} muted={inactive} />
                     ) : (
                         <RoleSelect
-                            label={`Role of ${displayName(member)}`}
+                            label={tr('Role of {displayName}', { displayName: displayName(member) })}
                             value={member.role}
                             disabled={rowBusy}
                             onChange={role =>
                                 teamId &&
-                                run(member.id, () => teamService.setMemberRole(teamId, member.id, role), `${displayName(member)} is now ${ROLE_LABELS[role]}.`)
+                                run(member.id, () => teamService.setMemberRole(teamId, member.id, role), tr('{displayName} is now {x}.', { displayName: displayName(member), x: ROLE_LABELS[role] }))
                             }
                         />
                     )}
                 </td>
                 <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {new Date(member.created_at).toLocaleDateString()}
+                    {new Date(member.created_at).toLocaleDateString(dateLocale)}
                 </td>
                 <td className="hidden lg:table-cell px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {member.last_sign_in_at ? new Date(member.last_sign_in_at).toLocaleDateString() : 'Never'}
+                    {member.last_sign_in_at ? new Date(member.last_sign_in_at).toLocaleDateString(dateLocale) : tr('Never')}
                 </td>
                 <td className="px-4 sm:px-6 py-4 text-right text-sm font-medium">
                     {!isSelf && (
@@ -286,10 +287,10 @@ export default function TeamAdminPage() {
                                 <button
                                     onClick={() => setConfirm({ action: 'reset', member })}
                                     disabled={rowBusy || (member.awaiting_sign_in && !isSystemAdmin)}
-                                    title={member.awaiting_sign_in && !isSystemAdmin ? 'Available after they sign in' : undefined}
+                                    title={member.awaiting_sign_in && !isSystemAdmin ? tr('Available after they sign in') : undefined}
                                     className="text-[#132d24] hover:underline font-semibold inline-flex items-center gap-1 disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed"
                                 >
-                                    <KeyRound className="h-4 w-4" /> Reset password
+                                    <KeyRound className="h-4 w-4" /> {tr('Reset password')}
                                 </button>
                             )}
                             {inactive ? (
@@ -298,7 +299,7 @@ export default function TeamAdminPage() {
                                     disabled={rowBusy}
                                     className="text-[#6d8a05] hover:text-[#4f6404] font-semibold"
                                 >
-                                    Activate
+                                    {tr('Activate')}
                                 </button>
                             ) : (
                                 <button
@@ -306,7 +307,7 @@ export default function TeamAdminPage() {
                                     disabled={rowBusy}
                                     className="text-red-600 hover:text-red-900 font-semibold"
                                 >
-                                    Deactivate
+                                    {tr('Deactivate')}
                                 </button>
                             )}
                             <button
@@ -314,7 +315,7 @@ export default function TeamAdminPage() {
                                 disabled={rowBusy}
                                 className="text-gray-500 hover:text-red-700 font-semibold"
                             >
-                                Remove
+                                {tr('Remove')}
                             </button>
                         </div>
                     )}
@@ -328,11 +329,11 @@ export default function TeamAdminPage() {
             <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                     <tr>
-                        <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Member</th>
-                        <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
-                        <th className="hidden md:table-cell px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Joined</th>
-                        <th className="hidden lg:table-cell px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last sign-in</th>
-                        <th className="px-4 sm:px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{tr('Member')}</th>
+                        <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{tr('Role')}</th>
+                        <th className="hidden md:table-cell px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{tr('Joined')}</th>
+                        <th className="hidden lg:table-cell px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{tr('Last sign-in')}</th>
+                        <th className="px-4 sm:px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">{tr('Actions')}</th>
                     </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">{rows.map(m => memberRow(m, inactive))}</tbody>
@@ -346,23 +347,23 @@ export default function TeamAdminPage() {
                 <div>
                     {systemMode && (
                         <Link to="/system" className="mb-2 inline-flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900">
-                            <ArrowLeft className="h-4 w-4" /> All teams
+                            <ArrowLeft className="h-4 w-4" /> {tr('All teams')}
                         </Link>
                     )}
                     <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
-                        {systemMode ? teamName ?? 'Team' : 'Team Management'}
+                        {systemMode ? teamName ?? tr('Team') : tr('Team Management')}
                     </h1>
                     <p className="text-gray-600">
                         {systemMode
-                            ? 'You are managing this team as system admin. Changes are recorded in the activity log.'
-                            : 'Manage members, roles, passwords and membership requests'}
+                            ? tr('You are managing this team as system admin. Changes are recorded in the activity log.')
+                            : tr('Manage members, roles, passwords and membership requests')}
                     </p>
                 </div>
                 <button
                     onClick={() => setShowAdd(s => !s)}
                     className="inline-flex items-center gap-2 px-4 py-2 bg-[#a3cf08] text-[#132d24] font-semibold rounded-lg hover:bg-[#8fb507] transition-colors"
                 >
-                    <UserPlus className="h-5 w-5" /> Add member
+                    <UserPlus className="h-5 w-5" /> {tr('Add member')}
                 </button>
             </div>
 
@@ -378,35 +379,35 @@ export default function TeamAdminPage() {
             )}
 
             {showAdd && (
-                <form onSubmit={handleAdd} className="bg-white rounded-lg shadow p-4 sm:p-6 mb-8 space-y-4" aria-label="Add member">
+                <form onSubmit={handleAdd} className="bg-white rounded-lg shadow p-4 sm:p-6 mb-8 space-y-4" aria-label={tr('Add member')}>
                     <div className="flex items-start justify-between gap-4">
                         <div>
-                            <h2 className="text-lg font-semibold text-gray-900">Add a member</h2>
+                            <h2 className="text-lg font-semibold text-gray-900">{tr('Add a member')}</h2>
                             <p className="text-sm text-gray-600">
                                 {systemMode || isSystemAdmin
-                                    ? 'A new email gets an account with a temporary password that you hand over. An existing account is added directly (their requests to other teams are withdrawn). To move someone out of another team, use Move to team on the System Admin Accounts page.'
-                                    : 'A new email gets an account with a temporary password that you hand over. An existing account that is not in any team is added directly with its own password; you can reset that password only after they have signed in. Someone in, or waiting on, another team must request to join yours.'}
+                                    ? tr('A new email gets an account with a temporary password that you hand over. An existing account is added directly (their requests to other teams are withdrawn). To move someone out of another team, use Move to team on the System Admin Accounts page.')
+                                    : tr('A new email gets an account with a temporary password that you hand over. An existing account that is not in any team is added directly with its own password; you can reset that password only after they have signed in. Someone in, or waiting on, another team must request to join yours.')}
                             </p>
                         </div>
-                        <button type="button" onClick={() => setShowAdd(false)} aria-label="Close" className="p-1 text-gray-400 hover:text-gray-700">
+                        <button type="button" onClick={() => setShowAdd(false)} aria-label={tr('Close')} className="p-1 text-gray-400 hover:text-gray-700">
                             <X className="h-5 w-5" />
                         </button>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-3">
                         <label className="block text-sm font-medium text-gray-700">
-                            Email
+                            {tr('Email')}
                             <input type="email" required value={addEmail} onChange={e => setAddEmail(e.target.value)}
                                 className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#a3cf08] focus:border-transparent"
-                                placeholder="player@example.com" />
+                                placeholder={tr('player@example.com')} />
                         </label>
                         <label className="block text-sm font-medium text-gray-700">
-                            Name
+                            {tr('Name')}
                             <input type="text" value={addName} onChange={e => setAddName(e.target.value)}
                                 className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#a3cf08] focus:border-transparent"
-                                placeholder="Full name (optional)" />
+                                placeholder={tr('Full name (optional)')} />
                         </label>
                         <label className="block text-sm font-medium text-gray-700">
-                            Role
+                            {tr('Role')}
                             <select value={addRole} onChange={e => setAddRole(e.target.value as TeamRole)}
                                 className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-[#a3cf08]">
                                 {ROLES.map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
@@ -417,7 +418,7 @@ export default function TeamAdminPage() {
                     <div className="flex justify-end">
                         <button type="submit" disabled={busy === 'add'}
                             className="px-4 py-2 bg-[#132d24] text-white font-semibold rounded-lg hover:bg-[#1a3d32] disabled:opacity-50">
-                            {busy === 'add' ? 'Adding…' : 'Add to team'}
+                            {busy === 'add' ? tr('Adding…') : tr('Add to team')}
                         </button>
                     </div>
                 </form>
@@ -435,7 +436,7 @@ export default function TeamAdminPage() {
                         <div className="flex gap-3 justify-end">
                             <button onClick={() => setConfirm(null)}
                                 className="px-4 py-2 bg-gray-100 text-gray-700 font-semibold rounded-lg hover:bg-gray-200 transition-colors">
-                                Cancel
+                                {tr('Cancel')}
                             </button>
                             <button onClick={handleConfirm}
                                 className={`px-4 py-2 font-semibold rounded-lg transition-colors ${confirmText.danger ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-[#a3cf08] text-[#132d24] hover:bg-[#8fb507]'}`}>
@@ -452,21 +453,20 @@ export default function TeamAdminPage() {
                     <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
                         <h3 className="text-lg font-semibold text-gray-900 mb-2">{handover.title}</h3>
                         <p className="text-gray-600 mb-4">
-                            Give this temporary password to <strong>{handover.email}</strong> privately. It is shown only now. They
-                            must choose their own password when they sign in.
+                            {tr('Give this temporary password to')} <strong>{handover.email}</strong> {tr('privately. It is shown only now. They must choose their own password when they sign in.')}
                         </p>
                         <div className="flex items-center gap-2 mb-6">
                             <code data-testid="temp-password" className="flex-1 rounded-lg bg-gray-100 px-4 py-3 text-lg font-mono tracking-wider text-gray-900 select-all">
                                 {handover.password}
                             </code>
                             <button onClick={copyPassword} className="inline-flex items-center gap-1 px-3 py-3 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm font-medium">
-                                <Copy className="h-4 w-4" /> {copied ? 'Copied' : 'Copy'}
+                                <Copy className="h-4 w-4" /> {copied ? tr('Copied') : tr('Copy')}
                             </button>
                         </div>
                         <div className="flex justify-end">
                             <button onClick={() => setHandover(null)}
                                 className="px-4 py-2 bg-[#132d24] text-white font-semibold rounded-lg hover:bg-[#1a3d32]">
-                                Done
+                                {tr('Done')}
                             </button>
                         </div>
                     </div>
@@ -476,11 +476,11 @@ export default function TeamAdminPage() {
             <div className="space-y-8">
                 {/* Pending Requests Section */}
                 <div>
-                    <h2 className="text-xl font-semibold text-gray-900 mb-4">Pending Requests</h2>
+                    <h2 className="text-xl font-semibold text-gray-900 mb-4">{tr('Pending Requests')}</h2>
                     {pendingRequests.length === 0 ? (
                         <div className="bg-white rounded-lg shadow p-6 text-center">
-                            <h3 className="text-base font-medium text-gray-900 mb-1">No Pending Requests</h3>
-                            <p className="text-gray-600">There are no membership requests waiting for approval.</p>
+                            <h3 className="text-base font-medium text-gray-900 mb-1">{tr('No Pending Requests')}</h3>
+                            <p className="text-gray-600">{tr('There are no membership requests waiting for approval.')}</p>
                         </div>
                     ) : (
                         <div className="bg-white rounded-lg shadow overflow-hidden divide-y divide-gray-200">
@@ -492,29 +492,28 @@ export default function TeamAdminPage() {
                                             <h3 className="text-lg font-semibold text-gray-900">{displayName(request)}</h3>
                                             <p className="text-sm text-gray-500">{request.email}</p>
                                             <p className="text-xs text-gray-500 mt-1">
-                                                Requested {new Date(request.created_at).toLocaleDateString()} at{' '}
-                                                {new Date(request.created_at).toLocaleTimeString()}
+                                                {tr('Requested {created_at} at {created_at2}', { created_at: new Date(request.created_at).toLocaleDateString(dateLocale), created_at2: new Date(request.created_at).toLocaleTimeString(dateLocale) })}
                                             </p>
                                         </div>
                                         <div className="flex flex-wrap items-center gap-3">
                                             <RoleSelect
-                                                label={`Role for ${displayName(request)}`}
+                                                label={tr('Role for {displayName}', { displayName: displayName(request) })}
                                                 value={role}
                                                 onChange={r => setRequestRoles(prev => ({ ...prev, [request.id]: r }))}
                                             />
                                             <button
-                                                onClick={() => teamId && run(request.id, () => teamService.approveMember(teamId, request.id, role), `${displayName(request)} joined the team as ${ROLE_LABELS[role]}.`)}
+                                                onClick={() => teamId && run(request.id, () => teamService.approveMember(teamId, request.id, role), tr('{displayName} joined the team as {x}.', { displayName: displayName(request), x: ROLE_LABELS[role] }))}
                                                 disabled={busy === request.id}
                                                 className="px-4 py-2 bg-[#a3cf08] text-[#132d24] font-semibold rounded-lg hover:bg-[#8fb507] transition-colors disabled:opacity-50"
                                             >
-                                                Approve
+                                                {tr('Approve')}
                                             </button>
                                             <button
                                                 onClick={() => teamId && run(request.id, () => teamService.rejectMember(teamId, request.id))}
                                                 disabled={busy === request.id}
                                                 className="px-4 py-2 bg-red-100 text-red-700 font-semibold rounded-lg hover:bg-red-200 transition-colors disabled:opacity-50"
                                             >
-                                                Reject
+                                                {tr('Reject')}
                                             </button>
                                         </div>
                                     </div>
@@ -526,10 +525,10 @@ export default function TeamAdminPage() {
 
                 {/* Active Team Members Section */}
                 <div>
-                    <h2 className="text-xl font-semibold text-gray-900 mb-4">Active Members ({activeMembers.length})</h2>
+                    <h2 className="text-xl font-semibold text-gray-900 mb-4">{tr('Active Members ({n})', { n: activeMembers.length })}</h2>
                     {activeMembers.length === 0 ? (
                         <div className="bg-white rounded-lg shadow p-8 text-center">
-                            <p className="text-gray-600">No active team members.</p>
+                            <p className="text-gray-600">{tr('No active team members.')}</p>
                         </div>
                     ) : (
                         memberTable(activeMembers, false)
@@ -539,7 +538,7 @@ export default function TeamAdminPage() {
                 {/* Inactive Team Members Section */}
                 {inactiveMembers.length > 0 && (
                     <div>
-                        <h2 className="text-xl font-semibold text-gray-900 mb-4">Inactive Members ({inactiveMembers.length})</h2>
+                        <h2 className="text-xl font-semibold text-gray-900 mb-4">{tr('Inactive Members ({n})', { n: inactiveMembers.length })}</h2>
                         {memberTable(inactiveMembers, true)}
                     </div>
                 )}
@@ -548,7 +547,7 @@ export default function TeamAdminPage() {
 
                 {/* What each role can do */}
                 <div className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
-                    <h2 className="text-base font-semibold text-gray-900 mb-3">Roles</h2>
+                    <h2 className="text-base font-semibold text-gray-900 mb-3">{tr('Roles')}</h2>
                     <ul className="space-y-2 text-sm text-gray-600">
                         {ROLES.map(r => (
                             <li key={r} className="flex items-start gap-3">

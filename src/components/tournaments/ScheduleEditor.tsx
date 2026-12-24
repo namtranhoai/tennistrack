@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import type { Dispatch, SetStateAction } from 'react';
 import { ArrowDown, ArrowUp, Plus, Shuffle, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,7 +25,7 @@ export default function ScheduleEditor({ games, setGames, pairCount, pairName, i
     const seeds = Array.from({ length: pairCount }, (_, i) => i + 1);
 
     const handleGenerate = () => {
-        if (games.length > 0 && !window.confirm('Replace the current schedule with a new round robin?')) return;
+        if (games.length > 0 && !window.confirm(tr('Replace the current schedule with a new round robin?'))) return;
         setGames(generateSchedule(pairCount, { courts, startTime, slotMinutes }));
     };
 
@@ -72,21 +73,20 @@ export default function ScheduleEditor({ games, setGames, pairCount, pairName, i
     return (
                 <Card>
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-                <CardTitle className="text-lg">Schedule ({games.length} matches)</CardTitle>
+                <CardTitle className="text-lg">{tr('Schedule ({n} matches)', { n: games.length })}</CardTitle>
                 <div className="flex flex-wrap gap-2">
                     {games.length > 0 && (
-                        <Button variant="outline" size="sm" onClick={fillTimes}>Fill times from first match</Button>
+                        <Button variant="outline" size="sm" onClick={fillTimes}>{tr('Fill times from first match')}</Button>
                     )}
                     <Button size="sm" onClick={handleGenerate} disabled={pairCount < 2}>
-                        <Shuffle className="h-4 w-4 mr-1" /> Generate round robin
+                        <Shuffle className="h-4 w-4 mr-1" /> {tr('Generate round robin')}
                     </Button>
                 </div>
             </CardHeader>
             <CardContent className="space-y-3">
                 {games.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                        Generate builds {pairCount >= 2 ? `${(pairCount * (pairCount - 1)) / 2} matches in ${pairCount % 2 ? pairCount : pairCount - 1} rounds` : 'the rounds'}
-                        {pairCount % 2 ? ', with one pair resting each round' : ''}, ordered so pairs rarely play twice in a row. You can edit everything afterwards.
+                        {tr('Generate builds {x}{x2}, ordered so pairs rarely play twice in a row. You can edit everything afterwards.', { x: pairCount >= 2 ? tr('{x} matches in {x2} rounds', { x: (pairCount * (pairCount - 1)) / 2, x2: pairCount % 2 ? pairCount : pairCount - 1 }) : tr('the rounds'), x2: pairCount % 2 ? tr(', with one pair resting each round') : '' })}
                     </p>
                 ) : (
                     <div className="overflow-x-auto">
@@ -94,11 +94,11 @@ export default function ScheduleEditor({ games, setGames, pairCount, pairName, i
                             <thead className="text-xs text-muted-foreground">
                                 <tr>
                                     <th className="px-1 py-1 text-left">#</th>
-                                    <th className="px-1 py-1 text-left">Round</th>
-                                    <th className="px-1 py-1 text-left">Time</th>
-                                    <th className="px-1 py-1 text-left">Court</th>
-                                    <th className="px-1 py-1 text-left">Side A</th>
-                                    <th className="px-1 py-1 text-left">Side B</th>
+                                    <th className="px-1 py-1 text-left">{tr('Round')}</th>
+                                    <th className="px-1 py-1 text-left">{tr('Time')}</th>
+                                    <th className="px-1 py-1 text-left">{tr('Court')}</th>
+                                    <th className="px-1 py-1 text-left">{tr('Side A')}</th>
+                                    <th className="px-1 py-1 text-left">{tr('Side B')}</th>
                                     <th />
                                 </tr>
                             </thead>
@@ -118,7 +118,7 @@ export default function ScheduleEditor({ games, setGames, pairCount, pairName, i
                                         {(['seedA', 'seedB'] as const).map(key => (
                                             <td key={key} className="px-1 py-1 min-w-[160px]">
                                                 <select className={cn(selectClass, 'h-8')} value={g[key]} onChange={e => updateGame(i, { [key]: parseInt(e.target.value, 10) })}>
-                                                    <option value={0}>Choose…</option>
+                                                    <option value={0}>{tr('Choose…')}</option>
                                                     {seeds.map(s => (
                                                         <option key={s} value={s}>#{s} {pairName(s)}</option>
                                                     ))}
@@ -126,9 +126,9 @@ export default function ScheduleEditor({ games, setGames, pairCount, pairName, i
                                             </td>
                                         ))}
                                         <td className="px-1 py-1 whitespace-nowrap">
-                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => moveGame(i, -1)} title="Earlier"><ArrowUp className="h-3.5 w-3.5" /></Button>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => moveGame(i, 1)} title="Later"><ArrowDown className="h-3.5 w-3.5" /></Button>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => removeGame(i)} title="Remove"><Trash2 className="h-3.5 w-3.5 text-gray-400" /></Button>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => moveGame(i, -1)} title={tr('Earlier')}><ArrowUp className="h-3.5 w-3.5" /></Button>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => moveGame(i, 1)} title={tr('Later')}><ArrowDown className="h-3.5 w-3.5" /></Button>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => removeGame(i)} title={tr('Remove')}><Trash2 className="h-3.5 w-3.5 text-gray-400" /></Button>
                                         </td>
                                     </tr>
                                 ))}
@@ -137,7 +137,7 @@ export default function ScheduleEditor({ games, setGames, pairCount, pairName, i
                     </div>
                 )}
                 <Button variant="outline" size="sm" onClick={addGame}>
-                    <Plus className="h-4 w-4 mr-1" /> Add match
+                    <Plus className="h-4 w-4 mr-1" /> {tr('Add match')}
                 </Button>
                 {issues.length > 0 && games.length > 0 && (
                     <ul className="space-y-1 text-sm">

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, Trophy, Calendar, TrendingUp } from 'lucide-react';
 
@@ -16,7 +17,7 @@ export function OverallStatsCards({
 }: OverallStatsCardsProps) {
     const stats = [
         {
-            title: 'Total Players',
+            title: tr('Total Players'),
             value: totalPlayers,
             icon: Users,
             gradient: 'from-blue-500 to-cyan-500',
@@ -24,7 +25,7 @@ export function OverallStatsCards({
             bgColor: 'bg-blue-50',
         },
         {
-            title: 'Total Matches',
+            title: tr('Total Matches'),
             value: totalMatches,
             icon: Trophy,
             gradient: 'from-purple-500 to-pink-500',
@@ -32,7 +33,7 @@ export function OverallStatsCards({
             bgColor: 'bg-purple-50',
         },
         {
-            title: 'Matches This Month',
+            title: tr('Matches This Month'),
             value: matchesThisMonth,
             icon: Calendar,
             gradient: 'from-green-500 to-emerald-500',
@@ -40,7 +41,7 @@ export function OverallStatsCards({
             bgColor: 'bg-green-50',
         },
         {
-            title: 'Active Players This Month',
+            title: tr('Active Players This Month'),
             value: activePlayersThisMonth,
             icon: TrendingUp,
             gradient: 'from-orange-500 to-red-500',

@@ -1,4 +1,5 @@
 /** Import a hand-written schedule from text. Pure functions only (no database access). */
+import { tr } from '../i18n';
 import { ScheduledGame } from './schedule';
 
 export interface ImportedSchedule {
@@ -79,11 +80,11 @@ export function parseScheduleText(text: string): ImportedSchedule {
 
     games.sort((a, b) => a.matchNo - b.matchNo);
     games.forEach((g, i) => {
-        if (g.matchNo !== i + 1) warnings.push(`Match numbers were renumbered (found ${g.matchNo} at position ${i + 1}).`);
+        if (g.matchNo !== i + 1) warnings.push(tr('Match numbers were renumbered (found {matchNo} at position {x}).', { matchNo: g.matchNo, x: i + 1 }));
         g.matchNo = i + 1;
     });
     const sizes = new Set(pairs.map(p => p.length));
-    if (sizes.size > 1) warnings.push('Some sides have a different number of players.');
-    if (games.length === 0) warnings.push('No matches found. Each match needs a line like "Name A & Name B — Name C & Name D".');
+    if (sizes.size > 1) warnings.push(tr('Some sides have a different number of players.'));
+    if (games.length === 0) warnings.push(tr('No matches found. Each match needs a line like "Name A & Name B — Name C & Name D".'));
     return { pairs, games, warnings: [...new Set(warnings)].slice(0, 3) };
 }

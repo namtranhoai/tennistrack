@@ -87,3 +87,14 @@
     display: none;
   }
 }
+
+/* Vietnamese capitalises the first letter of a phrase, not of every word */
+html[lang='vi'] .capitalize {
+    text-transform: none;
+}
+html[lang='vi'] span.capitalize {
+    display: inline-block;
+}
+html[lang='vi'] .capitalize::first-letter {
+    text-transform: uppercase;
+}

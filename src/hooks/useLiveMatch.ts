@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { db } from '../lib/db';
 import { LiveMatchDetails, SetWithStatus } from '../types/live';
@@ -13,7 +14,7 @@ export function useLiveMatch(matchId: number) {
     return useQuery<LiveMatchDetails>({
         queryKey: ['liveMatch', matchId, teamId],
         queryFn: async () => {
-            if (!teamId) throw new Error('No team membership found');
+            if (!teamId) throw new Error(tr('No team membership found'));
 
             const { data, error } = await db
                 .from('matches')

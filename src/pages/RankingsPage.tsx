@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Medal, RefreshCw, Settings2, Zap } from 'lucide-react';
@@ -52,21 +53,21 @@ export default function RankingsPage() {
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h2 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2">
-                        <Medal className="h-7 w-7 text-yellow-500" /> Rankings
+                        <Medal className="h-7 w-7 text-yellow-500" /> {tr('Rankings')}
                     </h2>
-                    <p className="text-sm text-muted-foreground">Team Elo ladder. Updated after every completed match.</p>
+                    <p className="text-sm text-muted-foreground">{tr('Team Elo ladder. Updated after every completed match.')}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {canEdit && <Link to="/dashboard/matches/quick" className="hidden lg:block">
-                        <Button><Zap className="h-4 w-4 mr-2" /> Quick result</Button>
+                        <Button><Zap className="h-4 w-4 mr-2" /> {tr('Quick result')}</Button>
                     </Link>}
                     {canEdit && <Button variant="outline" size="sm" className="lg:h-10 lg:px-4" onClick={() => recompute.mutate()} disabled={recompute.isPending}>
                         <RefreshCw className={cn('h-4 w-4 mr-2', recompute.isPending && 'animate-spin')} />
-                        Recalculate
+                        {tr('Recalculate')}
                     </Button>}
                     {isAdmin && (
                         <Button variant="outline" size="sm" className="lg:h-10 lg:px-4" onClick={() => setShowRules(s => !s)}>
-                            <Settings2 className="h-4 w-4 mr-2" /> Elo rules
+                            <Settings2 className="h-4 w-4 mr-2" /> {tr('Elo rules')}
                         </Button>
                     )}
                 </div>
@@ -74,15 +75,14 @@ export default function RankingsPage() {
 
             {(error || recompute.isError) && (
                 <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-                    Could not load ratings. Check that the database schema (<code>server/db/schema.sql</code>) is applied,
-                    then press Recalculate.
+                    {tr('Could not load ratings. Check that the database schema (')}<code>{tr('server/db/schema.sql')}</code>{tr(') is applied, then press Recalculate.')}
                 </div>
             )}
 
             {showRules && isAdmin && rules && (
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-lg">Elo rules for this team</CardTitle>
+                        <CardTitle className="text-lg">{tr('Elo rules for this team')}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <EloRulesEditor rules={rules} onDone={() => setShowRules(false)} />
@@ -91,12 +91,12 @@ export default function RankingsPage() {
             )}
 
             {isLoading ? (
-                <div className="text-center py-12 text-muted-foreground">Loading rankings…</div>
+                <div className="text-center py-12 text-muted-foreground">{tr('Loading rankings…')}</div>
             ) : rows.length === 0 ? (
                 <Card>
                     <CardContent className="py-12 text-center text-muted-foreground space-y-2">
-                        <p>No rated matches yet.</p>
-                        <p className="text-sm">Record a completed match (or press Recalculate to rate existing matches).</p>
+                        <p>{tr('No rated matches yet.')}</p>
+                        <p className="text-sm">{tr('Record a completed match (or press Recalculate to rate existing matches).')}</p>
                     </CardContent>
                 </Card>
             ) : (
@@ -113,7 +113,7 @@ export default function RankingsPage() {
                                     tierFilter === t ? 'bg-[#132d24] text-white border-[#132d24]' : 'bg-white hover:bg-gray-50'
                                 )}
                             >
-                                {t === 'all' ? `All (${rows.length})` : `${t} (${tierCounts[t]})`}
+                                {t === 'all' ? tr('All ({n})', { n: rows.length }) : `${tr(t)} (${tierCounts[t]})`}
                             </button>
                         ))}
                     </div>
@@ -123,13 +123,13 @@ export default function RankingsPage() {
                             <TableHeader>
                                 <TableRow>
                                     <TableHead className="w-12">#</TableHead>
-                                    <TableHead>Player</TableHead>
-                                    <TableHead className="hidden sm:table-cell">Tier</TableHead>
-                                    <TableHead className="text-right">Elo</TableHead>
-                                    <TableHead className="hidden sm:table-cell text-right">±7 days</TableHead>
-                                    <TableHead className="hidden sm:table-cell text-right">W-L</TableHead>
-                                    <TableHead className="hidden md:table-cell text-right">Win %</TableHead>
-                                    <TableHead className="hidden md:table-cell text-right">Last match</TableHead>
+                                    <TableHead>{tr('Player')}</TableHead>
+                                    <TableHead className="hidden sm:table-cell">{tr('Tier')}</TableHead>
+                                    <TableHead className="text-right">{tr('Elo')}</TableHead>
+                                    <TableHead className="hidden sm:table-cell text-right">{tr('±7 days')}</TableHead>
+                                    <TableHead className="hidden sm:table-cell text-right">{tr('W-L')}</TableHead>
+                                    <TableHead className="hidden md:table-cell text-right">{tr('Win %')}</TableHead>
+                                    <TableHead className="hidden md:table-cell text-right">{tr('Last match')}</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>

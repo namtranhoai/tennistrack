@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { tr } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
 
 interface PaginationProps {
@@ -25,15 +26,13 @@ export function Pagination({
         <div className="flex flex-wrap items-center justify-between gap-3 px-1 py-4">
             <div className="flex items-center space-x-2">
                 <p className="text-sm text-muted-foreground">
-                    Showing <span className="font-medium">{startItem}</span> to{' '}
-                    <span className="font-medium">{endItem}</span> of{' '}
-                    <span className="font-medium">{totalItems}</span> results
+                    {tr('Showing {startItem} to {endItem} of {totalItems} results', { startItem, endItem, totalItems })}
                 </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <div className="hidden sm:flex items-center space-x-2">
-                    <p className="text-sm font-medium">Rows per page:</p>
+                    <p className="text-sm font-medium">{tr('Rows per page:')}</p>
                     <select
                         className="h-8 w-16 rounded-md border border-input bg-background px-2 py-1 text-sm"
                         value={itemsPerPage}
@@ -47,7 +46,7 @@ export function Pagination({
 
                 <div className="flex items-center space-x-2">
                     <p className="text-sm font-medium">
-                        Page {currentPage} of {totalPages || 1}
+                        {tr('Page {currentPage} of {totalPages}', { currentPage, totalPages: totalPages || 1 })}
                     </p>
                 </div>
 

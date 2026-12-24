@@ -1,3 +1,4 @@
+import { dateLocale, tr } from '@/lib/i18n';
 import { Link } from 'react-router-dom';
 import { Bell, CalendarClock, ClipboardCheck, ClipboardList, MapPin, Medal, MessageCircleWarning, Swords, Trophy, UserPlus, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -19,14 +20,14 @@ const ICONS: Partial<Record<NotificationType, typeof Bell>> = {
 
 export function timeAgo(iso: string, now = Date.now()): string {
     const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
-    if (s < 60) return 'just now';
+    if (s < 60) return tr('just now');
     const m = Math.round(s / 60);
-    if (m < 60) return `${m}m ago`;
+    if (m < 60) return tr('{m}m ago', { m });
     const h = Math.round(m / 60);
-    if (h < 24) return `${h}h ago`;
+    if (h < 24) return tr('{h}h ago', { h });
     const d = Math.round(h / 24);
-    if (d < 7) return `${d}d ago`;
-    return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    if (d < 7) return tr('{d}d ago', { d });
+    return new Date(iso).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' });
 }
 
 function tone(n: AppNotification): string {
@@ -62,7 +63,7 @@ export function NotificationList({ items, onOpen, compact }: Props) {
                             {n.body && <p className={cn('mt-0.5 text-sm text-gray-600', compact && 'line-clamp-2')}>{n.body}</p>}
                             <p className="mt-1 text-xs text-gray-400">{timeAgo(n.created_at)}</p>
                         </div>
-                        {unread && <span aria-label="Unread" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#a3cf08]" />}
+                        {unread && <span aria-label={tr('Unread')} className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#a3cf08]" />}
                     </div>
                 );
                 return (

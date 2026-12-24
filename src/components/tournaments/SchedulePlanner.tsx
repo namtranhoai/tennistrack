@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -33,8 +34,8 @@ export default function SchedulePlanner({ bundle, actions, onDone }: { bundle: T
 
     const preview = () => {
         setError(null);
-        if (!start) return setError('Choose the time of the first match.');
-        if (end && end < start) return setError('The last start must be after the first match.');
+        if (!start) return setError(tr('Choose the time of the first match.'));
+        if (end && end < start) return setError(tr('The last start must be after the first match.'));
         setPlan(planSchedule(matchesToPlan(bundle.events, bundle.pairs, bundle.matches), { days: allDays.filter(d => d >= from), start, end, courts, rest }));
     };
     const save = async () => {
@@ -45,9 +46,9 @@ export default function SchedulePlanner({ bundle, actions, onDone }: { bundle: T
             await update.mutateAsync({ id: t.id, patch: { courts, start_time: start, day_end: end || null } });
             setPlan(null);
             setOpen(false);
-            onDone('Schedule saved');
+            onDone(tr('Schedule saved'));
         } catch (err) {
-            setError((err as Error).message || 'Could not save the schedule');
+            setError((err as Error).message || tr('Could not save the schedule'));
         }
     };
     const busy = actions.saveSchedule.isPending || update.isPending;
@@ -56,9 +57,9 @@ export default function SchedulePlanner({ bundle, actions, onDone }: { bundle: T
         return (
             <div className="flex flex-wrap items-center gap-3 print:hidden">
                 <p className={cn('flex-1 text-sm', noTime ? 'text-yellow-800' : 'text-muted-foreground')}>
-                    {noTime ? `${noTime} ${noTime === 1 ? 'match has' : 'matches have'} no time yet.` : 'Tap a match to enter its score or change the time and court.'}
+                    {noTime ? tr('{noTime} {x} no time yet.', { noTime, x: noTime === 1 ? tr('match has') : tr('matches have') }) : tr('Tap a match to enter its score or change the time and court.')}
                 </p>
-                <Button size="sm" variant="outline" onClick={() => setOpen(true)}><CalendarClock className="mr-1 h-4 w-4" /> Plan times</Button>
+                <Button size="sm" variant="outline" onClick={() => setOpen(true)}><CalendarClock className="mr-1 h-4 w-4" /> {tr('Plan times')}</Button>
             </div>
         );
     }
@@ -70,56 +71,56 @@ export default function SchedulePlanner({ bundle, actions, onDone }: { bundle: T
     return (
         <section className="space-y-4 rounded-xl border bg-white p-4 print:hidden" data-testid="schedule-planner">
             <div>
-                <h3 className="font-semibold">Plan times and courts</h3>
+                <h3 className="font-semibold">{tr('Plan times and courts')}</h3>
                 <p className="text-sm text-muted-foreground">
-                    For the {waiting.length} {waiting.length === 1 ? 'match' : 'matches'} not played yet, all events together. Nobody plays two matches at once, and every bracket match waits for the ones before it.
+                    {tr('For the {n} {x} not played yet, all events together. Nobody plays two matches at once, and every bracket match waits for the ones before it.', { n: waiting.length, x: waiting.length === 1 ? tr('match') : tr('matches') })}
                 </p>
             </div>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <label className="block space-y-1">
-                    <span className="text-sm font-medium">First match</span>
+                    <span className="text-sm font-medium">{tr('First match')}</span>
                     <Input type="time" value={start} onChange={e => change(setStart)(e.target.value)} />
                 </label>
                 <label className="block space-y-1">
-                    <span className="text-sm font-medium">Last start <span className="font-normal text-muted-foreground">(optional)</span></span>
+                    <span className="text-sm font-medium">{tr('Last start')} <span className="font-normal text-muted-foreground">{tr('(optional)')}</span></span>
                     <Input type="time" value={end} onChange={e => change(setEnd)(e.target.value)} />
                 </label>
                 <label className="block space-y-1">
-                    <span className="text-sm font-medium">Courts</span>
+                    <span className="text-sm font-medium">{tr('Courts')}</span>
                     <Input type="number" min={1} max={20} value={courts} onChange={e => change(setCourts)(Math.min(20, Math.max(1, parseInt(e.target.value, 10) || 1)))} />
                 </label>
                 <label className="block space-y-1">
-                    <span className="text-sm font-medium">Rest (minutes)</span>
+                    <span className="text-sm font-medium">{tr('Rest (minutes)')}</span>
                     <Input type="number" min={0} max={240} step={5} value={rest} onChange={e => change(setRest)(Math.min(240, Math.max(0, parseInt(e.target.value, 10) || 0)))} />
                 </label>
                 {allDays.length > 1 && (
                     <label className="col-span-2 block space-y-1">
-                        <span className="text-sm font-medium">Starting on</span>
+                        <span className="text-sm font-medium">{tr('Starting on')}</span>
                         <select className="flex h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={from} onChange={e => change(setFrom)(e.target.value)}>
                             {allDays.map(d => <option key={d} value={d}>{formatEventDate(d)}</option>)}
                         </select>
                     </label>
                 )}
             </div>
-            <p className="text-xs text-muted-foreground">Match length comes from each event: {bundle.events.map(e => `${e.name} ${e.slot_minutes} min`).join(', ')}.</p>
+            <p className="text-xs text-muted-foreground">{tr('Match length comes from each event: {map}.', { map: bundle.events.map(e => tr('{name} {slot_minutes} min', { name: e.name, slot_minutes: e.slot_minutes })).join(', ') })}</p>
             {plan && (
                 <div className="space-y-1 rounded-md bg-gray-50 p-3 text-sm" data-testid="plan-preview">
                     {dayRows.map(d => (
-                        <p key={d.day}><strong>{formatEventDate(d.day)}:</strong> {d.count} {d.count === 1 ? 'match' : 'matches'}, first at {d.first}, last starts at {d.last}</p>
+                        <p key={d.day}><strong>{formatEventDate(d.day)}:</strong> {tr('{count} {x}, first at {first}, last starts at {last}', { count: d.count, x: d.count === 1 ? tr('match') : tr('matches'), first: d.first, last: d.last })}</p>
                     ))}
                     {plan.late > 0 && (
                         <p className="font-medium text-red-700">
-                            {plan.late} {plan.late === 1 ? 'match does' : 'matches do'} not fit before the end of the last day. Add courts or a day, start earlier, or shorten the rest.
+                            {tr('{late} {x} not fit before the end of the last day. Add courts or a day, start earlier, or shorten the rest.', { late: plan.late, x: plan.late === 1 ? tr('match does') : tr('matches do') })}
                         </p>
                     )}
-                    {noTime < waiting.length && <p className="text-yellow-800">Saving replaces the times already set.</p>}
+                    {noTime < waiting.length && <p className="text-yellow-800">{tr('Saving replaces the times already set.')}</p>}
                 </div>
             )}
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             <div className="flex flex-wrap justify-end gap-2">
-                {open && <Button variant="ghost" onClick={() => { setOpen(false); setPlan(null); }}>Cancel</Button>}
-                <Button variant={plan ? 'outline' : 'default'} onClick={preview} disabled={busy}>{plan ? 'Plan again' : 'Work out the times'}</Button>
-                {plan && <Button onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save schedule'}</Button>}
+                {open && <Button variant="ghost" onClick={() => { setOpen(false); setPlan(null); }}>{tr('Cancel')}</Button>}
+                <Button variant={plan ? 'outline' : 'default'} onClick={preview} disabled={busy}>{plan ? tr('Plan again') : tr('Work out the times')}</Button>
+                {plan && <Button onClick={save} disabled={busy}>{busy ? tr('Saving…') : tr('Save schedule')}</Button>}
             </div>
         </section>
     );

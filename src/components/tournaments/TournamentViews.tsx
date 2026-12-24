@@ -1,3 +1,4 @@
+import { dateLocale, tr } from '@/lib/i18n';
 import { ReactNode, useMemo, useState } from 'react';
 import { Coffee, Pencil, Search, Trophy } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -19,9 +20,9 @@ import {
 import type { TournamentBundle, TournamentEvent, TournamentMatch, TournamentPair } from '@/services/tournamentService';
 
 export const STATUS_LABEL: Record<string, string> = {
-    scheduled: 'Upcoming',
-    in_progress: 'In progress',
-    completed: 'Finished',
+    scheduled: tr('Upcoming'),
+    in_progress: tr('In progress'),
+    completed: tr('Finished'),
 };
 
 /** "Wed, 9 Dec 2026" from "2026-12-09" (no timezone shift). */
@@ -29,7 +30,7 @@ export function formatEventDate(date: string | null | undefined): string {
     if (!date) return '';
     const [y, m, d] = date.split('-').map(Number);
     if (!y || !m || !d) return date;
-    return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    return new Date(y, m - 1, d).toLocaleDateString(dateLocale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /** One day, or "Sat, 9 Jan 2027 – Sun, 10 Jan 2027". */
@@ -45,7 +46,7 @@ export function matchScore(m: TournamentMatch): string {
     if (m.result_type === 'walkover') return 'W/O';
     if (m.sets.length > 0) {
         const score = formatSets(m.sets.map(s => ({ a: s.games_side_a, b: s.games_side_b, tiebreak: s.tiebreak_score })));
-        return m.result_type === 'retired' ? `${score} ret.` : score;
+        return m.result_type === 'retired' ? tr('{score} ret.', { score }) : score;
     }
     return m.score_line || '';
 }
@@ -57,12 +58,12 @@ export function drawnPairs(bundle: TournamentBundle, eventId: number): Tournamen
 }
 
 export function PairName({ pair, className, placeholder }: { pair: TournamentPair | undefined; className?: string; placeholder?: string | null }) {
-    if (!pair) return <span className={cn('italic text-muted-foreground', className)}>{placeholder || 'TBD'}</span>;
+    if (!pair) return <span className={cn('italic text-muted-foreground', className)}>{placeholder || tr('TBD')}</span>;
     return (
         <span className={className}>
             {pair.seed != null && <span className="text-xs text-muted-foreground mr-1">#{pair.seed}</span>}
             {pairLabel(pair)}
-            {pair.status === 'withdrawn' && <span className="ml-1 text-xs text-red-600">(withdrawn)</span>}
+            {pair.status === 'withdrawn' && <span className="ml-1 text-xs text-red-600">{tr('(withdrawn)')}</span>}
         </span>
     );
 }
@@ -105,10 +106,10 @@ export function UpNextCard({ bundle, onMatchClick }: { bundle: TournamentBundle;
                             className="block w-full rounded-lg bg-white/10 p-3 text-left disabled:cursor-default enabled:active:bg-white/20"
                         >
                             <p className="text-xs text-white/70">
-                                {[`Match ${m.match_no}`, m.court && `Court ${m.court}`, bundle.events.length > 1 && eventOf(bundle, m)?.name].filter(Boolean).join(' · ')}
+                                {[tr('Match {match_no}', { match_no: m.match_no }), m.court && tr('Court {court}', { court: m.court }), bundle.events.length > 1 && eventOf(bundle, m)?.name].filter(Boolean).join(' · ')}
                             </p>
                             <p className="mt-1 text-[15px] font-medium leading-snug">{pairLabel(pairById.get(m.pair_a_id ?? -1))}</p>
-                            <p className="text-xs text-white/60">vs</p>
+                            <p className="text-xs text-white/60">{tr('vs')}</p>
                             <p className="text-[15px] font-medium leading-snug">{pairLabel(pairById.get(m.pair_b_id ?? -1))}</p>
                         </button>
                     ))}
@@ -117,8 +118,8 @@ export function UpNextCard({ bundle, onMatchClick }: { bundle: TournamentBundle;
         );
     return (
         <div className="space-y-4 rounded-xl bg-[#132d24] p-4 text-white shadow-md">
-            {section('On court now', playing)}
-            {section(`Up next${time ? ` · ${time}` : ''}`, next)}
+            {section(tr('On court now'), playing)}
+            {section(tr('Up next{x}', { x: time ? ` · ${time}` : '' }), next)}
         </div>
     );
 }
@@ -148,7 +149,7 @@ function SideRow({
             <span className={cn('flex-1 min-w-0 text-[15px] leading-snug', won && 'font-semibold text-gray-900', lost && 'text-gray-500')}>
                 <PairName pair={pair} placeholder={placeholder} />
             </span>
-            {won && <Trophy className="h-4 w-4 shrink-0 text-[#7fa106]" aria-label="Winner" />}
+            {won && <Trophy className="h-4 w-4 shrink-0 text-[#7fa106]" aria-label={tr('Winner')} />}
             {games.map((g, i) => (
                 <span
                     key={i}
@@ -185,7 +186,7 @@ export function MatchCard({
     const stage = m.stage && (multi || m.stage !== 'group' || m.group_no != null) ? matchStageLabel(m, bundle.matches) : null;
     const meta = [
         timeLabel(m.scheduled_time),
-        m.court && `Court ${m.court}`,
+        m.court && tr('Court {court}', { court: m.court }),
         multi && eventOf(bundle, m)?.name,
         stage,
     ].filter(Boolean) as string[];
@@ -204,24 +205,24 @@ export function MatchCard({
             >
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="min-w-0">
-                        <span className="font-semibold text-gray-700">Match {m.match_no}</span>
+                        <span className="font-semibold text-gray-700">{tr('Match {match_no}', { match_no: m.match_no })}</span>
                         {meta.map((x, i) => <span key={i}> · {x}</span>)}
                     </span>
                     <span className="ml-auto flex shrink-0 items-center gap-2">
-                        {isNext && <span className="rounded-full bg-[#a3cf08] px-2 py-0.5 text-[11px] font-semibold text-[#132d24]">Up next</span>}
+                        {isNext && <span className="rounded-full bg-[#a3cf08] px-2 py-0.5 text-[11px] font-semibold text-[#132d24]">{tr('Up next')}</span>}
                         {m.status === 'in_progress' && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-800">
-                                <span className="h-1.5 w-1.5 rounded-full bg-green-600 animate-pulse" /> Playing
+                                <span className="h-1.5 w-1.5 rounded-full bg-green-600 animate-pulse" /> {tr('Playing')}
                             </span>
                         )}
-                        {m.result_type === 'walkover' && <span className="font-semibold text-gray-800">Walkover</span>}
-                        {m.result_type === 'retired' && <span className="font-semibold text-gray-800">Retired</span>}
+                        {m.result_type === 'walkover' && <span className="font-semibold text-gray-800">{tr('Walkover')}</span>}
+                        {m.result_type === 'retired' && <span className="font-semibold text-gray-800">{tr('Retired')}</span>}
                         {m.status === 'completed' && m.result_type === 'normal' && !m.sets.length && m.score_line && (
                             <span className="font-mono font-semibold text-gray-800">{m.score_line}</span>
                         )}
                         {onClick && m.status !== 'completed' && (
                             <span className="inline-flex items-center gap-0.5 font-medium text-[#132d24]">
-                                <Pencil className="h-3.5 w-3.5" /> {bothKnown(m) ? 'Score' : 'Time'}
+                                <Pencil className="h-3.5 w-3.5" /> {bothKnown(m) ? tr('Score') : tr('Time')}
                             </span>
                         )}
                         {actions}
@@ -266,13 +267,13 @@ export function ScheduleList({ bundle, renderBelow, onMatchClick }: ScheduleList
 
     const sections = new Map<string, TournamentMatch[]>();
     matches.forEach(m => {
-        const key = byRound ? `Round ${m.round_no ?? 0}` : m.scheduled_time ? `${m.match_date}` : 'No time yet';
+        const key = byRound ? m.round_no ? tr('Round {round_no}', { round_no: m.round_no }) : tr('Unassigned') : m.scheduled_time ? `${m.match_date}` : tr('No time yet');
         sections.set(key, [...(sections.get(key) || []), m]);
     });
     const manyDays = new Set(bundle.matches.map(m => m.match_date)).size > 1;
 
     if (!bundle.matches.length) {
-        return <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">The schedule appears here once the draw is made.</p>;
+        return <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">{tr('The schedule appears here once the draw is made.')}</p>;
     }
     return (
         <div className="space-y-6">
@@ -281,29 +282,29 @@ export function ScheduleList({ bundle, renderBelow, onMatchClick }: ScheduleList
                     {bundle.matches.length > 12 && (
                         <div className="relative">
                             <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                            <Input className="pl-9" placeholder="Find a player" aria-label="Find a player" value={search} onChange={e => setSearch(e.target.value)} />
+                            <Input className="pl-9" placeholder={tr('Find a player')} aria-label={tr('Find a player')} value={search} onChange={e => setSearch(e.target.value)} />
                         </div>
                     )}
                     {bundle.events.length > 1 && <EventChips events={bundle.events} value={eventId} onChange={setEventId} all />}
                 </div>
             )}
-            {matches.length === 0 && <p className="text-sm text-muted-foreground">No matches found.</p>}
+            {matches.length === 0 && <p className="text-sm text-muted-foreground">{tr('No matches found.')}</p>}
             {[...sections.keys()].map(key => {
                 const list = sections.get(key)!;
                 const playing = new Set(list.flatMap(m => [m.pair_a_id, m.pair_b_id]));
                 const resting = byRound && !term ? bundle.pairs.filter(p => p.status === 'confirmed' && !playing.has(p.id)) : [];
                 const finished = list.every(m => m.status === 'completed');
-                const title = byRound || key === 'No time yet' ? (key === 'Round 0' ? 'Unassigned' : key) : manyDays ? formatEventDate(key) : null;
+                const title = byRound || key === tr('No time yet') ? key : manyDays ? formatEventDate(key) : null;
                 return (
                     <section key={key} className="space-y-2">
                         {(title || finished) && (
                             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                                 {title && <h3 className="text-base font-semibold">{title}</h3>}
-                                {title && finished && <span className="text-xs font-medium text-green-700">Done</span>}
+                                {title && finished && <span className="text-xs font-medium text-green-700">{tr('Done')}</span>}
                                 {resting.length > 0 && (
                                     <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
                                         <Coffee className="h-3.5 w-3.5" />
-                                        Resting: {resting.map(p => `#${p.seed}`).join(', ')}
+                                        {tr('Resting: {map}', { map: resting.map(p => `#${p.seed}`).join(', ') })}
                                     </span>
                                 )}
                             </div>
@@ -355,7 +356,7 @@ export function EventChips({
     );
     return (
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:flex-wrap sm:px-0">
-            {all && chip(null, 'All')}
+            {all && chip(null, tr('All'))}
             {events.map(e => chip(e.id, <>{e.name}{badge?.(e)}</>))}
         </div>
     );
@@ -364,7 +365,7 @@ export function EventChips({
 // ---------------------------------------------------------------------
 // Standings and brackets
 // ---------------------------------------------------------------------
-export function StandingsTable({ pairs, standings, throughPlaces = 0, showNote = true, unit = 'Pair' }: {
+export function StandingsTable({ pairs, standings, throughPlaces = 0, showNote = true, unit = tr('Pair') }: {
     pairs: TournamentPair[];
     standings: StandingRow[];
     /** Top places that go through to the knockout */
@@ -383,13 +384,13 @@ export function StandingsTable({ pairs, standings, throughPlaces = 0, showNote =
                         <tr>
                             <th className="pl-3 pr-1 py-2 text-left">#</th>
                             <th className="px-2 py-2 text-left">{unit}</th>
-                            <th className="px-2 py-2 text-center" title="Played">P</th>
-                            <th className="px-2 py-2 text-center" title="Won">W</th>
-                            <th className="px-2 py-2 text-center" title="Lost">L</th>
-                            <th className="hidden sm:table-cell px-2 py-2 text-center" title="Sets won-lost">Sets</th>
-                            <th className="hidden sm:table-cell px-2 py-2 text-center" title="Games won-lost">Games</th>
-                            <th className="px-2 py-2 text-center" title="Game difference">+/-</th>
-                            <th className="px-3 py-2 text-center font-semibold" title="Points">Pts</th>
+                            <th className="px-2 py-2 text-center" title={tr('Played')}>{tr('P')}</th>
+                            <th className="px-2 py-2 text-center" title={tr('Won')}>{tr('W')}</th>
+                            <th className="px-2 py-2 text-center" title={tr('Lost')}>{tr('L')}</th>
+                            <th className="hidden sm:table-cell px-2 py-2 text-center" title={tr('Sets won-lost')}>{tr('Sets')}</th>
+                            <th className="hidden sm:table-cell px-2 py-2 text-center" title={tr('Games won-lost')}>{tr('Games')}</th>
+                            <th className="px-2 py-2 text-center" title={tr('Game difference')}>+/-</th>
+                            <th className="px-3 py-2 text-center font-semibold" title={tr('Points')}>{tr('Pts')}</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y">
@@ -403,7 +404,7 @@ export function StandingsTable({ pairs, standings, throughPlaces = 0, showNote =
                                     <td className="px-2 py-2.5 leading-snug">
                                         <PairName pair={pairById.get(r.pairId)} />
                                         {r.tiebreakNote && anyPlayed && (
-                                            <span className="block sm:inline sm:ml-2 text-[10px] uppercase tracking-wide text-muted-foreground" title="Ahead of the next one on equal points by">
+                                            <span className="block sm:inline sm:ml-2 text-[10px] uppercase tracking-wide text-muted-foreground" title={tr('Ahead of the next one on equal points by')}>
                                                 ↓ {r.tiebreakNote}
                                             </span>
                                         )}
@@ -430,7 +431,7 @@ export function StandingsTable({ pairs, standings, throughPlaces = 0, showNote =
 
 const RankingNote = () => (
     <p className="text-xs text-muted-foreground">
-        Ranking: points, then head-to-head between the tied entries, set difference, game difference, games won, then seed. A walkover counts as a win without games.
+        {tr('Ranking: points, then head-to-head between the tied entries, set difference, game difference, games won, then seed. A walkover counts as a win without games.')}
     </p>
 );
 
@@ -466,8 +467,8 @@ export function BracketView({ bundle, eventId, onMatchClick }: { bundle: Tournam
             className={cn('w-full overflow-hidden rounded-lg border bg-white text-left shadow-sm enabled:hover:border-[#132d24]', m.status === 'in_progress' && 'border-green-400 ring-1 ring-green-300')}
         >
             <div className="flex justify-between bg-gray-50 px-2 py-0.5 text-[10px] text-muted-foreground">
-                <span>Match {m.match_no}{m.status === 'in_progress' ? ' · playing' : ''}</span>
-                <span>{[timeLabel(m.scheduled_time), m.court && `Court ${m.court}`].filter(Boolean).join(' · ')}</span>
+                <span>{tr('Match {match_no}{x}', { match_no: m.match_no, x: m.status === 'in_progress' ? tr(' · playing') : '' })}</span>
+                <span>{[timeLabel(m.scheduled_time), m.court && tr('Court {court}', { court: m.court })].filter(Boolean).join(' · ')}</span>
             </div>
             {side(m, 'A')}
             <div className="border-t" />
@@ -512,7 +513,7 @@ export function BracketView({ bundle, eventId, onMatchClick }: { bundle: Tournam
             </div>
             {third && (
                 <div className="max-w-[16rem]">
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">3rd place</p>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr('3rd place')}</p>
                     {card(third)}
                 </div>
             )}
@@ -525,8 +526,8 @@ export function EventResults({ bundle, event, onMatchClick }: { bundle: Tourname
     const pairs = drawnPairs(bundle, event.id);
     const groups = eventGroups(event.id, bundle.matches);
     const has = bundle.matches.some(m => m.event_id === event.id);
-    const unit = event.format === 'singles' ? 'Player' : 'Pair';
-    if (!has) return <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">The draw is not made yet.</p>;
+    const unit = event.format === 'singles' ? tr('Player') : tr('Pair');
+    if (!has) return <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">{tr('The draw is not made yet.')}</p>;
     const through = normalizeDrawSettings(event.settings).qualifiers;
     return (
         <div className="space-y-6">
@@ -536,12 +537,12 @@ export function EventResults({ bundle, event, onMatchClick }: { bundle: Tourname
                     <div className={cn('grid gap-4', groups.length > 1 && 'lg:grid-cols-2')}>
                         {groups.map(g => (
                             <div key={g} className="min-w-0 space-y-2" data-testid={`group-${groupName(g)}`}>
-                                <h4 className="font-semibold">Group {groupName(g)}</h4>
+                                <h4 className="font-semibold">{tr('Group {groupName}', { groupName: groupName(g) })}</h4>
                                 <StandingsTable pairs={pairs} standings={eventStandings(event, pairs, bundle.matches, g)} throughPlaces={through} showNote={false} unit={unit} />
                             </div>
                         ))}
                     </div>
-                    <p className="text-xs text-muted-foreground">The top {through === 1 ? 'one' : through} of each group {through === 1 ? 'goes' : 'go'} through.</p>
+                    <p className="text-xs text-muted-foreground">{tr('The top {x} of each group {x2} through.', { x: through === 1 ? tr('one') : through, x2: through === 1 ? tr('goes') : tr('go') })}</p>
                     <RankingNote />
                 </div>
             )}
@@ -550,7 +551,7 @@ export function EventResults({ bundle, event, onMatchClick }: { bundle: Tourname
     );
 }
 
-const PLACE_LABEL = ['', 'Champion', 'Runner-up', '3rd place'];
+const PLACE_LABEL = ['', tr('Champion'), tr('Runner-up'), tr('3rd place')];
 
 /** Champions, runners-up and third places. */
 export function Podium({ events, pairs, className }: { events: { name: string; places: { place: number; pair_id: number }[] }[]; pairs: TournamentPair[]; className?: string }) {
@@ -571,7 +572,7 @@ export function Podium({ events, pairs, className }: { events: { name: string; p
                             {champion.map(p => (
                                 <p key={p.pair_id} className="mt-1 text-lg font-bold leading-snug">🏆 {name(p.pair_id)}</p>
                             ))}
-                            <p className="text-xs text-white/70">Champion</p>
+                            <p className="text-xs text-white/70">{tr('Champion')}</p>
                         </div>
                         <ul className="divide-y text-sm">
                             {rest.map(p => (
@@ -600,30 +601,30 @@ export function tournamentAsText(bundle: TournamentBundle): string {
     lines.push([t.end_date && t.end_date > t.event_date ? `${t.event_date} - ${t.end_date}` : t.event_date, t.location].filter(Boolean).join(' · '));
     for (const e of bundle.events) {
         lines.push('');
-        lines.push(multi ? e.name.toUpperCase() : e.format === 'singles' ? 'PLAYERS' : 'PAIRS');
-        drawnPairs(bundle, e.id).forEach((p, i) => lines.push(`${p.seed ?? i + 1}. ${pairLabel(p)}${p.group_no ? ` (group ${groupName(p.group_no)})` : ''}`));
+        lines.push(multi ? e.name.toUpperCase() : e.format === 'singles' ? tr('PLAYERS') : tr('PAIRS'));
+        drawnPairs(bundle, e.id).forEach((p, i) => lines.push(`${p.seed ?? i + 1}. ${pairLabel(p)}${p.group_no ? tr(' (group {groupName})', { groupName: groupName(p.group_no) }) : ''}`));
     }
 
     const byRound = isPlainRoundRobin(bundle);
     let heading: string | null = null;
     for (const m of bundle.matches) {
-        const key = byRound ? `ROUND ${m.round_no ?? 0}` : `SCHEDULE ${m.match_date ?? ''}`.trim();
+        const key = byRound ? tr('ROUND {round_no}', { round_no: m.round_no ?? 0 }) : tr('SCHEDULE {match_date}', { match_date: m.match_date ?? '' }).trim();
         if (key !== heading) {
             heading = key;
             const playing = new Set(bundle.matches.filter(x => x.round_no === m.round_no).flatMap(x => [x.pair_a_id, x.pair_b_id]));
             const resting = byRound ? bundle.pairs.filter(p => p.status === 'confirmed' && !playing.has(p.id)) : [];
             lines.push('');
-            lines.push(`${key}${resting.length ? ` — #${resting.map(p => p.seed).join(', #')} rests` : ''}`);
+            lines.push(`${key}${resting.length ? tr(' — #{map} rests', { map: resting.map(p => p.seed).join(', #') }) : ''}`);
         }
         const time = timeLabel(m.scheduled_time);
         const what = byRound ? '' : [multi && eventOf(bundle, m)?.name, matchStageLabel(m, bundle.matches)].filter(Boolean).join(', ');
         const name = (s: 'A' | 'B') => {
             const p = pairById.get((s === 'A' ? m.pair_a_id : m.pair_b_id) ?? -1);
-            return p ? pairLabel(p) : (sideSource(m, s, bundle.matches) ?? 'TBD');
+            return p ? pairLabel(p) : (sideSource(m, s, bundle.matches) ?? tr('TBD'));
         };
-        lines.push(`- Match ${m.match_no}${time ? ` | ${time}` : ''}${m.court ? ` | Court ${m.court}` : ''}${what ? ` | ${what}` : ''}`);
+        lines.push(tr('- Match {match_no}{x}{x2}{x3}', { match_no: m.match_no, x: time ? ` | ${time}` : '', x2: m.court ? tr(' | Court {court}', { court: m.court }) : '', x3: what ? ` | ${what}` : '' }));
         lines.push(`  ${name('A')} — ${name('B')}`);
-        lines.push(`  Score: ${matchScore(m) || '____'}`);
+        lines.push(tr('  Score: {matchScore}', { matchScore: matchScore(m) || '____' }));
     }
     for (const e of bundle.events) {
         const pairs = drawnPairs(bundle, e.id);
@@ -632,10 +633,10 @@ export function tournamentAsText(bundle: TournamentBundle): string {
             const table = eventStandings(e, pairs, bundle.matches, g);
             if (!table.some(r => r.played > 0)) continue;
             lines.push('');
-            lines.push(['STANDINGS', multi && e.name, g && `Group ${groupName(g)}`].filter(Boolean).join(' - '));
+            lines.push([tr('STANDINGS'), multi && e.name, g && tr('Group {groupName}', { groupName: groupName(g) })].filter(Boolean).join(' - '));
             table.forEach(r => {
                 const diff = r.gamesWon - r.gamesLost;
-                lines.push(`${r.rank}. ${pairLabel(pairById.get(r.pairId))} — ${r.won}W ${r.lost}L, games ${r.gamesWon}-${r.gamesLost} (${diff > 0 ? '+' : ''}${diff}), ${r.points} pts`);
+                lines.push(tr('{rank}. {pairLabel} — {won}W {lost}L, games {gamesWon}-{gamesLost} ({x}{diff}), {points} pts', { rank: r.rank, pairLabel: pairLabel(pairById.get(r.pairId)), won: r.won, lost: r.lost, gamesWon: r.gamesWon, gamesLost: r.gamesLost, x: diff > 0 ? '+' : '', diff, points: r.points }));
             });
         }
     }

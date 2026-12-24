@@ -1,3 +1,5 @@
+import { LanguageSelect } from '@/components/layout/LanguageSelect';
+import { tr } from '@/lib/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { CalendarDays, MapPin, Trophy } from 'lucide-react';
@@ -16,24 +18,24 @@ export default function EntryPage() {
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ['publicEntry', token] }),
     });
 
-    if (isLoading) return <div className="grid min-h-screen place-items-center text-muted-foreground">Loading…</div>;
+    if (isLoading) return <div className="grid min-h-screen place-items-center text-muted-foreground">{tr('Loading…')}</div>;
     if (error || !entry) {
         return (
             <div className="grid min-h-screen place-items-center p-6 text-center">
                 <div className="space-y-2">
-                    <p className="text-lg font-semibold">This link does not work</p>
-                    <p className="text-sm text-muted-foreground">Check that you copied all of it, or ask the organiser.</p>
+                    <p className="text-lg font-semibold">{tr('This link does not work')}</p>
+                    <p className="text-sm text-muted-foreground">{tr('Check that you copied all of it, or ask the organiser.')}</p>
                 </div>
             </div>
         );
     }
     const t = entry.tournament;
     const active = entry.status === 'pending' || entry.status === 'confirmed' || entry.status === 'waitlist';
-    const text = entry.needs_partner && active ? 'The organiser is looking for a partner for you.'
-        : entry.status === 'pending' ? 'The organiser has not confirmed your place yet.'
-        : entry.status === 'waitlist' ? `The event is full.${entry.waitlist_position ? ` You are number ${entry.waitlist_position} on the waiting list.` : ''}`
-        : entry.status === 'confirmed' ? 'You have a place.'
-        : entry.status === 'withdrawn' ? 'You are no longer in this event.' : 'The organiser did not accept this entry.';
+    const text = entry.needs_partner && active ? tr('The organiser is looking for a partner for you.')
+        : entry.status === 'pending' ? tr('The organiser has not confirmed your place yet.')
+        : entry.status === 'waitlist' ? tr('The event is full.{x}', { x: entry.waitlist_position ? tr(' You are number {waitlist_position} on the waiting list.', { waitlist_position: entry.waitlist_position }) : '' })
+        : entry.status === 'confirmed' ? tr('You have a place.')
+        : entry.status === 'withdrawn' ? tr('You are no longer in this event.') : tr('The organiser did not accept this entry.');
 
     return (
         <div className="min-h-screen bg-gray-50">
@@ -58,22 +60,23 @@ export default function EntryPage() {
                     <p className="text-sm">{text}</p>
                     {active && entry.status !== 'waitlist' && (entry.fee || entry.registration_info) && (
                         <div className="rounded-md bg-[#a3cf08]/10 p-3 text-sm">
-                            {entry.fee && <p><strong>Entry fee:</strong> {entry.fee} {entry.paid && <span className="font-medium text-green-700">(paid)</span>}</p>}
+                            {entry.fee && <p><strong>{tr('Entry fee:')}</strong> {entry.fee} {entry.paid && <span className="font-medium text-green-700">{tr('(paid)')}</span>}</p>}
                             {entry.registration_info && !entry.paid && <p className="whitespace-pre-line">{entry.registration_info}</p>}
                         </div>
                     )}
-                    {t.public_token && <Button asChild variant="outline"><Link to={`/t/${t.public_token}`}>Tournament page</Link></Button>}
+                    {t.public_token && <Button asChild variant="outline"><Link to={`/t/${t.public_token}`}>{tr('Tournament page')}</Link></Button>}
                 </section>
                 {active && !entry.in_draw && (
                     <div className="flex flex-wrap items-center gap-3 text-sm">
-                        <p className="flex-1 text-muted-foreground">Cannot play? Withdraw so someone else gets the place.</p>
-                        <Button variant="outline" size="sm" disabled={withdraw.isPending} onClick={() => window.confirm('Withdraw from this event? You lose your place.') && withdraw.mutate()}>
-                            {withdraw.isPending ? 'Withdrawing…' : 'Withdraw'}
+                        <p className="flex-1 text-muted-foreground">{tr('Cannot play? Withdraw so someone else gets the place.')}</p>
+                        <Button variant="outline" size="sm" disabled={withdraw.isPending} onClick={() => window.confirm(tr('Withdraw from this event? You lose your place.')) && withdraw.mutate()}>
+                            {withdraw.isPending ? tr('Withdrawing…') : tr('Withdraw')}
                         </Button>
                     </div>
                 )}
-                {active && entry.in_draw && <p className="text-sm text-muted-foreground">The draw is made. If you cannot play, tell the organiser.</p>}
+                {active && entry.in_draw && <p className="text-sm text-muted-foreground">{tr('The draw is made. If you cannot play, tell the organiser.')}</p>}
                 {withdraw.error && <p role="alert" className="text-sm text-red-700">{(withdraw.error as Error).message}</p>}
+                <LanguageSelect className="flex justify-center pt-4 text-gray-600 print:hidden" />
             </main>
         </div>
     );

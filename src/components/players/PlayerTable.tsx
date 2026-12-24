@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { Pencil } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -30,28 +31,28 @@ export function PlayerTable({ players, isLoading, onEdit, standings }: PlayerTab
             <Table>
                 <TableHeader>
                     <TableRow>
-                        <TableHead>Player</TableHead>
-                        <TableHead className="text-right">Elo</TableHead>
-                        <TableHead className="hidden sm:table-cell">Tier</TableHead>
+                        <TableHead>{tr('Player')}</TableHead>
+                        <TableHead className="text-right">{tr('Elo')}</TableHead>
+                        <TableHead className="hidden sm:table-cell">{tr('Tier')}</TableHead>
                         <TableHead className="hidden sm:table-cell text-right">±7d</TableHead>
-                        <TableHead className="hidden lg:table-cell">Gender</TableHead>
-                        <TableHead className="hidden md:table-cell">Level</TableHead>
-                        <TableHead className="hidden lg:table-cell">Dominant Hand</TableHead>
-                        <TableHead className="hidden lg:table-cell">Backhand</TableHead>
-                        <TableHead className="text-right"><span className="sr-only sm:not-sr-only">Actions</span></TableHead>
+                        <TableHead className="hidden lg:table-cell">{tr('Gender')}</TableHead>
+                        <TableHead className="hidden md:table-cell">{tr('Level')}</TableHead>
+                        <TableHead className="hidden lg:table-cell">{tr('Dominant Hand')}</TableHead>
+                        <TableHead className="hidden lg:table-cell">{tr('Backhand')}</TableHead>
+                        <TableHead className="text-right"><span className="sr-only sm:not-sr-only">{tr('Actions')}</span></TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {isLoading ? (
                         <TableRow>
                             <TableCell colSpan={9} className="text-center h-24">
-                                Loading...
+                                {tr('Loading...')}
                             </TableCell>
                         </TableRow>
                     ) : players?.length === 0 ? (
                         <TableRow>
                             <TableCell colSpan={9} className="text-center h-24">
-                                No players found.
+                                {tr('No players found.')}
                             </TableCell>
                         </TableRow>
                     ) : (
@@ -74,21 +75,21 @@ export function PlayerTable({ players, isLoading, onEdit, standings }: PlayerTab
                                 <TableCell className="hidden sm:table-cell text-right">
                                     <RatingDelta value={standings?.get(player.player_id)?.change7d} />
                                 </TableCell>
-                                <TableCell className="hidden lg:table-cell capitalize">{player.gender || '-'}</TableCell>
+                                <TableCell className="hidden lg:table-cell capitalize">{tr(player.gender || '-')}</TableCell>
                                 <TableCell className="hidden md:table-cell">{player.level || '-'}</TableCell>
-                                <TableCell className="hidden lg:table-cell capitalize">{player.dominant_hand || '-'}</TableCell>
-                                <TableCell className="hidden lg:table-cell capitalize">{player.backhand_type || '-'}</TableCell>
+                                <TableCell className="hidden lg:table-cell capitalize">{tr(player.dominant_hand || '-')}</TableCell>
+                                <TableCell className="hidden lg:table-cell capitalize">{tr(player.backhand_type || '-')}</TableCell>
                                 <TableCell className="text-right whitespace-nowrap">
-                                    {onEdit && <Button variant="ghost" size="icon" className="sm:hidden" aria-label={`Edit ${player.full_name}`} onClick={() => onEdit(player)}>
+                                    {onEdit && <Button variant="ghost" size="icon" className="sm:hidden" aria-label={tr('Edit {full_name}', { full_name: player.full_name })} onClick={() => onEdit(player)}>
                                         <Pencil className="h-4 w-4" />
                                     </Button>}
                                     <span className="hidden sm:inline-flex gap-2">
                                         {onEdit && <Button variant="outline" size="sm" onClick={() => onEdit(player)}>
-                                            Edit
+                                            {tr('Edit')}
                                         </Button>}
                                         <Link to={`/dashboard/players/${player.player_id}`}>
                                             <Button variant="ghost" size="sm">
-                                                View
+                                                {tr('View')}
                                             </Button>
                                         </Link>
                                     </span>
