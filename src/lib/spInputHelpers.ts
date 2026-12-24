@@ -295,8 +295,10 @@ export function buildSetPlayerStatsRows(setId: number, matchPlayerId: number, st
     };
 }
 
+export type SetPlayerStatsRows = ReturnType<typeof buildSetPlayerStatsRows>;
+
 /** Upserts the three stats rows built by buildSetPlayerStatsRows. */
-export function upsertSetPlayerStats(rows: ReturnType<typeof buildSetPlayerStatsRows>) {
+export function upsertSetPlayerStats(rows: SetPlayerStatsRows) {
     const onConflict = 'set_id,match_player_id';
     return Promise.all([
         db.from('set_player_tech_stats').upsert(rows.tech, { onConflict }),

@@ -62,5 +62,11 @@ export default defineConfig({
                   reuseExistingServer: !process.env.CI,
                   timeout: 120 * 1000,
               },
+              {
+                  command: 'npx vite build --logLevel warn && npm run preview -- --port 4173 --strictPort',
+                  url: 'http://localhost:4173',
+                  reuseExistingServer: !process.env.CI,
+                  timeout: 120 * 1000,
+              },
           ],
 });

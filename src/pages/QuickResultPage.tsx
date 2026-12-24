@@ -8,6 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { usePlayers } from '@/hooks/usePlayers';
 import { useCreateMatch } from '@/hooks/useMatches';
+import { isReachable } from '@/lib/connection';
+import { isConnectionError } from '@/lib/db';
+import { enqueue } from '@/lib/outbox';
 import { useEloRules } from '@/hooks/useRatings';
 import { useTeamId } from '@/hooks/useTeamId';
 import { buildEloInputs, fetchTeamMatchesForElo } from '@/services/ratingService';
@@ -153,39 +156,49 @@ export default function QuickResultPage() {
             }));
 
         const now = new Date().toISOString();
-        createMatch.mutate(
-            {
-                match: {
-                    match_date: date,
-                    location: venue.trim() || null,
-                    surface,
-                    format,
-                    final_result: effectiveWinner === 'A' ? 'win' : 'loss',
-                    score_line: score.trim() || null,
-                    match_type: 'quick',
-                    status: 'completed',
-                    completed_at: now,
-                },
-                players: [...toPlayers(activeA, 'A'), ...toPlayers(activeB, 'B')] as any,
-                sets: parsed.sets.map((s, i) => ({
-                    set: {
-                        set_number: i + 1,
-                        games_side_a: s.a,
-                        games_side_b: s.b,
-                        tiebreak_played: s.tiebreak != null || (Math.max(s.a, s.b) === 7 && Math.min(s.a, s.b) === 6),
-                        tiebreak_score: s.tiebreak,
-                        notes: null,
-                    },
-                    techStats: [],
-                    tacticalStats: [],
-                    pmStats: [],
-                })),
+        const clientId = crypto.randomUUID();
+        const result = {
+            match: {
+                client_id: clientId,
+                match_date: date,
+                location: venue.trim() || null,
+                surface,
+                format,
+                final_result: effectiveWinner === 'A' ? 'win' : 'loss',
+                score_line: score.trim() || null,
+                match_type: 'quick',
+                status: 'completed' as const,
+                completed_at: now,
             },
-            {
-                onSuccess: () => navigate('/dashboard/rankings'),
-                onError: (err: any) => setSubmitError(err?.message || tr('Failed to save the result')),
-            }
-        );
+            players: [...toPlayers(activeA, 'A'), ...toPlayers(activeB, 'B')] as any,
+            sets: parsed.sets.map((s, i) => ({
+                set: {
+                    set_number: i + 1,
+                    games_side_a: s.a,
+                    games_side_b: s.b,
+                    tiebreak_played: s.tiebreak != null || (Math.max(s.a, s.b) === 7 && Math.min(s.a, s.b) === 6),
+                    tiebreak_score: s.tiebreak,
+                    notes: null,
+                },
+                techStats: [],
+                tacticalStats: [],
+                pmStats: [],
+            })),
+        };
+        // Every try sends the same client_id, so a result whose answer got lost is not added twice
+        const keepOnDevice = () => {
+            const body = { ...result, match: { ...result.match, team_id: teamId } };
+            enqueue({ kind: 'newMatch', clientId, body }, `${sideName('A')} – ${sideName('B')}`);
+            navigate('/dashboard/matches');
+        };
+        if (!isReachable()) return keepOnDevice();
+        createMatch.mutate(result, {
+            onSuccess: () => navigate('/dashboard/rankings'),
+            onError: err => {
+                if (isConnectionError(err)) keepOnDevice();
+                else setSubmitError(err.message || tr('Failed to save the result'));
+            },
+        });
     };
 
     const sideName = (side: Side) => {

@@ -6,15 +6,20 @@
  * but every call goes to our own backend at /api, which checks the session
  * cookie and the team access rules before touching PostgreSQL.
  */
+import { API_BASE, reportFailure, reportSuccess, timeoutSignal } from './connection';
 import { tr } from './i18n';
 
-const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
+/** A phone on a bad signal can wait for minutes: give up after this and say so. */
+const TIMEOUT_MS = 30_000;
 
 export class DbError extends Error {
     code: string | null;
     details: string | null;
-    constructor(message: string, code: string | null = null, details: string | null = null) {
+    /** HTTP status, or null when there was no answer */
+    status: number | null;
+    constructor(message: string, code: string | null = null, details: string | null = null, status: number | null = null) {
         super(message);
+        this.status = status;
         this.name = 'DbError';
         this.code = code;
         this.details = details;
@@ -24,6 +29,31 @@ export class DbError extends Error {
 /** Error code the API returns when .single() finds zero or several rows. */
 export const NOT_SINGLE_ROW = 'PGRST116';
 
+const NO_CONNECTION = 'no_connection';
+
+/** The server could not be reached (nothing is known to be saved), as opposed to refusing the request. */
+export function isConnectionError(err: unknown): boolean {
+    return err instanceof DbError && err.code === NO_CONNECTION;
+}
+
+/** fetch() for JSON calls: throws a "no connection" DbError when no answer came from the API. */
+async function send(path: string, init: RequestInit, timeoutMs = TIMEOUT_MS): Promise<{ res: Response; json: any }> {
+    try {
+        const res = await fetch(`${API_BASE}${path}`, { ...init, credentials: 'include', signal: timeoutSignal(timeoutMs) });
+        // 502-504 and 52x come from the proxies in front of the API when it is down
+        if ((res.status >= 502 && res.status <= 504) || res.status >= 520) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json().catch(err => {
+            if (err instanceof SyntaxError) return null;
+            throw err; // the connection dropped halfway
+        });
+        reportSuccess();
+        return { res, json };
+    } catch {
+        reportFailure();
+        throw new DbError(tr('No connection to the server. Check your network and try again.'), NO_CONNECTION);
+    }
+}
+
 export interface DbResult<T = any> {
     data: T;
     error: DbError | null;
@@ -31,25 +61,23 @@ export interface DbResult<T = any> {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-async function request<T>(method: Method, path: string, body?: unknown): Promise<DbResult<T>> {
+async function request<T>(method: Method, path: string, body?: unknown, timeoutMs?: number): Promise<DbResult<T>> {
     try {
         const hasBody = method === 'POST' || method === 'PUT' || method === 'PATCH';
-        const res = await fetch(`${API_BASE}${path}`, {
+        const { res, json } = await send(path, {
             method,
-            credentials: 'include',
             headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
             body: hasBody ? JSON.stringify(body ?? {}) : undefined,
-        });
-        const json = await res.json().catch(() => null);
+        }, timeoutMs);
         if (!res.ok) {
             return {
                 data: null as T,
-                error: new DbError(tr(json?.message || res.statusText), json?.code ?? null, json?.details ?? null),
+                error: new DbError(tr(json?.message || res.statusText), json?.code ?? null, json?.details ?? null, res.status),
             };
         }
         return { data: (json?.data ?? null) as T, error: null };
     } catch (err) {
-        return { data: null as T, error: new DbError(tr((err as Error).message || 'Network error')) };
+        return { data: null as T, error: err instanceof DbError ? err : new DbError((err as Error).message) };
     }
 }
 
@@ -60,8 +88,8 @@ function post<T>(path: string, body: unknown): Promise<DbResult<T>> {
 /** Plain JSON calls to API routes that are not table queries (e.g. team members). */
 export const api = {
     get: <T = unknown>(path: string) => request<T>('GET', path),
-    post: <T = unknown>(path: string, body?: unknown) => request<T>('POST', path, body),
-    put: <T = unknown>(path: string, body?: unknown) => request<T>('PUT', path, body),
+    post: <T = unknown>(path: string, body?: unknown, timeoutMs?: number) => request<T>('POST', path, body, timeoutMs),
+    put: <T = unknown>(path: string, body?: unknown, timeoutMs?: number) => request<T>('PUT', path, body, timeoutMs),
     patch: <T = unknown>(path: string, body?: unknown) => request<T>('PATCH', path, body),
     delete: <T = unknown>(path: string) => request<T>('DELETE', path),
 };
@@ -183,17 +211,15 @@ function notify(event: AuthEvent) {
 
 async function authCall(path: string, body?: unknown): Promise<{ user: AppUser | null; error: DbError | null }> {
     try {
-        const res = await fetch(`${API_BASE}${path}`, {
+        const { res, json } = await send(path, {
             method: body === undefined ? 'GET' : 'POST',
-            credentials: 'include',
             headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
             body: body === undefined ? undefined : JSON.stringify(body),
         });
-        const json = await res.json().catch(() => null);
-        if (!res.ok) return { user: null, error: new DbError(tr(json?.message || res.statusText), json?.code ?? null) };
+        if (!res.ok) return { user: null, error: new DbError(tr(json?.message || res.statusText), json?.code ?? null, null, res.status) };
         return { user: json?.user ?? null, error: null };
     } catch (err) {
-        return { user: null, error: new DbError(tr((err as Error).message || 'Network error')) };
+        return { user: null, error: err instanceof DbError ? err : new DbError((err as Error).message) };
     }
 }
 
@@ -244,6 +270,8 @@ const auth = {
     },
     async signOut() {
         const { error } = await authCall('/api/auth/logout', {});
+        // The session cookie is still there: saying "signed out" would be wrong
+        if (isConnectionError(error)) return { error };
         currentUser = null;
         notify('SIGNED_OUT');
         return { error };

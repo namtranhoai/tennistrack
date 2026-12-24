@@ -316,6 +316,19 @@ async function run() {
         assert.equal(h.json.data.length, 2, 'rated right away');
         assert.equal((await session().call('POST', '/api/matches', { match, players })).status, 401);
     });
+    await check('a match sent twice with the same client_id is saved once', async () => {
+        const match = { team_id: teamId, match_date: '2026-12-02', status: 'completed', client_id: crypto.randomUUID() };
+        const send = who => who.call('POST', '/api/matches', { match, players: [], sets: [{ set: { set_number: 1, games_side_a: 6, games_side_b: 1 } }] });
+        const ids = [...await Promise.all([send(A), send(A)]), await send(A)].map(r => r.json.data?.match_id);
+        assert.ok(ids[0]);
+        assert.deepEqual(ids, [ids[0], ids[0], ids[0]]);
+        const other = await send(B);
+        assert.notEqual(other.json.data.match_id, ids[0], "never someone else's match");
+        const sets = await A.q({ table: 'sets', action: 'select', select: 'set_id', filters: [{ column: 'match_id', op: 'eq', value: ids[0] }] });
+        assert.equal(sets.json.data.length, 1);
+        assert.equal((await A.call('POST', '/api/matches', { match: { ...match, client_id: 'x' } })).status, 400);
+        await A.q({ table: 'matches', action: 'delete', filters: [{ column: 'match_id', op: 'in', value: [ids[0], other.json.data.match_id] }] });
+    });
     await check('members change their own matches only, and delete none', async () => {
         const of = id => [{ column: 'match_id', op: 'eq', value: id }];
         const edit = (who, id, notes) => who.q({ table: 'matches', action: 'update', values: { notes }, filters: of(id), returning: true });

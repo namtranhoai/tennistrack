@@ -1,4 +1,5 @@
 import type { Tables } from './db';
+import type { SetPlayerStatsRows } from '../lib/spInputHelpers';
 
 // Quick KPI levels
 export type ServeQuality = 'poor' | 'fair' | 'good' | 'excellent';
@@ -109,9 +110,6 @@ export interface SPInputState {
     quickKPIs: QuickKPIs;
     eventCounters: EventCounters;
     detailedStats: DetailedStats;
-    isLoading: boolean;
-    isSaving: boolean;
-    lastSaved: Date | null;
 }
 
 // Match with players for live tracking
@@ -137,4 +135,13 @@ export type SetWithStatus = Tables<'sets'> & {
 export type LiveMatchDetails = Tables<'matches'> & {
     match_players: MatchPlayer[];
     sets: SetWithStatus[];
+};
+
+/** The live match as loaded: its sets come with the stats of every player */
+export type LiveMatchWithStats = Omit<LiveMatchDetails, 'sets'> & {
+    sets: (Tables<'sets'> & {
+        set_player_tech_stats?: SetPlayerStatsRows['tech'][];
+        set_player_tactical_stats?: SetPlayerStatsRows['tactical'][];
+        set_player_physical_mental_stats?: SetPlayerStatsRows['physicalMental'][];
+    })[];
 };

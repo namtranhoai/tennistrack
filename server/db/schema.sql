@@ -204,6 +204,9 @@ create table if not exists matches (
 );
 -- Who entered the match: members can only change their own (server/src/policies.ts)
 alter table matches add column if not exists created_by uuid references app_users(id) on delete set null;
+-- Set by a phone that saved the result while offline, so sending it twice adds it once (server/src/matches.ts)
+alter table matches add column if not exists client_id uuid;
+create unique index if not exists matches_client_id_idx on matches (created_by, client_id);
 create index if not exists matches_team_idx on matches (team_id, match_date desc);
 create index if not exists matches_tournament_idx on matches (tournament_id, match_no);
 

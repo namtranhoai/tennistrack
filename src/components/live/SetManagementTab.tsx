@@ -1,7 +1,7 @@
 import { dateLocale, tr } from '@/lib/i18n';
-import { useEffect, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { db } from '../../lib/db';
+import { useState } from 'react';
+import { enqueue } from '../../lib/outbox';
+import type { TablesUpdate } from '../../types/db';
 import { LiveMatchDetails, SetWithStatus } from '../../types/live';
 import SetSelector from './SetSelector';
 
@@ -47,97 +47,29 @@ export default function SetManagementTab({ match, selectedSetId, onSelectSet }: 
 }
 
 function SetEditor({ matchId, selectedSet }: { matchId: number; selectedSet: SetWithStatus }) {
-    const queryClient = useQueryClient();
-    const [gamesA, setGamesA] = useState(selectedSet.games_side_a || 0);
-    const [gamesB, setGamesB] = useState(selectedSet.games_side_b || 0);
+    const gamesA = selectedSet.games_side_a || 0;
+    const gamesB = selectedSet.games_side_b || 0;
     const [tiebreakPlayed, setTiebreakPlayed] = useState(selectedSet.tiebreak_played || false);
     const [tiebreakScore, setTiebreakScore] = useState(selectedSet.tiebreak_score || '');
 
-    // Update games score. Only the side that was tapped is written.
-    const updateGamesMutation = useMutation({
-        mutationFn: async (games: { games_side_a: number } | { games_side_b: number }) => {
-            const { error } = await db.from('sets').update(games).eq('set_id', selectedSet.set_id);
-            if (error) throw error;
-        },
-        onSettled: () => {
-            queryClient.invalidateQueries({ queryKey: ['liveMatch', matchId] });
-        },
-        onError: () => {
-            setGamesA(selectedSet.games_side_a || 0);
-            setGamesB(selectedSet.games_side_b || 0);
-        },
-    });
-
-    // Show a score entered on another device, unless a tap here is still being saved
-    const isSavingGames = updateGamesMutation.isPending;
-    useEffect(() => {
-        if (isSavingGames) return;
-        setGamesA(selectedSet.games_side_a || 0);
-        setGamesB(selectedSet.games_side_b || 0);
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the saved score changes
-    }, [selectedSet.games_side_a, selectedSet.games_side_b]);
-
-    // Complete set
-    const completeSetMutation = useMutation({
-        mutationFn: async () => {
-            const query = db
-                .from('sets')
-                .update({
-                    completed_at: new Date().toISOString(),
-                    games_side_a: gamesA,
-                    games_side_b: gamesB,
-                    tiebreak_played: tiebreakPlayed,
-                    tiebreak_score: tiebreakPlayed ? tiebreakScore : null,
-                })
-                .eq('set_id', selectedSet.set_id);
-
-            const { error } = await query;
-
-            if (error) throw error;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['liveMatch', matchId] });
-        },
-    });
-
-    // Start set
-    const startSetMutation = useMutation({
-        mutationFn: async () => {
-            const query = db
-                .from('sets')
-                .update({
-                    started_at: new Date().toISOString(),
-                })
-                .eq('set_id', selectedSet.set_id);
-
-            const { error } = await query;
-
-            if (error) throw error;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['liveMatch', matchId] });
-        },
-    });
+    // On this device at once (useLiveMatch shows it), then to the server. Only what was tapped is written.
+    const save = (values: TablesUpdate<'sets'>) =>
+        enqueue({ kind: 'set', matchId, setId: selectedSet.set_id, values }, tr('Set {n}', { n: selectedSet.set_number }), 300);
 
     const handleGamesChange = (side: 'A' | 'B', delta: number) => {
-        if (side === 'A') {
-            const newValue = Math.max(0, gamesA + delta);
-            setGamesA(newValue);
-            updateGamesMutation.mutate({ games_side_a: newValue });
-        } else {
-            const newValue = Math.max(0, gamesB + delta);
-            setGamesB(newValue);
-            updateGamesMutation.mutate({ games_side_b: newValue });
-        }
+        if (side === 'A') save({ games_side_a: Math.max(0, gamesA + delta) });
+        else save({ games_side_b: Math.max(0, gamesB + delta) });
     };
 
-    const handleCompleteSet = () => {
-        completeSetMutation.mutate();
-    };
+    const handleCompleteSet = () => save({
+        completed_at: new Date().toISOString(),
+        games_side_a: gamesA,
+        games_side_b: gamesB,
+        tiebreak_played: tiebreakPlayed,
+        tiebreak_score: tiebreakPlayed ? tiebreakScore : null,
+    });
 
-    const handleStartSet = () => {
-        startSetMutation.mutate();
-    };
+    const handleStartSet = () => save({ started_at: new Date().toISOString() });
 
     const isCompleted = selectedSet.completed_at != null;
     const isInProgress = selectedSet.started_at != null && !isCompleted;
@@ -243,20 +175,18 @@ function SetEditor({ matchId, selectedSet }: { matchId: number; selectedSet: Set
                 {isNotStarted && (
                     <button
                         onClick={handleStartSet}
-                        disabled={startSetMutation.isPending}
                         className="flex-1 bg-green-600 text-white px-4 sm:px-6 py-3 rounded-lg hover:bg-green-700 disabled:opacity-50 font-medium text-sm sm:text-base touch-manipulation transition-colors"
                     >
-                        {startSetMutation.isPending ? tr('Starting...') : tr('Start Set')}
+                        {tr('Start Set')}
                     </button>
                 )}
 
                 {isInProgress && (
                     <button
                         onClick={handleCompleteSet}
-                        disabled={completeSetMutation.isPending}
                         className="flex-1 bg-blue-600 text-white px-4 sm:px-6 py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50 font-medium text-sm sm:text-base touch-manipulation transition-colors"
                     >
-                        {completeSetMutation.isPending ? tr('Completing...') : tr('Complete Set')}
+                        {tr('Complete Set')}
                     </button>
                 )}
             </div>

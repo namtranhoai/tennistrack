@@ -93,7 +93,7 @@ export default function EventTapBar({
                     </div>
                 </div>
                 <p className="text-xs sm:text-sm text-gray-600 mt-3">
-                    {tr('Tap +/− to record events (auto-saves when switching players)')}
+                    {tr('Tap +/− to record events (saved automatically)')}
                 </p>
             </div>
 
