@@ -82,7 +82,9 @@ jobs:
       - run: npm ci
       - run: npm ci
         working-directory: server
-      - run: npx playwright install --with-deps chromium
+      # Playwright 1.57 never finishes unpacking the browser on Node 26
+      - run: npx --yes --package=node@22 -- node node_modules/@playwright/test/cli.js install --with-deps chromium
+        timeout-minutes: 5
       - run: npm test
         env:
           E2E_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tennistrack_test
