@@ -39,6 +39,7 @@ function useProfileMutation<V>(fn: (v: V) => Promise<unknown>) {
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['playerProfile'] });
             qc.invalidateQueries({ queryKey: ['myPlayer'] });
+            qc.invalidateQueries({ queryKey: ['sessions'] });
         },
     });
 }

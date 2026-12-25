@@ -16,6 +16,7 @@ import { mailEnabled, sendMail } from './mail.js';
 import { appUrl, prefsFor, TYPES, unsubscribeUrl, type NotificationType } from './notify.js';
 import { esc, frame } from './emailLayout.js';
 import { runJob, tournamentReminders } from './notifyEvents.js';
+import { sessionReminders } from './sessions.js';
 import { currentWindow, digestData, renderDigest, scheduleDigests, sendDueDigests, type Period } from './digest.js';
 
 const TICK_MS = Number(process.env.NOTIFY_TICK_MS || 30_000);
@@ -137,6 +138,7 @@ export async function tick(log: FastifyBaseLogger): Promise<boolean> {
         const steps: [string, () => Promise<unknown>][] = [
             ['jobs', () => runJobs(log)],
             ['reminders', () => tournamentReminders()],
+            ['session reminders', () => sessionReminders()],
             ['schedule summaries', () => scheduleDigests()],
             ['notification emails', () => sendNotificationEmails(log)],
             ['summary emails', () => sendDueDigests(40, log)],

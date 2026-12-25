@@ -44,6 +44,8 @@ const ENTITY_LABEL: Record<string, string> = {
     profiles: 'profile',
     team_elo_settings: 'Elo settings',
     rating_history: 'rating history',
+    session_series: 'weekly session',
+    club_sessions: 'club session',
 };
 
 const PAGE_LABEL: [RegExp, string][] = [
@@ -69,6 +71,7 @@ const PAGE_LABEL: [RegExp, string][] = [
     [/^\/dashboard\/tournaments\/\d+$/, 'Tournament'],
     [/^\/dashboard\/tournaments$/, 'Tournaments'],
     [/^\/dashboard\/live\/\d+$/, 'Live match'],
+    [/^\/dashboard\/sessions$/, 'Club sessions'],
     [/^\/dashboard\/live$/, 'Live tracking'],
     [/^\/dashboard\/compare$/, 'Compare players'],
     [/^\/dashboard\/team\/admin$/, 'Team admin'],
@@ -177,6 +180,12 @@ function describe(e: ActivityEvent): string {
             return `Published the results of tournament${ref}`;
         case 'results.unpublish':
             return `Took back the results of tournament${ref}`;
+        case 'session.rsvp':
+            return `Answered for club session${ref}`;
+        case 'session.cancel':
+            return `Cancelled club session${ref}`;
+        case 'session.reopen':
+            return `Reopened club session${ref}`;
         case 'rating.recalculate':
             return 'Recalculated ratings';
         case 'create':

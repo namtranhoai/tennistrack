@@ -1,6 +1,6 @@
 import { dateLocale, tr } from '@/lib/i18n';
 import { Link } from 'react-router-dom';
-import { Bell, CalendarClock, ClipboardCheck, ClipboardList, MapPin, Medal, MessageCircleWarning, Swords, Trophy, UserPlus, Users } from 'lucide-react';
+import { Bell, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, MapPin, Medal, MessageCircleWarning, Swords, Trophy, UserPlus, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { AppNotification, NotificationType } from '@/services/notificationService';
 
@@ -14,6 +14,9 @@ const ICONS: Partial<Record<NotificationType, typeof Bell>> = {
     tournament_status: ClipboardCheck,
     match_called: MapPin,
     tournament_results: Trophy,
+    session_ask: CalendarDays,
+    session_soon: CalendarClock,
+    session_change: CalendarDays,
     team_joined: Users,
     join_request: UserPlus,
 };
