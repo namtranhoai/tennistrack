@@ -71,7 +71,7 @@ A comprehensive React application for tracking tennis match statistics, player p
 
 ## 📋 Prerequisites
 
-- Node.js (v20 or later)
+- Node.js 26 (the version in `.nvmrc`; 22 or later works)
 - PostgreSQL 13+ with `server/db/schema.sql` applied
 - Modern web browser
 
