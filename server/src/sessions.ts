@@ -8,7 +8,8 @@
  *   DELETE /api/session-series/:id             stop it; past sessions stay (admins)
  *   POST   /api/sessions/:id/cancel            { cancelled, reason? } one date only (admins)
  *   PUT    /api/sessions/:id/rsvp              { status: 'going' | 'not_going' | null, player_id? }
- *   PUT    /api/sessions/:id/attendance        { player_ids, present } from the day itself on (admins)
+ *   PUT    /api/sessions/:id/attendance        { player_ids, present } from the day itself on (admins);
+ *                                              everyone for themselves, on the day only
  *   POST   /api/sessions/:id/rounds            make the pairs of the next round, or the last one again; from the day itself on (admins)
  *   DELETE /api/sessions/:id/rounds/:no        remove the last round (admins)
  *   POST   /api/sessions/:id/rounds/:no/swap   { player_ids: [x, y] } two people change places (admins)
@@ -64,6 +65,7 @@ interface SessionRow {
     started: boolean;
     /** The day has come: attendance can be taken */
     check_in: boolean;
+    today: boolean;
 }
 
 // ---------------------------------------------------------------------
@@ -90,7 +92,8 @@ export async function ensureSessions(teamId: string | null, db: Db = pool): Prom
 const SESSION_COLUMNS = `c.id::float8 as id, c.team_id, to_char(c.session_date, 'YYYY-MM-DD') as session_date, c.title,
     to_char(c.start_time, 'HH24:MI') as start_time, to_char(c.end_time, 'HH24:MI') as end_time, c.location, c.capacity,
     c.cancelled_at is not null as cancelled, c.session_date + c.start_time <= ${localNow(1)} as started,
-    c.session_date <= ${localNow(1)}::date as check_in`;
+    c.session_date <= ${localNow(1)}::date as check_in,
+    c.session_date = ${localNow(1)}::date as today`;
 
 /** Who has a spot in each session, in the order they signed up. */
 async function playersIn(db: Db, sessionIds: number[]): Promise<Map<number, Set<number>>> {
@@ -500,16 +503,23 @@ export async function registerSessionRoutes(app: FastifyInstance) {
         return { data: { id } };
     });
 
-    /** For attendance and pairs: an admin, and a session that is held. */
-    async function changeSession(request: FastifyRequest, action: string, work: (client: PoolClient, session: SessionRow) => Promise<Record<string, unknown>>) {
+    /**
+     * For attendance and pairs: a session that is held, and an admin. With `forSelf`
+     * also others in the team: `work` then gets the player they are, and must
+     * refuse everything else.
+     */
+    async function changeSession(request: FastifyRequest, action: string, work: (client: PoolClient, session: SessionRow, self: { playerId: number | null } | null) => Promise<Record<string, unknown>>, forSelf = false) {
         const userId = await requireUser(request);
         const id = idParam(request.params);
         const { rows: found } = await pool.query('select team_id from club_sessions where id = $1', [id]);
-        const teamId = await requireAdmin(found[0]?.team_id, userId, 'Only team admins can take attendance and make pairs');
+        const rights = forSelf && found[0] ? await rightsIn(found[0].team_id, userId) : null;
+        const onlySelf = !!rights?.member && !rights.admin;
+        const teamId: string = onlySelf ? found[0].team_id : await requireAdmin(found[0]?.team_id, userId, 'Only team admins can take attendance and make pairs');
+        const { rows: own } = onlySelf ? await pool.query('select player_id::float8 as player_id from players where team_id = $1 and user_id = $2', [teamId, userId]) : { rows: [] };
         const details = await inTransaction(async client => {
             const session = await lockSession(client, id);
             if (session.cancelled) throw new ApiError(409, 'This session is cancelled', 'conflict');
-            return work(client, session);
+            return work(client, session, onlySelf ? { playerId: own[0]?.player_id ?? null } : null);
         });
         void logActivity(request, { userId, action, entity: 'club_sessions', entityId: String(id), teamId, details });
         return { data: { id } };
@@ -524,11 +534,16 @@ export async function registerSessionRoutes(app: FastifyInstance) {
         return ids;
     }
 
-    app.put('/api/sessions/:id/attendance', request => changeSession(request, 'session.attendance', async (client, session) => {
+    app.put('/api/sessions/:id/attendance', request => changeSession(request, 'session.attendance', async (client, session, self) => {
         const { present } = (request.body ?? {}) as { present?: unknown };
         if (typeof present !== 'boolean') throw new ApiError(400, 'present must be true or false');
         if (!session.check_in) throw new ApiError(409, 'Attendance can be taken from the day of the session on', 'conflict');
         const ids = await readPlayers(client, session.team_id, request.body);
+        if (self) {
+            if (self.playerId === null) throw new ApiError(409, 'Choose which player you are first (My Profile)', 'no_player');
+            if (ids.length !== 1 || ids[0] !== self.playerId) throw new ApiError(403, 'You can only mark yourself as present', '42501');
+            if (!session.today) throw new ApiError(409, 'This session is over. Ask a team admin to correct the attendance.', 'conflict');
+        }
         if (present) {
             // Someone who did not sign up is added at the end of the line, so nobody loses a spot
             await client.query(
@@ -541,7 +556,7 @@ export async function registerSessionRoutes(app: FastifyInstance) {
             );
         } else await client.query('update session_rsvps set checked_in_at = null where session_id = $1 and player_id = any($2::bigint[])', [session.id, ids]);
         return { present, player_ids: ids };
-    }));
+    }, true));
 
     app.post('/api/sessions/:id/rounds', request => changeSession(request, 'session.pairs', async (client, session) => {
         const round = readRoundRequest(request.body);

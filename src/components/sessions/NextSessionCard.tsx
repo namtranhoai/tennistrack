@@ -3,10 +3,15 @@ import { Link } from 'react-router-dom';
 import { useSessions } from '@/hooks/useSessions';
 import { SessionCard } from './SessionCard';
 
-/** The next club session, to answer in one tap. Hidden while there is none. */
+/**
+ * The next club session, to answer in one tap. Hidden while there is none. One that has
+ * started stays for people who signed up and have not said yet that they are there.
+ */
 export function NextSessionCard() {
     const { data } = useSessions();
-    const next = data?.sessions.find(s => !s.started);
+    const me = data?.me?.player_id;
+    const next = data?.sessions.find(s => !s.started
+        || (!s.cancelled && me !== undefined && !s.present.includes(me) && [...s.going, ...s.waiting].some(p => p.player_id === me)));
     if (!next) return null;
     return (
         <section aria-labelledby="next-session-heading" className="space-y-2">

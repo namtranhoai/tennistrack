@@ -81,7 +81,7 @@ test.describe('Club sessions', () => {
         await context.close();
     });
 
-    test('on the day an admin takes attendance, makes pairs and enters a result', async ({ page: admin }) => {
+    test('on the day an admin takes attendance, makes pairs and enters a result', async ({ page: admin, browser }) => {
         const api = admin.request;
         const ok = async (res: { ok(): boolean; json(): Promise<any> }) => {
             const json = await res.json();
@@ -105,8 +105,32 @@ test.describe('Club sessions', () => {
         const session = sessions.find((s: any) => s.series_id === series.id);
         for (const p of players.slice(0, 4)) await ok(await api.put(`/api/sessions/${session.id}/rsvp`, { data: { status: 'going', player_id: p.player_id } }));
 
+        // A member says on their phone that they are there; the admin's list follows
+        const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, viewport: { width: 390, height: 844 } });
+        const member = await context.newPage();
+        const account = await member.request.post('/api/auth/signup', { data: { email: `here-${stamp}@tennistrack.test`, password: 'secret123', full_name: 'Here Member' } });
+        const { user: memberUser } = await account.json();
+        const request = await ok(await member.request.post('/api/query', {
+            data: { table: 'team_members', action: 'insert', values: { team_id: teamId, user_id: memberUser.id, role: 'member', status: 'pending' }, returning: true, single: 'one' },
+        }));
+        await ok(await api.patch(`/api/teams/${teamId}/members/${request.id}`, { data: { status: 'approved' } }));
+        await ok(await member.request.post(`/api/players/${players[0].player_id}/claim`));
+        await member.goto('/dashboard');
+        const own = member.getByRole('article', { name: `${title} ${today}` });
+        await own.getByRole('button', { name: 'I\'m here' }).click();
+        await expect(own.getByText('You are marked as present.')).toBeVisible();
+        await member.goto('/dashboard/sessions');
+        await expect(own.getByText('You are marked as present.')).toBeVisible();
+        await expect(own.getByRole('heading', { name: 'Attendance' })).toHaveCount(0);
+
         await admin.goto('/dashboard/sessions');
         const card = admin.getByRole('article', { name: `${title} ${today}` });
+        await expect(card.getByText('1 of 4 present')).toBeVisible();
+        await expect(card.getByRole('button', { name: names[0] })).toHaveAttribute('aria-pressed', 'true');
+        await own.getByRole('button', { name: 'Undo' }).click();
+        await expect(own.getByRole('button', { name: 'I\'m here' })).toBeVisible();
+        await context.close();
+        await admin.reload();
         await expect(admin.getByRole('article', { name: new RegExp(title) }).nth(1).getByText('Attendance')).toHaveCount(0);
         await expect(card.getByText('Nobody is marked present yet, so from the 4 people with a spot.')).toBeVisible();
         await card.getByRole('button', { name: names[0] }).click();

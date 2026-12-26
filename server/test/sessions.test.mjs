@@ -238,7 +238,18 @@ async function run(db) {
         assert.equal((await mark(A, [pB])).status, 409);
         assert.equal((await A.call('POST', `/api/sessions/${id}/rounds`, { round_no: 1, courts: 1, format: 'doubles', mode: 'balanced' })).status, 409);
         await db.query('update club_sessions set session_date = $2 where id = $1', [id, day(0)]);
-        assert.equal((await mark(B, [pB])).status, 403);
+        // Everyone for themselves, viewers included
+        for (const [s, p] of [[B, pB], [V, pV]]) {
+            assert.equal((await mark(s, [p])).status, 200);
+            assert.ok((await list()).sessions[0].present.includes(p));
+            assert.equal((await mark(s, [p], false)).status, 200);
+            assert.ok(!(await list()).sessions[0].present.includes(p));
+        }
+        assert.equal((await mark(B, [pV])).status, 403);
+        assert.equal((await mark(B, [pB, pV])).status, 403);
+        await db.query('update players set user_id = null where player_id = $1', [pV]);
+        assert.equal((await mark(V, [pV])).json.code, 'no_player');
+        await db.query('update players set user_id = (select user_id from team_members where team_id = $1 and role = $2) where player_id = $3', [team, 'viewer', pV]);
         assert.equal((await mark(X, [pB])).status, 404);
         for (const bad of [[], [pB, pB], ['1'], 'x']) assert.equal((await mark(A, bad)).status, 400);
         assert.equal((await mark(A, [999999])).status, 404);
@@ -321,6 +332,7 @@ async function run(db) {
         const { sessions } = (await B.call('GET', `/api/teams/${team}/sessions?past=1`)).json.data;
         assert.deepEqual([sessions.map(s => s.id), sessions[0].present.length, sessions[0].rounds.length], [[id], 6, 1]);
         assert.equal((await A.call('PUT', `/api/sessions/${id}/attendance`, { player_ids: [pA], present: false })).status, 200);
+        assert.equal((await B.call('PUT', `/api/sessions/${id}/attendance`, { player_ids: [pB], present: false })).status, 409, 'only admins correct a past day');
         assert.equal((await X.call('GET', `/api/teams/${team}/sessions?past=1`)).status, 404);
     });
 

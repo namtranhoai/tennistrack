@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ChevronDown, Clock, MapPin, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useAnswerSession, useCancelSession, type Answer, type ClubSession, type SessionPerson } from '@/hooks/useSessions';
+import { useAnswerSession, useCancelSession, useMarkPresent, type Answer, type ClubSession, type SessionPerson } from '@/hooks/useSessions';
 import { usePlayers } from '@/hooks/usePlayers';
 import { cn, parseLocalDate } from '@/lib/utils';
 import { Attendance } from './Attendance';
@@ -61,6 +61,29 @@ function MyAnswer({ session, me }: { session: ClubSession; me: SessionPerson | n
             </div>
             {status && <p role="status" className="text-sm font-medium">{status}</p>}
             {answer.isError && <p role="alert" className="text-sm text-red-600">{answer.error.message}</p>}
+        </div>
+    );
+}
+
+/** On the day: people say themselves that they are there. */
+function CheckIn({ session, me }: { session: ClubSession; me: SessionPerson | null }) {
+    const mark = useMarkPresent();
+    if (!me || !session.check_in || session.cancelled) return null;
+    const here = session.present.includes(me.player_id);
+    const set = (present: boolean) => mark.mutate({ id: session.id, playerIds: [me.player_id], present });
+    return (
+        <div className="space-y-2">
+            {here ? (
+                <p role="status" className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-lg bg-[#a3cf08]/15 px-3 text-sm font-medium">
+                    <span className="inline-flex items-center gap-1.5"><Check className="h-4 w-4" /> {tr('You are marked as present.')}</span>
+                    <button type="button" disabled={mark.isPending} onClick={() => set(false)} className="min-h-9 font-normal underline underline-offset-4">{tr('Undo')}</button>
+                </p>
+            ) : (
+                <Button type="button" className="h-11 w-full gap-1.5 sm:w-auto sm:px-6" disabled={mark.isPending} onClick={() => set(true)}>
+                    <MapPin className="h-4 w-4" /> {tr('I\'m here')}
+                </Button>
+            )}
+            {mark.isError && <p role="alert" className="text-sm text-red-600">{mark.error.message}</p>}
         </div>
     );
 }
@@ -173,6 +196,7 @@ export function SessionCard({ session: s, me, isAdmin = false, showPeople = true
             </div>
             {s.notes && !s.cancelled && <p className="whitespace-pre-line text-sm">{s.notes}</p>}
             {!past && <MyAnswer session={s} me={me} />}
+            {!past && <CheckIn session={s} me={me} />}
             {showPeople && (isAdmin || s.going.length + s.not_going.length > 0) && (
                 <>
                     <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="inline-flex min-h-9 items-center gap-1 text-sm font-medium text-[#132d24]">
