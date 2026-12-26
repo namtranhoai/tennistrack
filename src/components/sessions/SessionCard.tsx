@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { useAnswerSession, useCancelSession, type Answer, type ClubSession, type SessionPerson } from '@/hooks/useSessions';
 import { usePlayers } from '@/hooks/usePlayers';
 import { cn, parseLocalDate } from '@/lib/utils';
+import { Attendance } from './Attendance';
+import { Rounds } from './Rounds';
 
 function DateBlock({ date }: { date: string }) {
     const d = parseLocalDate(date);
@@ -137,14 +139,22 @@ function AdminTools({ session }: { session: ClubSession }) {
     );
 }
 
-export function SessionCard({ session: s, me, isAdmin = false, showPeople = true }: { session: ClubSession; me: SessionPerson | null; isAdmin?: boolean; showPeople?: boolean }) {
+/** `past`: attendance and pairs are behind the button too. */
+export function SessionCard({ session: s, me, isAdmin = false, showPeople = true, past = false }: { session: ClubSession; me: SessionPerson | null; isAdmin?: boolean; showPeople?: boolean; past?: boolean }) {
     const [open, setOpen] = useState(false);
     const answer = useAnswerSession();
     const remove = isAdmin && !s.cancelled ? (p: SessionPerson) => answer.mutate({ id: s.id, status: null, playerId: p.player_id }) : undefined;
-    const count = [
+    const count = past && s.present.length > 0 ? tr('{n} came', { n: s.present.length }) : [
         s.capacity === null ? tr('{n} coming', { n: s.going.length }) : tr('{n} of {capacity} spots taken', { n: s.going.length, capacity: s.capacity }),
         s.waiting.length > 0 && tr('{n} waiting', { n: s.waiting.length }),
     ].filter(Boolean).join(' · ');
+
+    const play = !s.cancelled && (
+        <>
+            {isAdmin && s.check_in && <Attendance session={s} />}
+            <Rounds session={s} me={me} canManage={isAdmin && s.check_in} />
+        </>
+    );
 
     return (
         <article aria-label={`${s.title} ${s.session_date}`} className={cn('space-y-3 rounded-xl border bg-white p-4 shadow-sm', s.cancelled && 'bg-gray-50')}>
@@ -162,11 +172,11 @@ export function SessionCard({ session: s, me, isAdmin = false, showPeople = true
                 </div>
             </div>
             {s.notes && !s.cancelled && <p className="whitespace-pre-line text-sm">{s.notes}</p>}
-            <MyAnswer session={s} me={me} />
+            {!past && <MyAnswer session={s} me={me} />}
             {showPeople && (isAdmin || s.going.length + s.not_going.length > 0) && (
                 <>
                     <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="inline-flex min-h-9 items-center gap-1 text-sm font-medium text-[#132d24]">
-                        {isAdmin ? tr('People and settings') : tr('Who is coming')} <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
+                        {past ? tr('Details') : isAdmin ? tr('People and settings') : tr('Who is coming')} <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
                     </button>
                     {open && (
                         <div className="space-y-3">
@@ -174,11 +184,13 @@ export function SessionCard({ session: s, me, isAdmin = false, showPeople = true
                             <People title={tr('Waiting list ({n})', { n: s.waiting.length })} people={s.waiting} onRemove={remove} disabled={answer.isPending} />
                             <People title={tr('Not coming ({n})', { n: s.not_going.length })} people={s.not_going} />
                             {answer.isError && <p role="alert" className="text-sm text-red-600">{answer.error.message}</p>}
-                            {isAdmin && <AdminTools session={s} />}
+                            {isAdmin && !past && <AdminTools session={s} />}
+                            {past && play}
                         </div>
                     )}
                 </>
             )}
+            {showPeople && !past && play}
         </article>
     );
 }

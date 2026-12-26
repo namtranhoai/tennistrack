@@ -1,6 +1,6 @@
 import { tr } from '@/lib/i18n';
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Zap, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -50,8 +50,17 @@ function parseScore(score: string): { sets: ParsedSet[]; error: string | null } 
     return { sets, error: null };
 }
 
+/** Team players given in the address ("12,15"), filled up with empty slots. */
+const slotsFrom = (ids: string | null): Slot[] => {
+    const filled = (ids ?? '').split(',').filter(id => /^\d+$/.test(id)).slice(0, 2).map(playerId => ({ playerId, guestName: '' }));
+    return [...filled, emptySlot(), emptySlot()].slice(0, 2);
+};
+
+/** ?a=1,2&b=3,4&date=…&venue=… fills in a game of a club session; saving goes back there. */
 export default function QuickResultPage() {
     const navigate = useNavigate();
+    const [given] = useSearchParams();
+    const fromSession = given.has('a') && given.has('b');
     const teamId = useTeamId();
     const { data: players } = usePlayers();
     const { data: rules } = useEloRules();
@@ -63,13 +72,13 @@ export default function QuickResultPage() {
         enabled: !!teamId,
     });
 
-    const [format, setFormat] = useState<Format>('singles');
-    const [sideA, setSideA] = useState<Slot[]>([emptySlot(), emptySlot()]);
-    const [sideB, setSideB] = useState<Slot[]>([emptySlot(), emptySlot()]);
+    const [format, setFormat] = useState<Format>(given.get('a')?.includes(',') ? 'doubles' : 'singles');
+    const [sideA, setSideA] = useState<Slot[]>(() => slotsFrom(given.get('a')));
+    const [sideB, setSideB] = useState<Slot[]>(() => slotsFrom(given.get('b')));
     const [winner, setWinner] = useState<Side | null>(null);
     const [score, setScore] = useState('');
-    const [date, setDate] = useState(toISODate(new Date()));
-    const [venue, setVenue] = useState('');
+    const [date, setDate] = useState(given.get('date') || toISODate(new Date()));
+    const [venue, setVenue] = useState(given.get('venue') ?? '');
     const [surface, setSurface] = useState('hard');
     const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -189,11 +198,11 @@ export default function QuickResultPage() {
         const keepOnDevice = () => {
             const body = { ...result, match: { ...result.match, team_id: teamId } };
             enqueue({ kind: 'newMatch', clientId, body }, `${sideName('A')} – ${sideName('B')}`);
-            navigate('/dashboard/matches');
+            navigate(fromSession ? '/dashboard/sessions' : '/dashboard/matches');
         };
         if (!isReachable()) return keepOnDevice();
         createMatch.mutate(result, {
-            onSuccess: () => navigate('/dashboard/rankings'),
+            onSuccess: () => navigate(fromSession ? '/dashboard/sessions' : '/dashboard/rankings'),
             onError: err => {
                 if (isConnectionError(err)) keepOnDevice();
                 else setSubmitError(err.message || tr('Failed to save the result'));

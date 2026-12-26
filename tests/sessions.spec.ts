@@ -3,6 +3,8 @@ import { EXTERNAL_BASE_URL } from './setup/env';
 
 test.describe('Club sessions', () => {
     test.skip(!!EXTERNAL_BASE_URL, 'creates accounts; local test database only');
+    // One after the other: both plan sessions for the same team, and the dashboard shows the first
+    test.describe.configure({ mode: 'default' });
 
     test('an admin plans a weekly session; a member signs up, waits for a spot and sees a cancelled date', async ({ page: admin, browser }) => {
         const api = admin.request;
@@ -77,5 +79,73 @@ test.describe('Club sessions', () => {
         await admin.getByRole('button', { name: `Stop ${title}` }).click();
         await expect(admin.getByRole('article', { name: new RegExp(title) })).toHaveCount(0);
         await context.close();
+    });
+
+    test('on the day an admin takes attendance, makes pairs and enters a result', async ({ page: admin }) => {
+        const api = admin.request;
+        const ok = async (res: { ok(): boolean; json(): Promise<any> }) => {
+            const json = await res.json();
+            expect(res.ok(), JSON.stringify(json)).toBe(true);
+            return json.data;
+        };
+        const { user } = await (await api.get('/api/auth/me')).json();
+        const [{ team_id: teamId }] = await ok(await api.post('/api/query', { data: { table: 'team_members', action: 'select', select: 'team_id', filters: [{ column: 'user_id', op: 'eq', value: user.id }] } }));
+        const stamp = Date.now() % 100000;
+        const title = `Pairs night ${stamp}`;
+        const names = ['Ann', 'Ben', 'Cat', 'Dov', 'Eli'].map(n => `${n} ${stamp}`);
+        const players = await ok(await api.post('/api/query', { data: { table: 'players', action: 'insert', returning: true, values: names.map(full_name => ({ full_name, team_id: teamId })) } }));
+
+        // Today where the club is (the API's time zone), until just before midnight
+        const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Regina' }).format(new Date());
+        const weekday = new Date(`${today}T00:00:00Z`).getUTCDay() || 7;
+        const series = await ok(await api.post(`/api/teams/${teamId}/session-series`, {
+            data: { title, weekday, start_time: '23:58', end_time: '23:59', location: 'Court Club', capacity: null, notes: null, starts_on: today, ends_on: null },
+        }));
+        const { sessions } = await ok(await api.get(`/api/teams/${teamId}/sessions`));
+        const session = sessions.find((s: any) => s.series_id === series.id);
+        for (const p of players.slice(0, 4)) await ok(await api.put(`/api/sessions/${session.id}/rsvp`, { data: { status: 'going', player_id: p.player_id } }));
+
+        await admin.goto('/dashboard/sessions');
+        const card = admin.getByRole('article', { name: `${title} ${today}` });
+        await expect(admin.getByRole('article', { name: new RegExp(title) }).nth(1).getByText('Attendance')).toHaveCount(0);
+        await expect(card.getByText('Nobody is marked present yet, so from the 4 people with a spot.')).toBeVisible();
+        await card.getByRole('button', { name: names[0] }).click();
+        await expect(card.getByRole('button', { name: names[0] })).toHaveAttribute('aria-pressed', 'true');
+        await card.getByRole('button', { name: 'Everyone is here' }).click();
+        await expect(card.getByText('4 of 4 present')).toBeVisible();
+        await card.getByLabel('Came without signing up').selectOption({ label: names[4] });
+        await expect(card.getByText('5 of 5 present')).toBeVisible();
+
+        await card.getByLabel('Courts').fill('1');
+        await card.getByRole('button', { name: 'Make round 1' }).click();
+        const round = card.getByRole('region', { name: 'Round 1' });
+        await expect(round.getByText('Resting:')).toBeVisible();
+
+        // The person resting takes someone's place
+        const people = round.getByRole('button', { name: new RegExp(`${stamp}$`) });
+        await expect(people).toHaveCount(5);
+        const before = await people.allTextContents();
+        await people.nth(4).click();
+        await expect(round.getByText('Now tap who to swap with.')).toBeVisible();
+        await people.nth(0).click();
+        await expect(people).toHaveText([before[4], before[1], before[2], before[3], before[0]]);
+
+        // The game opens filled in, and its result comes back to the round
+        await round.getByRole('link', { name: 'Enter result' }).click();
+        await expect(admin.getByRole('heading', { name: 'Quick Result' })).toBeVisible();
+        await admin.getByLabel(/^Score/).fill('6-4 6-2');
+        await admin.getByRole('button', { name: 'Save result' }).click();
+        await expect(admin).toHaveURL(/\/dashboard\/sessions$/);
+        await expect(round.getByRole('link', { name: '6-4 6-2' })).toBeVisible();
+        await expect(round.getByText('Won')).toHaveCount(1);
+        await expect(round.getByRole('button')).toHaveCount(0);
+
+        // Next round: who rested plays
+        await card.getByRole('button', { name: 'Make round 2' }).click();
+        const second = card.getByRole('region', { name: 'Round 2' });
+        await expect(second.getByRole('button', { name: before[0] })).toBeVisible();
+        await second.getByRole('button', { name: 'Remove round 2' }).click();
+        await expect(second).toHaveCount(0);
+        await ok(await api.delete(`/api/session-series/${series.id}`));
     });
 });

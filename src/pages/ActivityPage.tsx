@@ -186,6 +186,14 @@ function describe(e: ActivityEvent): string {
             return `Cancelled club session${ref}`;
         case 'session.reopen':
             return `Reopened club session${ref}`;
+        case 'session.attendance':
+            return `Took attendance for club session${ref}`;
+        case 'session.pairs':
+            return `Made pairs for club session${ref}`;
+        case 'session.pairs_delete':
+            return `Removed pairs of club session${ref}`;
+        case 'session.pairs_swap':
+            return `Swapped players in club session${ref}`;
         case 'rating.recalculate':
             return 'Recalculated ratings';
         case 'create':

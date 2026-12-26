@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { CalendarDays, Pencil, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SeriesForm } from '@/components/sessions/SeriesForm';
+import { PastSessions } from '@/components/sessions/PastSessions';
 import { SessionCard } from '@/components/sessions/SessionCard';
 import { WEEKDAY_NAMES } from '@/components/sessions/weekdays';
 import { useSessions, useStopSeries, type SessionSeries } from '@/hooks/useSessions';
@@ -71,6 +72,7 @@ export default function SessionsPage() {
                         )}
                         {data.sessions.map(s => <SessionCard key={s.id} session={s} me={data.me} isAdmin={isAdmin} />)}
                     </section>
+                    <PastSessions isAdmin={isAdmin} />
                 </>
             )}
         </div>
