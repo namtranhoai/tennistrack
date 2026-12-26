@@ -817,3 +817,21 @@ create table if not exists session_rsvps (
     primary key (session_id, player_id)
 );
 create index if not exists session_rsvps_player_idx on session_rsvps (player_id);
+
+-- Attendance: when an admin marked the player as present; null = not (yet) there.
+-- People who come without signing up get a row when they are marked.
+alter table session_rsvps add column if not exists checked_in_at timestamptz;
+
+-- Who plays whom, round by round (server/src/sessionRounds.ts).
+-- games: [{ "court": 1, "a": [player ids], "b": [player ids] }]; resting: [player ids]
+create table if not exists session_rounds (
+    session_id bigint not null references club_sessions(id) on delete cascade,
+    round_no   integer not null check (round_no > 0),
+    courts     integer not null check (courts between 1 and 20),
+    format     text not null check (format in ('singles', 'doubles')),
+    mode       text not null check (mode in ('balanced', 'random')),
+    games      jsonb not null,
+    resting    jsonb not null default '[]'::jsonb,
+    created_at timestamptz not null default now(),
+    primary key (session_id, round_no)
+);

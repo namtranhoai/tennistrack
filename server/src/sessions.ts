@@ -2,11 +2,16 @@
  * Weekly club sessions and who is coming.
  *
  *   GET    /api/teams/:teamId/sessions         upcoming sessions with the people coming; weekly schedule
+ *                                              ?past=1: the sessions held in the last 12 weeks
  *   POST   /api/teams/:teamId/session-series   new weekly session (admins)
  *   PATCH  /api/session-series/:id             change it from the next date on (admins)
  *   DELETE /api/session-series/:id             stop it; past sessions stay (admins)
  *   POST   /api/sessions/:id/cancel            { cancelled, reason? } one date only (admins)
  *   PUT    /api/sessions/:id/rsvp              { status: 'going' | 'not_going' | null, player_id? }
+ *   PUT    /api/sessions/:id/attendance        { player_ids, present } from the day itself on (admins)
+ *   POST   /api/sessions/:id/rounds            make the pairs of the next round, or the last one again; from the day itself on (admins)
+ *   DELETE /api/sessions/:id/rounds/:no        remove the last round (admins)
+ *   POST   /api/sessions/:id/rounds/:no/swap   { player_ids: [x, y] } two people change places (admins)
  *
  * People answer for the player linked to their account, viewers included: it is
  * about themselves, not the team's data. Admins answer for anyone, also after the start.
@@ -14,7 +19,7 @@
  * Each date is a row in club_sessions, made WEEKS_AHEAD weeks ahead by
  * ensureSessions(). Dates and times are local to TIME_ZONE.
  */
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { PoolClient } from 'pg';
 import { pool } from './db.js';
 import { ApiError } from './query.js';
@@ -22,8 +27,10 @@ import { requireUser } from './auth.js';
 import { logActivity } from './activity.js';
 import { notify, type NewNotification } from './notify.js';
 import { addDays, linkedUsers, localParts, shortDate, TIME_ZONE } from './notifyData.js';
+import { deleteRound, readRoundRequest, roundsOf, saveRound, swapPlayers } from './sessionRounds.js';
 
 const WEEKS_AHEAD = 4;
+const PAST_WEEKS = 12;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LINK = '/dashboard/sessions';
 
@@ -55,6 +62,8 @@ interface SessionRow {
     capacity: number | null;
     cancelled: boolean;
     started: boolean;
+    /** The day has come: attendance can be taken */
+    check_in: boolean;
 }
 
 // ---------------------------------------------------------------------
@@ -80,7 +89,8 @@ export async function ensureSessions(teamId: string | null, db: Db = pool): Prom
 
 const SESSION_COLUMNS = `c.id::float8 as id, c.team_id, to_char(c.session_date, 'YYYY-MM-DD') as session_date, c.title,
     to_char(c.start_time, 'HH24:MI') as start_time, to_char(c.end_time, 'HH24:MI') as end_time, c.location, c.capacity,
-    c.cancelled_at is not null as cancelled, c.session_date + c.start_time <= ${localNow(1)} as started`;
+    c.cancelled_at is not null as cancelled, c.session_date + c.start_time <= ${localNow(1)} as started,
+    c.session_date <= ${localNow(1)}::date as check_in`;
 
 /** Who has a spot in each session, in the order they signed up. */
 async function playersIn(db: Db, sessionIds: number[]): Promise<Map<number, Set<number>>> {
@@ -97,16 +107,18 @@ async function playersIn(db: Db, sessionIds: number[]): Promise<Map<number, Set<
     return out;
 }
 
-async function listSessions(teamId: string, userId: string) {
-    await ensureSessions(teamId);
+async function listSessions(teamId: string, userId: string, past: boolean) {
+    if (!past) await ensureSessions(teamId);
     const { rows: sessions } = await pool.query(
         `select ${SESSION_COLUMNS}, c.series_id::float8 as series_id, c.notes, c.cancel_reason
-         from club_sessions c where c.team_id = $2 and c.session_date >= ${localNow(1)}::date
-         order by c.session_date, c.start_time, c.id`,
+         from club_sessions c where c.team_id = $2 and ${past
+            ? `c.cancelled_at is null and c.session_date < ${localNow(1)}::date and c.session_date >= ${localNow(1)}::date - ${PAST_WEEKS * 7}`
+            : `c.session_date >= ${localNow(1)}::date`}
+         order by c.session_date ${past ? 'desc' : ''}, c.start_time, c.id`,
         [TIME_ZONE, teamId]
     );
     const { rows: answers } = await pool.query(
-        `select r.session_id, r.player_id::float8 as player_id, r.status, p.full_name as name
+        `select r.session_id, r.player_id::float8 as player_id, r.status, p.full_name as name, r.checked_in_at is not null as present
          from session_rsvps r join players p on p.player_id = r.player_id
          where r.session_id = any($1::bigint[]) order by r.joined_at, r.player_id`,
         [sessions.map(s => s.id)]
@@ -119,6 +131,7 @@ async function listSessions(teamId: string, userId: string) {
          order by weekday, start_time, id`,
         [teamId, localParts().date]
     );
+    const rounds = await roundsOf(pool, teamId, sessions);
     return {
         me: me[0] ?? null,
         series,
@@ -127,7 +140,8 @@ async function listSessions(teamId: string, userId: string) {
             const people = (status: string) => mine.filter(a => a.status === status).map(({ player_id, name }) => ({ player_id, name }));
             const going = people('going');
             const spots = s.capacity ?? going.length;
-            return { ...s, going: going.slice(0, spots), waiting: going.slice(spots), not_going: people('not_going') };
+            return { ...s, going: going.slice(0, spots), waiting: going.slice(spots), not_going: people('not_going'),
+                present: mine.filter(a => a.present).map(a => a.player_id as number), rounds: rounds.get(s.id)! };
         }),
     };
 }
@@ -147,10 +161,10 @@ async function rightsIn(teamId: string, userId: string): Promise<{ member: boole
 }
 
 /** 404 for people outside the team, so ids don't leak. */
-async function requireAdmin(teamId: string | undefined, userId: string): Promise<string> {
+async function requireAdmin(teamId: string | undefined, userId: string, refusal = 'Only team admins can change the weekly sessions'): Promise<string> {
     const rights = teamId ? await rightsIn(teamId, userId) : null;
     if (!teamId || !rights?.member) throw new ApiError(404, 'Session not found', 'not_found');
-    if (!rights.admin) throw new ApiError(403, 'Only team admins can change the weekly sessions', '42501');
+    if (!rights.admin) throw new ApiError(403, refusal, '42501');
     return teamId;
 }
 
@@ -307,12 +321,17 @@ async function updateSeries(id: number, teamId: string, next: SeriesInput, userI
                     starts_on = $9, ends_on = $10 where id = $1`,
             [id, next.title, next.weekday, next.start_time, next.end_time, next.location, next.capacity, next.notes, next.starts_on, next.ends_on]
         );
+        const shift = (next.weekday - old.weekday + 7) % 7;
         // Another weekday: every date moves on to the next one, with the people who signed up
         await client.query(
             `update club_sessions set session_date = session_date + $2::int, title = $3, start_time = $4, end_time = $5, location = $6, capacity = $7, notes = $8
              where id = any($1::bigint[])`,
-            [ids, (next.weekday - old.weekday + 7) % 7, next.title, next.start_time, next.end_time, next.location, next.capacity, next.notes]
+            [ids, shift, next.title, next.start_time, next.end_time, next.location, next.capacity, next.notes]
         );
+        if (shift) {
+            await client.query('update session_rsvps set checked_in_at = null where session_id = any($1::bigint[])', [ids]);
+            await client.query('delete from session_rounds where session_id = any($1::bigint[])', [ids]);
+        }
         const { rows: outside } = await client.query(
             'select id::float8 as id from club_sessions where id = any($1::bigint[]) and (session_date < $2::date or session_date > $3::date)',
             [ids, next.starts_on, next.ends_on ?? 'infinity']
@@ -373,7 +392,7 @@ export async function registerSessionRoutes(app: FastifyInstance) {
         const userId = await requireUser(request);
         const { teamId } = request.params as { teamId: string };
         if (!UUID.test(teamId) || !(await rightsIn(teamId, userId)).member) throw new ApiError(404, 'Team not found', 'not_found');
-        return { data: await listSessions(teamId, userId) };
+        return { data: await listSessions(teamId, userId, (request.query as { past?: string }).past === '1') };
     });
 
     app.post('/api/teams/:teamId/session-series', async request => {
@@ -466,7 +485,7 @@ export async function registerSessionRoutes(app: FastifyInstance) {
                 // clock_timestamp: now() is when the transaction started, before the wait for the lock
                 await client.query(
                     `insert into session_rsvps (session_id, player_id, status, joined_at) values ($1, $2, $3, clock_timestamp())
-                     on conflict (session_id, player_id) do update set status = excluded.status, joined_at = excluded.joined_at
+                     on conflict (session_id, player_id) do update set status = excluded.status, joined_at = excluded.joined_at, checked_in_at = null
                      where session_rsvps.status <> excluded.status`,
                     [id, playerId, status]
                 );
@@ -480,4 +499,73 @@ export async function registerSessionRoutes(app: FastifyInstance) {
         void logActivity(request, { userId, action: 'session.rsvp', entity: 'club_sessions', entityId: String(id), teamId, details: { status, player_id: playerId } });
         return { data: { id } };
     });
+
+    /** For attendance and pairs: an admin, and a session that is held. */
+    async function changeSession(request: FastifyRequest, action: string, work: (client: PoolClient, session: SessionRow) => Promise<Record<string, unknown>>) {
+        const userId = await requireUser(request);
+        const id = idParam(request.params);
+        const { rows: found } = await pool.query('select team_id from club_sessions where id = $1', [id]);
+        const teamId = await requireAdmin(found[0]?.team_id, userId, 'Only team admins can take attendance and make pairs');
+        const details = await inTransaction(async client => {
+            const session = await lockSession(client, id);
+            if (session.cancelled) throw new ApiError(409, 'This session is cancelled', 'conflict');
+            return work(client, session);
+        });
+        void logActivity(request, { userId, action, entity: 'club_sessions', entityId: String(id), teamId, details });
+        return { data: { id } };
+    }
+
+    /** Different players of this team. */
+    async function readPlayers(client: PoolClient, teamId: string, body: unknown): Promise<number[]> {
+        const ids = ((body ?? {}) as { player_ids?: unknown }).player_ids;
+        if (!Array.isArray(ids) || !ids.length || ids.length > 1000 || !ids.every(p => Number.isSafeInteger(p)) || new Set(ids).size !== ids.length) throw new ApiError(400, 'Invalid player_ids');
+        const { rows } = await client.query('select 1 from players where team_id = $1 and player_id = any($2::bigint[])', [teamId, ids]);
+        if (rows.length !== ids.length) throw new ApiError(404, 'Player not found', 'not_found');
+        return ids;
+    }
+
+    app.put('/api/sessions/:id/attendance', request => changeSession(request, 'session.attendance', async (client, session) => {
+        const { present } = (request.body ?? {}) as { present?: unknown };
+        if (typeof present !== 'boolean') throw new ApiError(400, 'present must be true or false');
+        if (!session.check_in) throw new ApiError(409, 'Attendance can be taken from the day of the session on', 'conflict');
+        const ids = await readPlayers(client, session.team_id, request.body);
+        if (present) {
+            // Someone who did not sign up is added at the end of the line, so nobody loses a spot
+            await client.query(
+                `insert into session_rsvps (session_id, player_id, status, joined_at, checked_in_at)
+                 select $1, p, 'going', clock_timestamp(), clock_timestamp() from unnest($2::bigint[]) p
+                 on conflict (session_id, player_id) do update set status = 'going',
+                     joined_at = case when session_rsvps.status = 'going' then session_rsvps.joined_at else excluded.joined_at end,
+                     checked_in_at = coalesce(session_rsvps.checked_in_at, excluded.checked_in_at)`,
+                [session.id, ids]
+            );
+        } else await client.query('update session_rsvps set checked_in_at = null where session_id = $1 and player_id = any($2::bigint[])', [session.id, ids]);
+        return { present, player_ids: ids };
+    }));
+
+    app.post('/api/sessions/:id/rounds', request => changeSession(request, 'session.pairs', async (client, session) => {
+        const round = readRoundRequest(request.body);
+        if (!session.check_in) throw new ApiError(409, 'Pairs can be made from the day of the session on', 'conflict');
+        // Who is there; before anyone is marked, who has a spot
+        const { rows } = await client.query('select player_id::float8 as player_id from session_rsvps where session_id = $1 and checked_in_at is not null', [session.id]);
+        const players = rows.length ? rows.map(r => r.player_id as number) : [...(await playersIn(client, [session.id])).get(session.id)!];
+        await saveRound(client, session, players, round);
+        return { ...round };
+    }));
+
+    const roundParam = (request: FastifyRequest) => idParam({ id: (request.params as { no: string }).no });
+
+    app.delete('/api/sessions/:id/rounds/:no', request => changeSession(request, 'session.pairs_delete', async (client, session) => {
+        const round_no = roundParam(request);
+        await deleteRound(client, session.id, round_no);
+        return { round_no };
+    }));
+
+    app.post('/api/sessions/:id/rounds/:no/swap', request => changeSession(request, 'session.pairs_swap', async (client, session) => {
+        const round_no = roundParam(request);
+        const ids = await readPlayers(client, session.team_id, request.body);
+        if (ids.length !== 2) throw new ApiError(400, 'Choose two players to swap');
+        await swapPlayers(client, session.id, round_no, ids[0], ids[1]);
+        return { round_no, player_ids: ids };
+    }));
 }

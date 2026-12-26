@@ -230,6 +230,100 @@ async function run(db) {
         assert.equal((await A.call('DELETE', `/api/session-series/${seriesId}`)).status, 404);
     });
 
+    await check('attendance: from the day itself, by admins; walk-ins are added; a changed answer clears it', async () => {
+        const { id } = (await list()).sessions[0];
+        const mark = (s, player_ids, present = true) => s.call('PUT', `/api/sessions/${id}/attendance`, { player_ids, present });
+        await db.query('update club_sessions set session_date = $2 where id = $1', [id, day(1)]);
+        assert.equal((await list()).sessions[0].check_in, false);
+        assert.equal((await mark(A, [pB])).status, 409);
+        assert.equal((await A.call('POST', `/api/sessions/${id}/rounds`, { round_no: 1, courts: 1, format: 'doubles', mode: 'balanced' })).status, 409);
+        await db.query('update club_sessions set session_date = $2 where id = $1', [id, day(0)]);
+        assert.equal((await mark(B, [pB])).status, 403);
+        assert.equal((await mark(X, [pB])).status, 404);
+        for (const bad of [[], [pB, pB], ['1'], 'x']) assert.equal((await mark(A, bad)).status, 400);
+        assert.equal((await mark(A, [999999])).status, 404);
+
+        await rsvp(A, id, null, pV);
+        await rsvp(A, id, 'not_going', pA);
+        const spots = names((await list()).sessions[0].going);
+        assert.equal((await mark(A, [pB, pV, pA])).status, 200);
+        let s = (await list(B)).sessions[0];
+        assert.deepEqual([s.check_in, [...s.present].sort()], [true, [pA, pB, pV].sort()]);
+        assert.deepEqual(names(s.going).slice(0, spots.length), spots, 'nobody loses a spot to a walk-in');
+        await mark(A, [pV], false);
+        await rsvp(A, id, 'not_going', pA);
+        s = (await list()).sessions[0];
+        assert.deepEqual(s.present, [pB]);
+    });
+
+    await check('pairs: rounds follow each other, rests go round, people can be swapped', async () => {
+        const { id } = (await list()).sessions[0];
+        const make = (s, body) => s.call('POST', `/api/sessions/${id}/rounds`, { courts: 1, format: 'doubles', mode: 'balanced', ...body });
+        const rounds = async () => (await list(B)).sessions[0].rounds;
+        assert.equal((await make(A, { round_no: 1 })).status, 409, 'one player is not enough');
+        const extra = (await db.query("insert into players (full_name, team_id) values ('Dan', $1), ('Eve', $1) returning player_id", [team])).rows.map(r => Number(r.player_id));
+        const all = [pA, pB, pV, pGuest, ...extra];
+        await A.call('PUT', `/api/sessions/${id}/attendance`, { player_ids: all, present: true });
+        assert.equal((await make(B, { round_no: 1 })).status, 403);
+        for (const bad of [{ courts: 0 }, { courts: 21 }, { format: 'triples' }, { mode: 'x' }, { round_no: 0 }]) assert.equal((await make(A, { round_no: 1, ...bad })).status, 400);
+        assert.equal((await make(A, { round_no: 2 })).status, 409);
+
+        // Two taps at once make one round
+        const twice = await Promise.all([make(A, { round_no: 1 }), make(A, { round_no: 1 })]);
+        assert.deepEqual(twice.map(r => r.status).sort(), [200, 409]);
+        await make(A, { round_no: 2 });
+        await make(A, { round_no: 3 });
+        let r = await rounds();
+        const ids = people => people.map(p => p.player_id);
+        const inRound = x => [...x.games.flatMap(g => [...ids(g.a), ...ids(g.b)]), ...ids(x.resting)].sort((a, b) => a - b);
+        for (const x of r) assert.deepEqual(inRound(x), [...all].sort((a, b) => a - b));
+        assert.equal(new Set(r.flatMap(x => ids(x.resting))).size, 6, 'everyone rested once in three rounds');
+
+        // The last round again, and only the last one can go
+        assert.equal((await make(A, { round_no: 1, replace: true })).status, 409);
+        assert.equal((await make(A, { round_no: 3, replace: true, courts: 2 })).status, 200);
+        r = await rounds();
+        assert.deepEqual([r.length, r[2].games.map(g => g.a.length), r[2].resting.length], [3, [2, 1], 0]);
+        const del = no => A.call('DELETE', `/api/sessions/${id}/rounds/${no}`);
+        assert.equal((await del(1)).status, 409);
+        assert.equal((await del(3)).status, 200);
+        assert.equal((await del(2)).status, 200);
+
+        const swap = (s, x, y) => s.call('POST', `/api/sessions/${id}/rounds/1/swap`, { player_ids: [x, y] });
+        const [game, rest] = [r[0].games[0], ids(r[0].resting)];
+        assert.equal((await swap(B, game.a[0].player_id, rest[0])).status, 403);
+        assert.equal((await swap(A, rest[0], rest[1])).status, 400);
+        assert.equal((await swap(A, game.a[0].player_id, rest[0])).status, 200);
+        assert.equal((await swap(A, game.a[1].player_id, game.b[0].player_id)).status, 200);
+        r = await rounds();
+        assert.deepEqual(ids(r[0].games[0].a), [rest[0], game.b[0].player_id]);
+        assert.deepEqual(ids(r[0].games[0].b), [game.a[1].player_id, game.b[1].player_id]);
+        assert.deepEqual(ids(r[0].resting).sort(), [game.a[0].player_id, rest[1]].sort());
+    });
+
+    await check('a match of that day with the same sides is the result of the game', async () => {
+        const s = (await list()).sessions[0];
+        const [g] = s.rounds[0].games;
+        assert.equal(g.result, null);
+        // Entered from the other side
+        const side = (people, side) => people.map((p, i) => ({ player_id: p.player_id, display_name: p.name, side, role: `p${i}` }));
+        const saved = await A.call('POST', '/api/matches', {
+            match: { team_id: team, match_date: s.session_date, format: 'doubles', status: 'completed', final_result: 'win', score_line: '6-4 7-6(5)' },
+            players: [...side(g.b, 'A'), ...side(g.a, 'B')],
+        });
+        assert.equal(saved.status, 200, JSON.stringify(saved.json));
+        assert.deepEqual((await list(V)).sessions[0].rounds[0].games[0].result, { match_id: saved.json.data.match_id, winner: 'b', score: '4-6 6-7(5)' });
+    });
+
+    await check('past sessions keep attendance and pairs', async () => {
+        const { id } = (await list()).sessions[0];
+        await db.query('update club_sessions set session_date = $2 where id = $1', [id, day(-2)]);
+        const { sessions } = (await B.call('GET', `/api/teams/${team}/sessions?past=1`)).json.data;
+        assert.deepEqual([sessions.map(s => s.id), sessions[0].present.length, sessions[0].rounds.length], [[id], 6, 1]);
+        assert.equal((await A.call('PUT', `/api/sessions/${id}/attendance`, { player_ids: [pA], present: false })).status, 200);
+        assert.equal((await X.call('GET', `/api/teams/${team}/sessions?past=1`)).status, 404);
+    });
+
     await check('someone without a player is told to choose one; raw access is refused', async () => {
         const id = (await A.call('POST', `/api/teams/${team}/session-series`, form({ capacity: null }))).json.data.id;
         const s = (await list()).sessions.find(x => x.series_id === id);
