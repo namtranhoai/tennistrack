@@ -41,7 +41,7 @@ export function saveSession(session: SavedSession | null) {
 type SavedQuery = DehydratedState['queries'][number];
 
 /** First part of the query keys that are kept */
-const KEPT = new Set(['players', 'matches', 'liveMatches', 'liveMatch', 'eloRules', 'ratings', 'dashboardStats', 'myPlayer', 'tournaments']);
+const KEPT = new Set(['players', 'matches', 'liveMatches', 'liveMatch', 'eloRules', 'ratings', 'dashboardStats', 'myPlayer', 'tournaments', 'sessions']);
 const CACHE_NAME = 'tt-data-v1';
 const CACHE_URL = '/offline-data';
 const DAY_MS = 24 * 60 * 60 * 1000;

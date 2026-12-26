@@ -39,6 +39,11 @@ A comprehensive React application for tracking tennis match statistics, player p
 - **Live Indicator**: Visual "LIVE" badge with animation
 - **Summary Totals**: Real-time display of total winners and errors
 
+### Club Sessions
+- **Weekly schedule**: Team admins plan sessions that repeat every week; dates are made 4 weeks ahead (`server/src/sessions.ts`)
+- **Sign-ups**: Everyone answers for the player linked to their account; when the spots are taken, people join a waiting list and move up automatically
+- **Notifications**: A question two days before, a reminder the day before, and news about changes and cancelled dates
+
 ### Detailed Statistics
 - **Technical Stats**: Serve percentages, aces, double faults, winners, errors, net play
 - **Tactical Stats**: Break points, deuce games, shot placement, court positioning

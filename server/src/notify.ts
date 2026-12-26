@@ -26,6 +26,9 @@ export type NotificationType =
     | 'tournament_status'
     | 'match_called'
     | 'tournament_results'
+    | 'session_ask'
+    | 'session_soon'
+    | 'session_change'
     | 'team_joined'
     | 'join_request'
     | 'digest_weekly'
@@ -52,6 +55,9 @@ export const TYPES: TypeInfo[] = [
     { type: 'tournament_status', label: 'Your tournament entries', description: 'When your entry is confirmed, on the waiting list or withdrawn.', inApp: true, email: true },
     { type: 'match_called', label: 'Court calls', description: 'When your tournament match is sent to a court.', inApp: true, email: false },
     { type: 'tournament_results', label: 'Tournament results', description: 'When the final results of a team tournament are published.', inApp: true, email: true },
+    { type: 'session_ask', label: 'Coming to the next session?', description: 'Two days before a club session you have not answered.', inApp: true, email: false },
+    { type: 'session_soon', label: 'Session reminders', description: 'The day before a club session you signed up for.', inApp: true, email: true },
+    { type: 'session_change', label: 'Session changes', description: 'When a session you signed up for changes or is cancelled, or you get a spot from the waiting list.', inApp: true, email: true },
     { type: 'team_joined', label: 'Team membership', description: 'When you are added to a team or your request is approved.', inApp: true, email: true },
     { type: 'join_request', label: 'Join requests', description: 'When someone asks to join your team (team admins).', inApp: true, email: true, adminOnly: true },
     { type: 'digest_weekly', label: 'Weekly summary', description: 'Every Monday: your matches, ranking and what is coming up.', inApp: null, email: true },

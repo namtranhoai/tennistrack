@@ -1,6 +1,6 @@
 import { tr } from '@/lib/i18n';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Trophy, Menu, X, GitCompare, LogOut, Settings, KeyRound, Radio, Medal, Swords, Plus, Activity, ShieldCheck, Bell, UserCircle } from 'lucide-react';
+import { LayoutDashboard, Users, Trophy, Menu, X, GitCompare, LogOut, Settings, KeyRound, Radio, Medal, Swords, Plus, Activity, ShieldCheck, Bell, UserCircle, CalendarDays } from 'lucide-react';
 import { Suspense, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
@@ -16,6 +16,7 @@ const navigation = [
     { name: tr('Dashboard'), href: '/dashboard', icon: LayoutDashboard },
     { name: tr('My Profile'), href: '/dashboard/me', icon: UserCircle },
     { name: tr('Rankings'), href: '/dashboard/rankings', icon: Medal },
+    { name: tr('Sessions'), href: '/dashboard/sessions', icon: CalendarDays },
     { name: tr('Tournaments'), href: '/dashboard/tournaments', icon: Swords },
     { name: tr('Matches'), href: '/dashboard/matches', icon: Trophy },
     { name: tr('Players'), href: '/dashboard/players', icon: Users },
