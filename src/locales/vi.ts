@@ -1698,4 +1698,9 @@ export const vi: Record<string, string> = {
     'Someone else changed the pairs. Look at them again.': 'Người khác vừa thay đổi các cặp. Hãy xem lại.',
     'Choose two players to swap': 'Chọn hai người để đổi chỗ',
     'The number of courts must be between 1 and 20': 'Số sân phải từ 1 đến 20',
+    'You are marked as present.': 'Bạn đã được điểm danh.',
+    'Undo': 'Hoàn tác',
+    'I\'m here': 'Tôi đã đến',
+    'You can only mark yourself as present': 'Bạn chỉ điểm danh được cho chính mình',
+    'This session is over. Ask a team admin to correct the attendance.': 'Buổi này đã qua. Hãy nhờ admin của team sửa điểm danh.',
 };

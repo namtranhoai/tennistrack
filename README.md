@@ -42,7 +42,7 @@ A comprehensive React application for tracking tennis match statistics, player p
 ### Club Sessions
 - **Weekly schedule**: Team admins plan sessions that repeat every week; dates are made 4 weeks ahead (`server/src/sessions.ts`)
 - **Sign-ups**: Everyone answers for the player linked to their account; when the spots are taken, people join a waiting list and move up automatically
-- **Attendance**: On the day, admins tap who is there and add people who came without signing up; the last 12 weeks show who came how often
+- **Attendance**: On the day, everyone can say "I'm here" for themselves; admins tap who is there and add people who came without signing up; the last 12 weeks show who came how often
 - **Pairs**: Admins make round after round from the people present (`server/src/pairing.ts`): balanced by Elo or random, rests go round, partners change; two taps swap people, and each game links to a filled-in Quick Result
 - **Notifications**: A question two days before, a reminder the day before, and news about changes and cancelled dates
 
