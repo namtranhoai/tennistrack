@@ -33,6 +33,7 @@ const RankingsPage = lazy(() => import('./pages/RankingsPage'));
 const QuickResultPage = lazy(() => import('./pages/QuickResultPage'));
 const TournamentsListPage = lazy(() => import('./pages/TournamentsListPage'));
 const SessionsPage = lazy(() => import('./pages/SessionsPage'));
+const FundPage = lazy(() => import('./pages/FundPage'));
 const TournamentNewPage = lazy(() => import('./pages/TournamentNewPage'));
 const TournamentQuickPage = lazy(() => import('./pages/TournamentQuickPage'));
 const TournamentDetailPage = lazy(() => import('./pages/TournamentDetailPage'));
@@ -78,6 +79,7 @@ function App() {
                             <Route path="matches/quick" element={<EditorRoute><QuickResultPage /></EditorRoute>} />
                             <Route path="rankings" element={<RankingsPage />} />
                             <Route path="sessions" element={<SessionsPage />} />
+                            <Route path="fund" element={<FundPage />} />
                             <Route path="tournaments" element={<TournamentsListPage />} />
                             <Route path="tournaments/new" element={<EditorRoute><TournamentNewPage /></EditorRoute>} />
                             <Route path="tournaments/new/quick" element={<EditorRoute><TournamentQuickPage /></EditorRoute>} />

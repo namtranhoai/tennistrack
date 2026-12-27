@@ -29,6 +29,7 @@ export type NotificationType =
     | 'session_ask'
     | 'session_soon'
     | 'session_change'
+    | 'fund_due'
     | 'team_joined'
     | 'join_request'
     | 'digest_weekly'
@@ -58,6 +59,7 @@ export const TYPES: TypeInfo[] = [
     { type: 'session_ask', label: 'Coming to the next session?', description: 'Two days before a club session you have not answered.', inApp: true, email: false },
     { type: 'session_soon', label: 'Session reminders', description: 'The day before a club session you signed up for.', inApp: true, email: true },
     { type: 'session_change', label: 'Session changes', description: 'When a session you signed up for changes or is cancelled, or you get a spot from the waiting list.', inApp: true, email: true },
+    { type: 'fund_due', label: 'Club fund', description: 'When you are asked to pay something to the club, and reminders.', inApp: true, email: true },
     { type: 'team_joined', label: 'Team membership', description: 'When you are added to a team or your request is approved.', inApp: true, email: true },
     { type: 'join_request', label: 'Join requests', description: 'When someone asks to join your team (team admins).', inApp: true, email: true, adminOnly: true },
     { type: 'digest_weekly', label: 'Weekly summary', description: 'Every Monday: your matches, ranking and what is coming up.', inApp: null, email: true },

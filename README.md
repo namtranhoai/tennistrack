@@ -46,6 +46,12 @@ A comprehensive React application for tracking tennis match statistics, player p
 - **Pairs**: Admins make round after round from the people present (`server/src/pairing.ts`): balanced by Elo or random, rests go round, partners change; two taps swap people, and each game links to a filled-in Quick Result
 - **Notifications**: A question two days before, a reminder the day before, and news about changes and cancelled dates
 
+### Club Fund
+- **Balance and transactions**: Admins record money in and out; everyone in the team sees the balance and the list, which can be saved as CSV (`server/src/fund.ts`)
+- **Dues**: Admins ask people to pay an amount each, or split a total such as the courts of one session over the people who came, and mark who has paid
+- **Private by default**: Members see how many have paid and what they owe themselves; only admins see who has not paid
+- **Notifications**: People are told what to pay; admins can remind those who have not paid, once a day. The app does not take payments
+
 ### Detailed Statistics
 - **Technical Stats**: Serve percentages, aces, double faults, winners, errors, net play
 - **Tactical Stats**: Break points, deuce games, shot placement, court positioning

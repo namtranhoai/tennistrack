@@ -32,7 +32,8 @@ export async function saveDeleted(client: PoolClient, table: string, ids: unknow
                  'player', to_jsonb(p),
                  'match_player_ids', (select coalesce(jsonb_agg(match_player_id), '[]') from match_players where player_id = p.player_id),
                  'pair1_ids', (select coalesce(jsonb_agg(id), '[]') from tournament_pairs where player1_id = p.player_id),
-                 'pair2_ids', (select coalesce(jsonb_agg(id), '[]') from tournament_pairs where player2_id = p.player_id)), $2
+                 'pair2_ids', (select coalesce(jsonb_agg(id), '[]') from tournament_pairs where player2_id = p.player_id),
+                 'fund_charge_ids', (select coalesce(jsonb_agg(id), '[]') from fund_charges where player_id = p.player_id)), $2
              from players p where p.player_id::text = any($1::text[]) and p.team_id is not null`,
             [ids.map(String), userId]
         );
@@ -86,6 +87,8 @@ async function restorePlayer(client: PoolClient, data: Row): Promise<void> {
     await client.query('update match_players set player_id = $1 where player_id is null and match_player_id::text = any($2::text[])', [id, data.match_player_ids.map(String)]);
     await client.query('update tournament_pairs set player1_id = $1 where player1_id is null and id::text = any($2::text[])', [id, data.pair1_ids.map(String)]);
     await client.query('update tournament_pairs set player2_id = $1 where player2_id is null and id::text = any($2::text[])', [id, data.pair2_ids.map(String)]);
+    // Missing in what was deleted before the club fund existed
+    await client.query('update fund_charges set player_id = $1 where player_id is null and id::text = any($2::text[])', [id, (data.fund_charge_ids ?? []).map(String)]);
 }
 
 async function requireTeamAdmin(teamId: string, userId: string): Promise<void> {

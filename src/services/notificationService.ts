@@ -19,6 +19,7 @@ export type NotificationType =
     | 'session_ask'
     | 'session_soon'
     | 'session_change'
+    | 'fund_due'
     | 'team_joined'
     | 'join_request'
     | 'digest_weekly'
