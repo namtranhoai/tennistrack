@@ -46,6 +46,9 @@ const ENTITY_LABEL: Record<string, string> = {
     rating_history: 'rating history',
     session_series: 'weekly session',
     club_sessions: 'club session',
+    fund_entries: 'fund transaction',
+    fund_dues: 'fund dues',
+    fund_charges: 'amount to pay',
 };
 
 const PAGE_LABEL: [RegExp, string][] = [
@@ -72,6 +75,7 @@ const PAGE_LABEL: [RegExp, string][] = [
     [/^\/dashboard\/tournaments$/, 'Tournaments'],
     [/^\/dashboard\/live\/\d+$/, 'Live match'],
     [/^\/dashboard\/sessions$/, 'Club sessions'],
+    [/^\/dashboard\/fund$/, 'Club fund'],
     [/^\/dashboard\/live$/, 'Live tracking'],
     [/^\/dashboard\/compare$/, 'Compare players'],
     [/^\/dashboard\/team\/admin$/, 'Team admin'],
@@ -194,6 +198,14 @@ function describe(e: ActivityEvent): string {
             return `Removed pairs of club session${ref}`;
         case 'session.pairs_swap':
             return `Swapped players in club session${ref}`;
+        case 'fund.paid':
+            return `Marked payment${ref} as received`;
+        case 'fund.unpaid':
+            return `Undid payment${ref}`;
+        case 'fund.add_people':
+            return `Added people to fund dues${ref}`;
+        case 'fund.remind':
+            return `Sent reminders for fund dues${ref}`;
         case 'rating.recalculate':
             return 'Recalculated ratings';
         case 'create':

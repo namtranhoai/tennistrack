@@ -23,6 +23,7 @@ import { recomputeRatings } from './ratings.js';
 import { registerMatchRoutes } from './matches.js';
 import { registerConfirmationRoutes } from './confirmations.js';
 import { registerSessionRoutes } from './sessions.js';
+import { registerFundRoutes } from './fund.js';
 import { registerTrashRoutes } from './trash.js';
 import { registerDigestRoutes, startNotificationWorker } from './notifyWorker.js';
 
@@ -92,6 +93,7 @@ await registerPlayerRoutes(app);
 await registerMatchRoutes(app);
 await registerConfirmationRoutes(app);
 await registerSessionRoutes(app);
+await registerFundRoutes(app);
 await registerTrashRoutes(app);
 await registerTournamentRoutes(app);
 await registerNotificationRoutes(app);

@@ -7,6 +7,7 @@ import { TopPlayersCard } from '@/components/dashboard/TopPlayersCard';
 import { ActivityFeed } from '@/components/dashboard/ActivityFeed';
 import { OpenConfirmationsCard } from '@/components/dashboard/OpenConfirmationsCard';
 import { NextSessionCard } from '@/components/sessions/NextSessionCard';
+import { FundDueCard } from '@/components/fund/FundDueCard';
 import { EloLeaderboardCard } from '@/components/dashboard/EloLeaderboardCard';
 import { Link } from 'react-router-dom';
 import { ChevronRight, LayoutDashboard, Swords } from 'lucide-react';
@@ -87,6 +88,8 @@ export default function DashboardPage() {
             )}
 
             <NextSessionCard />
+
+            <FundDueCard />
 
             <OpenConfirmationsCard />
 

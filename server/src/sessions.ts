@@ -32,7 +32,7 @@ import { deleteRound, readRoundRequest, roundsOf, saveRound, swapPlayers } from 
 
 const WEEKS_AHEAD = 4;
 const PAST_WEEKS = 12;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LINK = '/dashboard/sessions';
 
 type Db = Pick<PoolClient, 'query'>;
@@ -152,13 +152,13 @@ async function listSessions(teamId: string, userId: string, past: boolean) {
 // ---------------------------------------------------------------------
 // Checking input and rights
 // ---------------------------------------------------------------------
-function idParam(params: unknown): number {
+export function idParam(params: unknown): number {
     const id = Number((params as Record<string, string>).id);
     if (!Number.isSafeInteger(id) || id <= 0) throw new ApiError(400, 'Invalid id');
     return id;
 }
 
-async function rightsIn(teamId: string, userId: string): Promise<{ member: boolean; admin: boolean }> {
+export async function rightsIn(teamId: string, userId: string): Promise<{ member: boolean; admin: boolean }> {
     const { rows } = await pool.query('select app_is_member($1::uuid, $2::uuid) as member, app_is_admin($1::uuid, $2::uuid) as admin', [teamId, userId]);
     return rows[0];
 }
@@ -171,7 +171,7 @@ async function requireAdmin(teamId: string | undefined, userId: string, refusal 
     return teamId;
 }
 
-function isDate(v: unknown): v is string {
+export function isDate(v: unknown): v is string {
     if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
     const d = new Date(`${v}T00:00:00Z`);
     return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
@@ -200,7 +200,7 @@ function readSeries(body: unknown): SeriesInput {
     return { title, weekday, start_time, end_time, location: text(b.location, 200), capacity, notes: text(b.notes, 1000), starts_on: b.starts_on, ends_on };
 }
 
-async function inTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
+export async function inTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
     const client = await pool.connect();
     try {
         await client.query('begin');
